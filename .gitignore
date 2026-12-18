@@ -9,3 +9,8 @@ quota-monitor-data/
 .env
 .env.*
 pet/mac/TashanPet
+promo/scoring/soundfonts/
+promo/scoring/stems/
+promo/scoring/midi/*.wav
+promo/scoring/**/*.wav
+promo/scoring/**/*.sf2

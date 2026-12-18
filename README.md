@@ -7,8 +7,8 @@
 
 <!-- 标题 -->
 <p align="center">
-  <strong>他山 AI 协作看板</strong><br>
-  <em>看见自己的 AI 协作，与团队并肩探索 · Tashan AI Co-Work Dashboard</em>
+  <strong>他山灵窗</strong><br>
+  <em>连接你与智能体的一扇日常小窗 · 看见 AI 的接力，也照见自己的探索节律</em>
 </p>
 
 <!-- 快速导航 -->
@@ -29,7 +29,7 @@
   <img src="https://img.shields.io/badge/Zero%20Dependencies-stdlib%20only-2E7D7F.svg" alt="Zero Dependencies" />
 </p>
 
-> **核心定位**：让团队里的每个人用**硬核、可量化**的方式看见自己的 AI 协作全景（`Tokens / Input / Output / Cache Read / Calls / Model`），同时通过轻量、低压力的团队看板建立归属感。**零第三方依赖**（纯 Python 标准库 + 单文件前端），支持**一句话把接入协议交给本地 AI 自动完成配置**。
+> **核心定位**：在「人与 AI 皆为一等公民」的时代，**他山灵窗**是开在你桌面上、连接**「你」与「你的智能体们」**的一扇轻量共生小窗。**断开时是纯粹的个人伴侣**（透过硬核 Token、模型偏好与 24h「人思考 vs AI 接力」双轨节律，照见你自己的探索与生活习惯，配常驻桌面的「他山之石」灵动桌宠）；**连入空间时是人-智能体混合世界入口**（在各自独立做研究/写代码时，看见同伴与数字员工如「吾愿」隔空同行）。**零第三方依赖**，**一句话交给本地 AI 即可自动审计隐私并完成接入**。
 
 ---
 
@@ -52,9 +52,10 @@
 
 在多智能体协作时代，研究者和开发者每天会同时在 **Antigravity (Gemini)、Codex (GPT)、Claude Code** 等多个 AI 工具间切换，分布在个人主力机、实验室工作站与云端数字员工上。
 
-**他山 AI 协作看板** 是他山（TashanGKD）开源生态中的**团队 AI 协作量化层**：
+**他山灵窗（Tashan LingChuang）** 是他山（TashanGKD）开源生态中面向**个人与智能体日常共生关系**的轻量入口层：
 
-- **以人为一等公民**：核心建模为 `成员（人 / 数字员工） → 设备 → AI 工具 → 额度来源（可选共享池视角）`，不再把数字员工和个人设备混成一团。
+- **个人优先，单人即刚需**：无需依赖多人合作项目——只要你在用 AI 做自己的课题或代码，这扇小窗就能自动汇集你与各路智能体的互动，帮你看清自己的 AI 使用风格与 24 小时人机接力节律。
+- **人与 AI 皆为一等公民**：人类成员与云端 7×24 数字员工（如「吾愿」）平级建档；断开时是你的私人人机伴侣，接入社区空间时自然看见真人与数字员工同屏探索。
 - **硬核专业与温度并存**：直白呈现 `Input / Output / Cache Read / Calls / Model` 等原汁原味的 AI-Native 指标，同时在副注提供中文字数等效量级换算与成员「近期在探索」动态。
 - **AI-Native 零手工接入**：提供面向 Agent 的 `/join.md` 与 `/changelog.md` 协议。成员只需把一句话指令发给本地 AI，AI 会先审计源码并运行 `--dry-run` 说明隐私边界，再通过聊天框交互完成自助注册、设备命名、定时上报与截屏验收。
 - **隐私边界透明**：本地采集脚本 `agent.py` **只读取 Token 计数、模型名与调用时间戳**，绝不读取或上传任何对话正文、提示词、代码、文件路径、邮箱或真实主机名（`hostname`）。
@@ -132,7 +133,7 @@ python3 agent.py --dry-run
 
 管理员在看板「控制台」生成邀请码后，将如下话术发给团队成员（把 URL 替换为你的部署地址）：
 
-> 请先阅读 `https://<your-domain>/quota/join.md` 并完整审计本地采集脚本，告诉我它只读取了哪些数据、绝对不会读取哪些内容；然后帮我用邀请码 `TS-XXXXXXXX` 接入他山 AI 协作看板。
+> 请先阅读 `https://<your-domain>/quota/join.md` 并完整审计本地采集脚本，告诉我它只读取了哪些数据、绝对不会读取哪些内容；然后帮我用邀请码 `TS-XXXXXXXX` 接入「他山灵窗」。
 
 ### 4. 生产部署建议
 
@@ -151,7 +152,7 @@ python3 agent.py --dry-run
 
 | 仓库 | 定位 | 链接 |
 |---|---|---|
-| **tashan-ai-pulse** | AI-Native 团队协作量化与多工具 Token 监控台（本仓库） | 当前 |
+| **tashan-ai-pulse（他山灵窗）** | 连接你与智能体的日常共生小窗（桌面伴石 + 个人人机节律 + 混合社区全景） | 当前 |
 | tashan-ai-secretary | 7×24 数字员工「吾愿」架构与可复用协作框架 | [TashanGKD/tashan-ai-secretary](https://github.com/TashanGKD/tashan-ai-secretary) |
 | tashan-wechat-skills | 公众号写作 / 排版 / 预览发布智能体技能包 | [TashanGKD/tashan-wechat-skills](https://github.com/TashanGKD/tashan-wechat-skills) |
 | tashan-research-skills | 学术科研 skill 集（文献 / 写作 / 图表 / 审稿） | [TashanGKD/tashan-research-skills](https://github.com/TashanGKD/tashan-research-skills) |

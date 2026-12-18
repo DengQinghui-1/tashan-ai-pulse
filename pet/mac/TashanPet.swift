@@ -68,12 +68,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let btn = statusItem.button {
             btn.title = "◆"
-            btn.toolTip = "他山之石 · AI 协作看板桌宠"
+            btn.toolTip = "他山灵窗 · 桌面伴石"
         }
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "显示 / 隐藏桌宠", action: #selector(toggleVisible), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "归位到右下角", action: #selector(resetPosition), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "打开他山 AI 协作看板", action: #selector(openDashboard), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "打开他山灵窗网页版", action: #selector(openDashboard), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "立即刷新数据", action: #selector(manualRefresh), keyEquivalent: "r"))
         menu.addItem(NSMenuItem.separator())

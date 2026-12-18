@@ -463,7 +463,7 @@ def reset_invite(data_dir: Path) -> str:
 
 
 def render_join_markdown(base_url: str) -> str:
-    return f"""# 他山 AI 协作看板（看见自己的 AI 协作，与团队并肩探索）· 智能体交互式接入协议
+    return f"""# 他山灵窗（连接你与智能体的一扇小窗）· 智能体交互式接入协议
 
 你是用户本机的 AI 智能体。
 **核心原则**：

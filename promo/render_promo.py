@@ -164,9 +164,9 @@ def record_promo() -> Path:
                 Stage.showIntro(false);
                 Stage.setPetMode("showcase");
                 Stage.setHeroCopy(
-                    "01 · 桌面陪伴",
-                    "桌面上的<span class='hl'>「他山之石」</span>",
-                    "会呼吸、会回应，随时陪你一起攻玉"
+                    "01 · 桌面灵窗",
+                    "给你的智能体开一扇<span class='hl'>桌面小窗</span>",
+                    "会呼吸、会回应的「他山之石」，让黑盒里的 AI 变成身边伙伴"
                 );
             }""")
             time.sleep(1.5)
@@ -195,12 +195,12 @@ def record_promo() -> Path:
             # Return to Jade / Auto & close Settings
             move_and_click(page, "#petFrame", "#btnDoneSet", move_ms=450, pause_after=0.5)
 
-            # 幕 3：抬眼即见，不打扰专注 -> 展开迷你看板 -> 点「打开完整看板 ↗」顺滑转场!
+            # 幕 3：抬眼即见，不打扰专注 -> 展开迷你看板 -> 点「打开完整灵窗 ↗」顺滑转场!
             page.evaluate("""() => {
                 Stage.setHeroCopy(
                     "03 · 轻量微窗",
                     "抬眼即见，<span class='hl'>不打扰专注</span>",
-                    "轻点展开今日协作量，一键直达完整看板"
+                    "轻点展开今日人机动态，一键推开完整灵窗"
                 );
             }""")
             time.sleep(0.8)
@@ -221,11 +221,11 @@ def record_promo() -> Path:
             time.sleep(1.1)
 
             # ================= ACT 2: FULL WEB DASHBOARD (100% FIXED STEADY FRAME) =================
-            # 幕 4：先看个人 AI 使用习惯与风格（我的视图全景 + 今天/近7天切换）
+            # 幕 4：先看个人 AI 使用习惯与风格（单人即刚需）
             page.evaluate("""() => {
                 Stage.setTopCopy(
-                    "看清自己的 <span class='hl'>AI 使用习惯与风格</span>",
-                    "主力工具、偏爱模型与每日 Token 投入，用硬核数据认识自己"
+                    "透过与 AI 的互动，照见自己的<span class='hl'>探索习惯与风格</span>",
+                    "独自做科研或写代码时，自动记录你的主力工具、偏爱模型与每日投入"
                 );
             }""")
             time.sleep(1.5)
@@ -247,11 +247,11 @@ def record_promo() -> Path:
             move_and_click(page, "#dashFrame", '#activityDayPills button[data-act-day="2026-12-17"]', move_ms=420, pause_after=1.1)
             move_and_click(page, "#dashFrame", '#activityDayPills button[data-act-day="2026-12-18"]', move_ms=420, pause_after=1.2)
 
-            # 幕 6：团队归属感与并肩协作（团队视图 + 近期活跃/使用量 + 展开 24h 时段）
+            # 幕 6：断开即私人伴侣，连入即人机混合世界
             page.evaluate("""() => {
                 Stage.setTopCopy(
-                    "一个人走得快，<span class='hl'>一群人更有温度</span>",
-                    "看见伙伴和数字员工都在探索什么，收获并肩同行的归属感"
+                    "断开是私人伴侣，连入亦可见<span class='hl'>同伴与数字员工同行</span>",
+                    "人与 AI 皆为一等公民 · 各自独立探索，也能在同一片空间隔空同频"
                 );
             }""")
             time.sleep(0.75)
