@@ -196,10 +196,80 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 revision &+= 1
                 fetchAndPushData()
             }
+        case "runWhitelistedCli":
+            if let reqId = body["reqId"] as? String, let cmdId = body["cmdId"] as? String {
+                let arg = (body["arg"] as? String) ?? ""
+                runWhitelistedCli(reqId: reqId, cmdId: cmdId, arg: arg)
+            }
         case "quit":
             NSApp.terminate(nil)
         default:
             break
+        }
+    }
+
+    // Strict read-only CLI whitelist for trusted tashancli plugin (never invokes a shell)
+    func runWhitelistedCli(reqId: String, cmdId: String, arg: String) {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            var argv: [String]?
+            switch cmdId {
+            case "whoami":
+                argv = ["tashan", "whoami", "--json"]
+            case "skills_search":
+                let clean = arg.trimmingCharacters(in: .whitespacesAndNewlines)
+                    .filter { !$0.isNewline && $0 != "\0" }
+                if !clean.isEmpty && clean.count <= 60 {
+                    argv = ["tashan", "skills", "search", clean, "--json"]
+                }
+            case "actions_list":
+                argv = ["tashan", "actions", "list", "--json"]
+            default:
+                argv = nil
+            }
+            var payload: [String: Any] = ["ok": false, "reason": "not_allowed"]
+            if let args = argv {
+                let proc = Process()
+                proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+                proc.arguments = args
+                var env = ProcessInfo.processInfo.environment
+                let extraPath = "/opt/homebrew/bin:/usr/local/bin:\(env["HOME"] ?? "")/.nvm/versions/node/current/bin"
+                env["PATH"] = extraPath + ":" + (env["PATH"] ?? "/usr/bin:/bin")
+                proc.environment = env
+                let outPipe = Pipe()
+                proc.standardOutput = outPipe
+                proc.standardError = FileHandle.nullDevice
+                do {
+                    try proc.run()
+                    let sem = DispatchSemaphore(value: 0)
+                    proc.terminationHandler = { _ in sem.signal() }
+                    if sem.wait(timeout: .now() + 4.0) == .timedOut {
+                        proc.terminate()
+                        payload = ["ok": false, "reason": "timeout"]
+                    } else if proc.terminationStatus == 0 {
+                        let data = outPipe.fileHandleForReading.readDataToEndOfFile()
+                        if let obj = try? JSONSerialization.jsonObject(with: data) {
+                            payload = ["ok": true, "data": obj]
+                        } else {
+                            payload = ["ok": false, "reason": "invalid_json"]
+                        }
+                    } else {
+                        payload = ["ok": false, "reason": "exit_\(proc.terminationStatus)"]
+                    }
+                } catch {
+                    payload = ["ok": false, "reason": "not_installed"]
+                }
+            }
+            if let jsonData = try? JSONSerialization.data(withJSONObject: payload),
+               let jsonStr = String(data: jsonData, encoding: .utf8),
+               let idData = try? JSONSerialization.data(withJSONObject: [reqId]),
+               let idArr = String(data: idData, encoding: .utf8) {
+                DispatchQueue.main.async {
+                    self?.webView.evaluateJavaScript(
+                        "window.onCliResult && window.onCliResult((\(idArr))[0], \(jsonStr));",
+                        completionHandler: nil
+                    )
+                }
+            }
         }
     }
 

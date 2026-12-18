@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "updated_at": "2026-12-19T03:20:00+08:00",
+  "plugins": [
+    {
+      "id": "classical-radio",
+      "name": "古典专注曲库",
+      "version": "0.2.0",
+      "icon": "🎻",
+      "author": "郑博元 & 孙宇涵",
+      "description": "面向深度科研、深夜写代码与留白放空的古典室内乐随身听（方案 1A 玉石黑胶微窗）",
+      "manifest": "plugins/classical-radio/plugin.json",
+      "widget": "plugins/classical-radio/widget.html",
+      "design_doc": "plugins/classical-radio/DESIGN.md",
+      "permissions": ["audio_playback", "pet_bubble"]
+    },
+    {
+      "id": "tashancli",
+      "name": "他山组织 CLI",
+      "version": "0.2.0",
+      "icon": "🧭",
+      "author": "房泽锐 & 他山社区",
+      "description": "无命令行小助手：顶部身份状态 + 组织技能速搜 + 待审批代办微条（方案 2A）",
+      "manifest": "plugins/tashancli/plugin.json",
+      "widget": "plugins/tashancli/widget.html",
+      "design_doc": "plugins/tashancli/DESIGN.md",
+      "permissions": ["readonly_cli", "clipboard", "open_url", "pet_bubble"]
+    }
+  ]
+}

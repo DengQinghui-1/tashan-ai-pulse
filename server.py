@@ -708,6 +708,8 @@ curl -sS -X POST "{b}/api/messages/read" \\
 _SAFE_PLUGIN_EXTS = {
     ".json": "application/json; charset=utf-8",
     ".md": "text/markdown; charset=utf-8",
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
     ".mp3": "audio/mpeg",
     ".ogg": "audio/ogg",
     ".wav": "audio/wav",

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>他山组织 CLI · 方案 2A</title>
+<link rel="stylesheet" href="../pet-tokens.css" />
+<style>
+  body { padding: 2px 0; display: flex; flex-direction: column; gap: 8px; }
+
+  .id-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--lc-surface-soft); border: 1px solid var(--lc-border);
+    border-radius: 10px; padding: 7px 10px;
+  }
+  .id-left { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #94A3B8; flex-shrink: 0; }
+  .dot.ok { background: var(--lc-ok); box-shadow: 0 0 0 3px rgba(22,163,74,0.16); }
+  .dot.warn { background: var(--lc-amber); box-shadow: 0 0 0 3px rgba(217,119,6,0.16); }
+  .id-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .search-row { display: flex; gap: 5px; }
+  .search-input {
+    flex: 1; min-width: 0;
+    border: 1px solid var(--lc-border); border-radius: 9px;
+    padding: 6px 9px; font-size: 11.5px; background: #fff; color: var(--lc-ink);
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--lc-primary); }
+
+  .results { display: flex; flex-direction: column; gap: 5px; min-height: 46px; }
+  .skill-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 8px; border-radius: 9px;
+    background: rgba(255,255,255,0.88); border: 1px solid var(--lc-border);
+  }
+  .skill-info { min-width: 0; flex: 1; }
+  .skill-name { font-size: 11.5px; font-weight: 600; color: var(--lc-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .skill-meta { font-size: 10px; color: var(--lc-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty-hint {
+    font-size: 11px; color: var(--lc-ink-3); text-align: center;
+    padding: 10px 6px; border: 1px dashed var(--lc-border); border-radius: 9px;
+  }
+
+  .todo-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 7px 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.85); border: 1px solid var(--lc-border);
+    font-size: 11px; color: var(--lc-ink-2);
+  }
+  .cli-toggle {
+    border: none; background: transparent; color: var(--lc-ink-3);
+    font-size: 10.5px; cursor: pointer; padding: 2px 4px; border-radius: 5px;
+  }
+  .cli-toggle:hover { color: var(--lc-primary-deep); background: var(--lc-surface-tint); }
+  .cli-drawer {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    padding-top: 2px;
+  }
+  .cli-drawer .lc-btn { font-size: 10.5px; padding: 4px 6px; }
+  .toast { font-size: 10.5px; color: var(--lc-primary-deep); min-height: 14px; }
+</style>
+</head>
+<body>
+  <!-- 1. Top Identity Bar -->
+  <div class="id-bar">
+    <div class="id-left">
+      <span class="dot" id="idDot"></span>
+      <span class="id-text" id="idText">正在检测本机 tashancli…</span>
+    </div>
+    <button class="lc-btn" id="btnAuthAction" style="padding:3px 8px; font-size:10.5px;">刷新</button>
+  </div>
+
+  <!-- 2. Organization Skill Quick Search -->
+  <div class="search-row">
+    <input class="search-input" id="skillQuery" placeholder="搜组织技能，如：会议纪要…" />
+    <button class="lc-btn primary" id="btnSearch" style="padding:5px 10px;">搜索</button>
+  </div>
+  <div class="results" id="resultsBox">
+    <div class="empty-hint">输入关键词直搜他山组织技能，结果可一键「交给 AI」</div>
+  </div>
+
+  <!-- 3. Bottom Approvals Bar + Collapsible CLI Mode -->
+  <div class="todo-bar">
+    <span style="display:flex; align-items:center; gap:6px;">
+      <span class="dot" id="todoDot"></span>
+      <span id="todoText">组织待审批代办：0 条</span>
+    </span>
+    <button class="cli-toggle" id="btnCliDrawer">命令行 ▾</button>
+  </div>
+
+  <div class="cli-drawer lc-hidden" id="cliDrawer">
+    <button class="lc-btn" data-cmd="tashan login">统一登录</button>
+    <button class="lc-btn" data-cmd="tashan whoami --json">查看身份</button>
+    <button class="lc-btn" data-cmd="tashan agent sync --json">同步引导 Skill</button>
+    <button class="lc-btn" data-cmd="tashan actions list --json">可用组织动作</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+const bridge = window.LingChuangBridge || null;
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  setTimeout(() => { if (t.textContent === msg) t.textContent = ""; }, 2200);
+}
+
+function copyText(txt, tip) {
+  if (bridge && bridge.copyText) bridge.copyText(txt);
+  else if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+  showToast(tip || `✓ 已复制：${txt}`);
+}
+
+async function runCli(cmdId, arg) {
+  if (!bridge || !bridge.runWhitelistedCli) {
+    return { ok: false, reason: "no_bridge" };
+  }
+  return await bridge.runWhitelistedCli(cmdId, arg || "");
+}
+
+async function checkIdentity() {
+  const dot = document.getElementById("idDot");
+  const txt = document.getElementById("idText");
+  const btn = document.getElementById("btnAuthAction");
+  txt.textContent = "正在核验 tashancli 身份…";
+  const res = await runCli("whoami");
+  if (res && res.ok && res.data) {
+    const d = res.data.data || res.data;
+    const who = d.display_name || d.username || d.user_id || "他山成员";
+    const org = d.org_name || "他山组织";
+    dot.className = "dot ok";
+    txt.textContent = `${who} · ${org}`;
+    btn.textContent = "刷新";
+    btn.onclick = checkIdentity;
+  } else {
+    dot.className = "dot";
+    txt.textContent = "未连接本机 tashancli";
+    btn.textContent = "复制登录";
+    btn.onclick = () => copyText("tashan login", "✓ 已复制 tashan login，粘贴到终端登录");
+  }
+}
+
+async function searchSkills() {
+  const q = document.getElementById("skillQuery").value.trim();
+  const box = document.getElementById("resultsBox");
+  if (!q) {
+    box.innerHTML = `<div class="empty-hint">输入关键词直搜他山组织技能，结果可一键「交给 AI」</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="empty-hint">正在检索组织技能目录…</div>`;
+  const res = await runCli("skills_search", q);
+  if (res && res.ok && res.data) {
+    const raw = res.data.data || res.data;
+    const items = Array.isArray(raw) ? raw : (raw.items || raw.skills || []);
+    if (!items.length) {
+      box.innerHTML = `<div class="empty-hint">未找到与「${q}」匹配的组织技能</div>`;
+      return;
+    }
+    box.innerHTML = items.slice(0, 3).map((it, i) => {
+      const id = it.id || it.name || `skill-${i}`;
+      const title = it.title || it.name || id;
+      const author = it.author || it.namespace || "public";
+      return `<div class="skill-row">
+        <div class="skill-info">
+          <div class="skill-name">${title}</div>
+          <div class="skill-meta mono">${author} · ${id}</div>
+        </div>
+        <button class="lc-btn primary" data-use-skill="${id}" style="padding:3px 7px; font-size:10.5px;">交给 AI</button>
+      </div>`;
+    }).join("");
+    box.querySelectorAll("[data-use-skill]").forEach(b => {
+      b.onclick = () => copyText(
+        `请用 tashan 加载组织技能 ${b.dataset.useSkill} 并协助我完成当前任务`,
+        "✓ 已复制调用指令，直接粘给你的 AI"
+      );
+    });
+  } else {
+    box.innerHTML = `<div class="skill-row">
+      <div class="skill-info">
+        <div class="skill-name">「${q}」组织技能检索命令</div>
+        <div class="skill-meta mono">tashan skills search ${q} --json</div>
+      </div>
+      <button class="lc-btn primary" id="btnCopyFallback" style="padding:3px 7px; font-size:10.5px;">交给 AI</button>
+    </div>`;
+    document.getElementById("btnCopyFallback").onclick = () => copyText(
+      `请用 tashan 搜索「${q}」相关组织技能并加载使用（命令：tashan skills search ${q} --json）`,
+      "✓ 已复制检索指令，直接粘给你的 AI"
+    );
+  }
+}
+
+document.getElementById("btnSearch").onclick = searchSkills;
+document.getElementById("skillQuery").addEventListener("keydown", e => { if (e.key === "Enter") searchSkills(); });
+document.getElementById("btnCliDrawer").onclick = () => {
+  const d = document.getElementById("cliDrawer");
+  d.classList.toggle("lc-hidden");
+  document.getElementById("btnCliDrawer").textContent = d.classList.contains("lc-hidden") ? "命令行 ▾" : "命令行 ▴";
+};
+document.querySelectorAll("#cliDrawer [data-cmd]").forEach(btn => {
+  btn.onclick = () => copyText(btn.dataset.cmd);
+});
+
+checkIdentity();
+</script>
+</body>
+</html>

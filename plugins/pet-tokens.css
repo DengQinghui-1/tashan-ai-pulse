@@ -1,0 +1,100 @@
+/* 他山灵窗 v3.0 · 插件前端共享设计 Token（T1 浅玉极简系）
+ * 所有 plugins/<id>/widget.html 均引入本文件，保证桌宠内 288px 净宽下视觉高度统一、克制、零杂乱。
+ */
+:root {
+  --lc-bg: transparent;
+  --lc-surface: rgba(255, 255, 255, 0.94);
+  --lc-surface-soft: rgba(244, 249, 249, 0.88);
+  --lc-surface-tint: rgba(79, 168, 170, 0.09);
+  --lc-border: rgba(148, 163, 184, 0.24);
+  --lc-border-strong: rgba(79, 168, 170, 0.42);
+  --lc-primary: #4FA8AA;
+  --lc-primary-deep: #2E7D7F;
+  --lc-amber: #D97706;
+  --lc-ok: #16A34A;
+  --lc-ink: #13222A;
+  --lc-ink-2: #475569;
+  --lc-ink-3: #64748B;
+  --lc-radius: 12px;
+  --lc-radius-sm: 8px;
+  --lc-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --lc-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  background: var(--lc-bg);
+  font-family: var(--lc-font);
+  color: var(--lc-ink);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.mono {
+  font-family: var(--lc-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.lc-card {
+  background: var(--lc-surface-soft);
+  border: 1px solid var(--lc-border);
+  border-radius: var(--lc-radius);
+  padding: 10px 11px;
+}
+
+.lc-pill {
+  border: 1px solid var(--lc-border);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--lc-ink-2);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.lc-pill:hover {
+  border-color: var(--lc-border-strong);
+  color: var(--lc-primary-deep);
+}
+
+.lc-pill.active {
+  background: var(--lc-primary);
+  border-color: var(--lc-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.lc-btn {
+  border: 1px solid var(--lc-border);
+  background: #fff;
+  color: var(--lc-ink);
+  border-radius: var(--lc-radius-sm);
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.lc-btn:hover {
+  border-color: var(--lc-border-strong);
+  color: var(--lc-primary-deep);
+}
+
+.lc-btn.primary {
+  background: var(--lc-primary);
+  border-color: var(--lc-primary);
+  color: #fff;
+}
+
+.lc-btn.primary:hover {
+  background: var(--lc-primary-deep);
+  border-color: var(--lc-primary-deep);
+  color: #fff;
+}
+
+.lc-hidden { display: none !important; }

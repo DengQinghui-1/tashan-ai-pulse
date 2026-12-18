@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>古典专注曲库 · 方案 1A</title>
+<link rel="stylesheet" href="../pet-tokens.css" />
+<style>
+  body { padding: 2px 0; display: flex; flex-direction: column; gap: 8px; }
+  .scene-row { display: flex; gap: 5px; flex-wrap: nowrap; }
+  .scene-row .lc-pill { flex: 1; text-align: center; padding: 3px 4px; font-size: 11px; }
+
+  .vinyl-card {
+    display: flex; align-items: center; gap: 11px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.96), rgba(236,248,248,0.92));
+    border: 1px solid var(--lc-border);
+    border-radius: var(--lc-radius);
+    padding: 10px 11px;
+  }
+  .vinyl-disc {
+    position: relative; width: 48px; height: 48px; flex-shrink: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at center, #FFFFFF 0 7px, #2E7D7F 7.5px 11px, #1B3A40 11.5px 17px, #245259 17.5px 19px, #132A30 19.5px 24px);
+    box-shadow: 0 4px 12px rgba(46, 125, 127, 0.22), inset 0 0 0 1px rgba(255,255,255,0.25);
+    animation: spinVinyl 14s linear infinite;
+    animation-play-state: paused;
+  }
+  .vinyl-disc.playing { animation-play-state: running; }
+  .vinyl-disc::after {
+    content: ""; position: absolute; inset: 4px; border-radius: 50%;
+    background: conic-gradient(from 40deg, rgba(255,255,255,0.22), transparent 22%, rgba(255,255,255,0.14) 48%, transparent 72%);
+  }
+  @keyframes spinVinyl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .track-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .track-title {
+    font-size: 12.5px; font-weight: 700; color: var(--lc-ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .track-mood {
+    font-size: 10.5px; color: var(--lc-ink-3); line-height: 1.35;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .prog-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
+  .prog-bar {
+    flex: 1; height: 3px; border-radius: 99px;
+    background: rgba(79, 168, 170, 0.2); overflow: hidden; cursor: pointer;
+  }
+  .prog-fill { height: 100%; width: 0%; background: var(--lc-primary); border-radius: 99px; transition: width 0.2s linear; }
+  .prog-time { font-size: 9.5px; color: var(--lc-ink-3); flex-shrink: 0; }
+
+  .ctrl-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 2px 2px 0;
+  }
+  .ctrl-main { display: flex; align-items: center; gap: 7px; }
+  .icon-btn {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--lc-border); background: #fff; color: var(--lc-ink-2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .icon-btn:hover { border-color: var(--lc-border-strong); color: var(--lc-primary-deep); }
+  .play-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: none; background: var(--lc-primary); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(79, 168, 170, 0.34);
+    transition: transform 0.14s ease, background 0.15s ease;
+  }
+  .play-btn:hover { background: var(--lc-primary-deep); transform: scale(1.04); }
+
+  .ctrl-right { display: flex; align-items: center; gap: 6px; }
+  .vol-slider { width: 46px; accent-color: var(--lc-primary); cursor: pointer; }
+  .drawer-btn {
+    border: none; background: transparent; color: var(--lc-ink-2);
+    font-size: 11px; font-weight: 600; cursor: pointer; padding: 3px 4px; border-radius: 6px;
+  }
+  .drawer-btn:hover { background: var(--lc-surface-tint); color: var(--lc-primary-deep); }
+
+  .track-drawer {
+    display: flex; flex-direction: column; gap: 4px;
+    max-height: 116px; overflow-y: auto;
+    border-top: 1px solid var(--lc-border); padding-top: 6px;
+  }
+  .t-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 5px 7px; border-radius: 8px; cursor: pointer;
+    font-size: 11px; color: var(--lc-ink-2); background: rgba(255,255,255,0.72);
+    border: 1px solid transparent;
+  }
+  .t-row:hover { border-color: var(--lc-border-strong); color: var(--lc-ink); }
+  .t-row.active { background: var(--lc-surface-tint); border-color: var(--lc-border-strong); color: var(--lc-primary-deep); font-weight: 600; }
+  .t-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+  .t-tag { font-size: 9.5px; color: var(--lc-ok); flex-shrink: 0; }
+</style>
+</head>
+<body>
+  <div class="scene-row" id="sceneRow">
+    <button class="lc-pill active" data-scene="all">全部</button>
+    <button class="lc-pill" data-scene="research">科研</button>
+    <button class="lc-pill" data-scene="coding">代码</button>
+    <button class="lc-pill" data-scene="rest">留白</button>
+  </div>
+
+  <div class="vinyl-card">
+    <div class="vinyl-disc" id="vinylDisc"></div>
+    <div class="track-meta">
+      <div class="track-title" id="trackTitle">他山·庭前小叙（古典室内乐版）</div>
+      <div class="track-mood" id="trackMood">孙宇涵音乐 Agent 共创 · 雅致室内乐</div>
+      <div class="prog-row">
+        <div class="prog-bar" id="progBar"><div class="prog-fill" id="progFill"></div></div>
+        <span class="prog-time mono" id="progTime">00:00 / 00:52</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctrl-bar">
+    <div class="ctrl-main">
+      <button class="icon-btn" id="btnShuffle" title="随机一首">🎲</button>
+      <button class="play-btn" id="btnPlay" title="播放 / 暂停">▶</button>
+      <button class="icon-btn" id="btnNext" title="下一首">⏭</button>
+    </div>
+    <div class="ctrl-right">
+      <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="55" title="音量" />
+      <button class="drawer-btn" id="btnDrawer">曲目 (7) ▾</button>
+    </div>
+  </div>
+
+  <div class="track-drawer lc-hidden" id="trackDrawer"></div>
+
+<script>
+const bridge = window.LingChuangBridge || null;
+let allTracks = [];
+let scene = "all";
+let current = null;
+let audio = null;
+
+function fmtSec(s) {
+  if (!isFinite(s) || s < 0) return "00:00";
+  const m = Math.floor(s / 60);
+  const r = Math.floor(s % 60);
+  return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+}
+
+function resolveAudioSrc(src) {
+  if (!src) return "";
+  if (src.startsWith("http://") || src.startsWith("https://")) return src;
+  // Relative to plugins/classical-radio/widget.html -> ../../plugins/classical-radio/audio/...
+  return "../../" + src.replace(/^\/+/, "");
+}
+
+function getPool() {
+  return allTracks.filter(t => t.src && (scene === "all" || t.scene === scene));
+}
+
+function renderDrawer() {
+  const pool = getPool();
+  document.getElementById("btnDrawer").textContent =
+    `曲目 (${pool.length}) ` + (document.getElementById("trackDrawer").classList.contains("lc-hidden") ? "▾" : "▴");
+  const drawer = document.getElementById("trackDrawer");
+  drawer.innerHTML = pool.map(t => `
+    <div class="t-row ${current && current.id === t.id ? "active" : ""}" data-tid="${t.id}">
+      <span class="t-name">${t.title}</span>
+      <span class="t-tag mono">● ${fmtSec(t.duration_sec || 52)}</span>
+    </div>
+  `).join("");
+  drawer.querySelectorAll(".t-row").forEach(el => {
+    el.onclick = () => {
+      const t = allTracks.find(x => x.id === el.dataset.tid);
+      if (t) playTrack(t);
+    };
+  });
+}
+
+function updateCard(track) {
+  if (!track) return;
+  document.getElementById("trackTitle").textContent = track.title;
+  document.getElementById("trackMood").textContent = `${track.composer || "他山曲库"} · ${track.mood || ""}`;
+  document.getElementById("progTime").textContent = `00:00 / ${fmtSec(track.duration_sec || 52)}`;
+  document.getElementById("progFill").style.width = "0%";
+  renderDrawer();
+}
+
+function setPlayingUI(on) {
+  document.getElementById("vinylDisc").classList.toggle("playing", on);
+  document.getElementById("btnPlay").textContent = on ? "⏸" : "▶";
+  if (bridge && bridge.setBubble) {
+    if (on && current) bridge.setBubble(`🎻 ${current.title}`, current.composer || "古典专注曲库");
+    else bridge.setBubble("", "");
+  }
+}
+
+function playTrack(track) {
+  if (!track || !track.src) return;
+  current = track;
+  updateCard(track);
+  if (audio) { audio.pause(); audio = null; }
+  audio = new Audio(resolveAudioSrc(track.src));
+  audio.volume = Number(document.getElementById("volSlider").value || 55) / 100;
+  audio.ontimeupdate = () => {
+    if (!audio || !isFinite(audio.duration) || !audio.duration) return;
+    const pct = Math.min(100, (audio.currentTime / audio.duration) * 100);
+    document.getElementById("progFill").style.width = pct.toFixed(1) + "%";
+    document.getElementById("progTime").textContent = `${fmtSec(audio.currentTime)} / ${fmtSec(audio.duration)}`;
+  };
+  audio.onended = () => nextTrack(true);
+  audio.play().then(() => setPlayingUI(true)).catch(() => setPlayingUI(false));
+}
+
+function nextTrack(randomMode) {
+  const pool = getPool();
+  if (!pool.length) return;
+  if (randomMode && pool.length > 1) {
+    const others = pool.filter(t => !current || t.id !== current.id);
+    playTrack(others[Math.floor(Math.random() * others.length)]);
+    return;
+  }
+  const idx = pool.findIndex(t => current && t.id === current.id);
+  playTrack(pool[(idx + 1) % pool.length]);
+}
+
+document.getElementById("btnPlay").onclick = () => {
+  if (audio && !audio.paused) { audio.pause(); setPlayingUI(false); return; }
+  if (audio && audio.paused && current) { audio.play().then(() => setPlayingUI(true)).catch(() => {}); return; }
+  if (current) playTrack(current);
+};
+document.getElementById("btnShuffle").onclick = () => nextTrack(true);
+document.getElementById("btnNext").onclick = () => nextTrack(false);
+document.getElementById("volSlider").oninput = e => {
+  if (audio) audio.volume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+};
+document.getElementById("progBar").onclick = e => {
+  if (!audio || !isFinite(audio.duration) || !audio.duration) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
+};
+document.getElementById("btnDrawer").onclick = () => {
+  document.getElementById("trackDrawer").classList.toggle("lc-hidden");
+  renderDrawer();
+};
+document.querySelectorAll("#sceneRow .lc-pill").forEach(btn => {
+  btn.onclick = () => {
+    scene = btn.dataset.scene;
+    document.querySelectorAll("#sceneRow .lc-pill").forEach(x => x.classList.toggle("active", x === btn));
+    const pool = getPool();
+    if (pool.length && (!current || !pool.some(t => t.id === current.id))) {
+      const wasPlaying = Boolean(audio && !audio.paused);
+      current = pool[0];
+      if (wasPlaying) playTrack(current);
+      else updateCard(current);
+    } else {
+      renderDrawer();
+    }
+  };
+});
+
+fetch("tracks.json")
+  .then(r => r.json())
+  .then(d => {
+    allTracks = (d.tracks || []).filter(t => t.src);
+    if (allTracks.length) { current = allTracks[0]; updateCard(current); }
+  })
+  .catch(() => {
+    document.getElementById("trackMood").textContent = "未能加载 tracks.json";
+  });
+</script>
+</body>
+</html>
