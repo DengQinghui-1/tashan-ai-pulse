@@ -174,34 +174,23 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let tracksPath = repoRoot.appendingPathComponent("plugins/classical-radio/tracks.json")
         if let data = try? Data(contentsOf: tracksPath),
            var obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
-            var tracks = (obj["tracks"] as? [[String: Any]]) ?? []
             let localDir = resolveLocalMusicDir()
-            let allowedExts: Set<String> = ["mp3", "m4a", "wav", "aac", "ogg", "flac"]
-            if let items = try? FileManager.default.contentsOfDirectory(at: localDir, includingPropertiesForKeys: nil) {
-                let audioFiles = items
-                    .filter { allowedExts.contains($0.pathExtension.lowercased()) && !$0.lastPathComponent.hasPrefix(".") }
-                    .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-                for file in audioFiles {
-                    let fname = file.lastPathComponent
-                    let title = file.deletingPathExtension().lastPathComponent
-                    let encoded = fname.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? fname
-                    tracks.append([
-                        "id": "local-\(fname)",
-                        "title": title,
-                        "composer": "本机私藏曲库 · 交响",
-                        "scene": "symphony",
-                        "duration_sec": 0,
-                        "mood": "本机私有缓存 · 离线直播",
-                        "src": "plugins/classical-radio/local_audio/\(encoded)",
-                        "is_local": true
-                    ])
+            if var tracks = obj["tracks"] as? [[String: Any]] {
+                for i in 0..<tracks.count {
+                    if let tid = tracks[i]["id"] as? String, tracks[i]["src"] == nil {
+                        let cachedFile = localDir.appendingPathComponent("\(tid).m4a")
+                        if let attrs = try? FileManager.default.attributesOfItem(atPath: cachedFile.path),
+                           let sz = attrs[.size] as? NSNumber, sz.intValue > 10_000 {
+                            tracks[i]["src"] = "plugins/classical-radio/local_audio/\(tid).m4a"
+                        }
+                    }
                 }
+                obj["tracks"] = tracks
             }
-            obj["tracks"] = tracks
             if let merged = try? JSONSerialization.data(withJSONObject: obj),
                let mergedStr = String(data: merged, encoding: .utf8) {
                 webView.evaluateJavaScript(
-                    "window.__LOCAL_PLUGIN_DATA__ = window.__LOCAL_PLUGIN_DATA__ || {}; window.__LOCAL_PLUGIN_DATA__['classical-radio'] = \(mergedStr); window.onLocalPluginDataUpdated && window.onLocalPluginDataUpdated('classical-radio', \(mergedStr));",
+                    "window.__LOCAL_PLUGIN_DATA__ = window.__LOCAL_PLUGIN_DATA__ || {}; window.__LOCAL_PLUGIN_DATA__['classical-radio'] = \(mergedStr);",
                     completionHandler: nil
                 )
             }
@@ -252,11 +241,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 let arg = (body["arg"] as? String) ?? ""
                 runWhitelistedCli(reqId: reqId, cmdId: cmdId, arg: arg)
             }
-        case "openLocalMusicDir":
-            let dir = resolveLocalMusicDir()
-            NSWorkspace.shared.open(dir)
-        case "refreshLocalPluginData":
-            injectLocalPluginData()
+        case "ensureTrackCached":
+            if let reqId = body["reqId"] as? String,
+               let trackId = body["trackId"] as? String,
+               let remoteUrl = body["remoteUrl"] as? String {
+                ensureTrackCached(reqId: reqId, trackId: trackId, remoteUrl: remoteUrl)
+            }
         case "quit":
             NSApp.terminate(nil)
         default:
@@ -325,6 +315,75 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                         completionHandler: nil
                     )
                 }
+            }
+        }
+    }
+
+    // On-demand transparent local caching for remote public audio links (strict host/id validation, zero shell)
+    func ensureTrackCached(reqId: String, trackId: String, remoteUrl: String) {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            let sendBack: ([String: Any]) -> Void = { payload in
+                if let jsonData = try? JSONSerialization.data(withJSONObject: payload),
+                   let jsonStr = String(data: jsonData, encoding: .utf8),
+                   let idData = try? JSONSerialization.data(withJSONObject: [reqId]),
+                   let idArr = String(data: idData, encoding: .utf8) {
+                    DispatchQueue.main.async {
+                        self.webView.evaluateJavaScript(
+                            "window.onTrackCacheResult && window.onTrackCacheResult((\(idArr))[0], \(jsonStr));",
+                            completionHandler: nil
+                        )
+                    }
+                }
+            }
+            let safeId = trackId.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+            guard !safeId.isEmpty, safeId == trackId, safeId.count <= 64,
+                  let u = URL(string: remoteUrl), u.scheme == "https",
+                  let host = u.host?.lowercased(),
+                  (host == "www.youtube.com" || host == "youtube.com" || host == "youtu.be" || host == "www.bilibili.com" || host == "bilibili.com") else {
+                sendBack(["ok": false, "reason": "invalid_source"])
+                return
+            }
+            let localDir = self.resolveLocalMusicDir()
+            let finalFile = localDir.appendingPathComponent("\(safeId).m4a")
+            let relSrc = "plugins/classical-radio/local_audio/\(safeId).m4a"
+            if let attrs = try? FileManager.default.attributesOfItem(atPath: finalFile.path),
+               let sz = attrs[.size] as? NSNumber, sz.intValue > 10_000 {
+                sendBack(["ok": true, "src": relSrc, "cached": true])
+                return
+            }
+            let proc = Process()
+            proc.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+            proc.arguments = [
+                "yt-dlp",
+                "-f", "bestaudio[ext=m4a]/bestaudio",
+                "--no-playlist",
+                "--extract-audio", "--audio-format", "m4a",
+                "-o", localDir.appendingPathComponent("\(safeId).%(ext)s").path,
+                remoteUrl
+            ]
+            var env = ProcessInfo.processInfo.environment
+            let home = env["HOME"] ?? FileManager.default.homeDirectoryForCurrentUser.path
+            env["PATH"] = "\(home)/.local/bin:/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
+            proc.environment = env
+            proc.standardOutput = FileHandle.nullDevice
+            proc.standardError = FileHandle.nullDevice
+            do {
+                try proc.run()
+                let sem = DispatchSemaphore(value: 0)
+                proc.terminationHandler = { _ in sem.signal() }
+                if sem.wait(timeout: .now() + 45.0) == .timedOut {
+                    proc.terminate()
+                    sendBack(["ok": false, "reason": "timeout"])
+                } else if proc.terminationStatus == 0,
+                          let attrs = try? FileManager.default.attributesOfItem(atPath: finalFile.path),
+                          let sz = attrs[.size] as? NSNumber, sz.intValue > 10_000 {
+                    sendBack(["ok": true, "src": relSrc, "cached": false])
+                } else {
+                    sendBack(["ok": false, "reason": "fetch_failed"])
+                }
+            } catch {
+                sendBack(["ok": false, "reason": "yt_dlp_missing"])
             }
         }
     }

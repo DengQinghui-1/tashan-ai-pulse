@@ -698,16 +698,12 @@
   <!-- Slide-up Tracklist Sheet -->
   <div class="sheet" id="trackSheet">
     <div class="sheet-hd">
-      <span class="sheet-title" id="sheetTitle">古典专注曲单 (7)</span>
-      <div class="sheet-actions">
-        <button class="sheet-pill-btn" id="btnOpenLocalDir" title="打开本机私藏曲库文件夹（拖入 MP3/M4A 即可播）">+ 本地音乐</button>
-        <button class="sheet-pill-btn" id="btnRefreshLocal" title="重新扫描本机私藏曲库">刷新</button>
-        <button class="mini-icon-btn" id="btnCloseSheet" title="收起曲单">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
+      <span class="sheet-title" id="sheetTitle">曲单 (10)</span>
+      <button class="mini-icon-btn" id="btnCloseSheet" title="收起曲单">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
     </div>
     <div class="sheet-list" id="sheetList"></div>
   </div>
@@ -772,7 +768,7 @@ function resolveAudioSrc(src) {
 }
 
 function getPool() {
-  return allTracks.filter(t => t.src && (scene === "all" || t.scene === scene));
+  return allTracks.filter(t => (t.src || t.remote_url) && (scene === "all" || t.scene === scene));
 }
 
 function applyTheme() {
@@ -827,23 +823,13 @@ function renderSheet() {
   const pool = getPool();
   document.getElementById("sheetTitle").textContent = `曲单 (${pool.length})`;
   const list = document.getElementById("sheetList");
-  if (!pool.length && scene === "symphony") {
-    list.innerHTML = `<div class="sheet-empty">
-      本机「交响 / 私藏」曲库还没有音频<br/>
-      把《当那一天来临》《强军战歌》《歌唱祖国》等交响乐 MP3/M4A 放进本地目录即可直接播放
-      <div style="margin-top:10px;"><button class="sheet-pill-btn" id="btnEmptyOpenDir" style="padding:5px 12px;">打开本地曲库文件夹</button></div>
-    </div>`;
-    const eb = document.getElementById("btnEmptyOpenDir");
-    if (eb) eb.onclick = () => { if (bridge && bridge.openLocalMusicDir) bridge.openLocalMusicDir(); };
-    return;
-  }
   list.innerHTML = pool.map((t, i) => `
     <div class="t-row ${current && current.id === t.id ? "active" : ""}" data-tid="${t.id}">
       <div class="t-row-l">
         <span class="t-idx mono">${current && current.id === t.id ? "♪" : String(i + 1).padStart(2, "0")}</span>
         <span class="t-name">${t.title}</span>
       </div>
-      <span class="t-dur mono">${t.duration_sec ? fmtSec(t.duration_sec) : "本地"}</span>
+      <span class="t-dur mono">${fmtSec(t.duration_sec || 0)}</span>
     </div>
   `).join("");
   list.querySelectorAll("[data-tid]").forEach(el => {
@@ -857,12 +843,35 @@ function renderSheet() {
   });
 }
 
-function playTrack(track) {
-  if (!track || !track.src) return;
+let playReqSeq = 0;
+
+async function playTrack(track) {
+  if (!track || (!track.src && !track.remote_url)) return;
+  const mySeq = ++playReqSeq;
   current = track;
   updateCard(track);
   if (audio) { audio.pause(); audio = null; }
-  audio = new Audio(resolveAudioSrc(track.src));
+  setPlayingUI(false);
+
+  let audioSrc = track.src;
+  if (!audioSrc && track.remote_url) {
+    if (!bridge || !bridge.ensureTrackCached) {
+      showStatus("当前环境不支持在线缓冲");
+      return;
+    }
+    document.getElementById("progStatus").textContent = "正在缓冲在线音频…";
+    const res = await bridge.ensureTrackCached(track.id, track.remote_url);
+    if (mySeq !== playReqSeq) return;
+    if (!res || !res.ok || !res.src) {
+      showStatus("在线缓冲失败，请稍后重试");
+      return;
+    }
+    track.src = res.src;
+    audioSrc = res.src;
+    applyPlayModeUI();
+  }
+
+  audio = new Audio(resolveAudioSrc(audioSrc));
   audio.volume = Math.max(0, Math.min(1, Number(document.getElementById("volSlider").value) / 100));
   audio.ontimeupdate = () => {
     if (!audio || !isFinite(audio.duration) || !audio.duration) return;
@@ -883,7 +892,7 @@ function playTrack(track) {
   };
   audio.onerror = () => {
     setPlayingUI(false);
-    showStatus("本地音频加载失败");
+    showStatus("音频加载失败");
   };
   audio.play().catch(() => setPlayingUI(false));
 }
@@ -962,22 +971,13 @@ document.getElementById("progBar").onclick = e => {
   audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
 };
 
-// Tracklist Sheet + Local Private Music Folder
+// Tracklist Sheet
 document.getElementById("btnList").onclick = () => {
-  if (bridge && bridge.refreshLocalPluginData) bridge.refreshLocalPluginData();
   renderSheet();
   document.getElementById("trackSheet").classList.add("open");
 };
 document.getElementById("btnCloseSheet").onclick = () => {
   document.getElementById("trackSheet").classList.remove("open");
-};
-document.getElementById("btnOpenLocalDir").onclick = () => {
-  if (bridge && bridge.openLocalMusicDir) bridge.openLocalMusicDir();
-  showStatus("已打开本地曲库目录，拖入 MP3 后点刷新");
-};
-document.getElementById("btnRefreshLocal").onclick = () => {
-  if (bridge && bridge.refreshLocalPluginData) bridge.refreshLocalPluginData();
-  showStatus("正在重新扫描本地曲库…");
 };
 
 // Scene Filter Tabs
@@ -993,30 +993,19 @@ document.querySelectorAll("#sceneRow .scene-tab").forEach(btn => {
       else updateCard(current);
     } else {
       renderSheet();
-      if (!pool.length && scene === "symphony") {
-        document.getElementById("trackSheet").classList.add("open");
-      }
     }
   };
 });
 
 // Data Loading (Host Injection -> HTTP Fallback)
-function loadTracksData(d, keepCurrent) {
+function loadTracksData(d) {
   if (!d || !Array.isArray(d.tracks)) return;
-  allTracks = d.tracks.filter(t => t.src);
-  if (allTracks.length && (!keepCurrent || !current)) {
+  allTracks = d.tracks.filter(t => t.src || t.remote_url);
+  if (allTracks.length) {
     current = allTracks[0];
     updateCard(current);
-  } else {
-    renderSheet();
   }
 }
-
-window.onLingChuangDataUpdated = function(d) {
-  loadTracksData(d, true);
-  const localCount = allTracks.filter(t => t.is_local).length;
-  showStatus(localCount ? `已加载 ${localCount} 首本地曲目` : "曲库已刷新");
-};
 
 window.onLingChuangBridgeReady = function() {
   bridge = window.LingChuangBridge || bridge;

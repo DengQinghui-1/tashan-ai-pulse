@@ -4,7 +4,8 @@
     { "id": "all", "label": "全部场景" },
     { "id": "research", "label": "深度科研" },
     { "id": "coding", "label": "深夜写代码" },
-    { "id": "rest", "label": "留白放空" }
+    { "id": "rest", "label": "留白放空" },
+    { "id": "symphony", "label": "大气交响" }
   ],
   "tracks": [
     {
@@ -69,6 +70,33 @@
       "duration_sec": 55,
       "mood": "独奏钢琴留白开篇 → 大提琴复调对话 → 暖弦乐渐弱回归寂静",
       "src": "plugins/classical-radio/audio/lingchuang_d_major.mp3"
+    },
+    {
+      "id": "symphony-when-that-day-comes",
+      "title": "当那一天来临（总政合唱交响版）",
+      "composer": "总政合唱团 · B 站公开源",
+      "scene": "symphony",
+      "duration_sec": 124,
+      "mood": "气势恢宏的军乐交响合唱，提神振奋",
+      "remote_url": "https://www.bilibili.com/video/BV1zL411i7Zc"
+    },
+    {
+      "id": "symphony-qiangjun",
+      "title": "强军战歌（解放军合唱团版）",
+      "composer": "中国人民解放军合唱团 · B 站公开源",
+      "scene": "symphony",
+      "duration_sec": 108,
+      "mood": "雄浑大气的军乐交响与合唱，凝聚力量",
+      "remote_url": "https://www.bilibili.com/video/BV1WikgY7EwX"
+    },
+    {
+      "id": "symphony-ode-to-motherland",
+      "title": "歌唱祖国（解放军军乐团版）",
+      "composer": "中国人民解放军军乐团 · B 站公开源",
+      "scene": "symphony",
+      "duration_sec": 237,
+      "mood": "庄严大气的经典管乐交响，豁然开朗",
+      "remote_url": "https://www.bilibili.com/video/BV1Lf42197NM"
     }
   ]
 }

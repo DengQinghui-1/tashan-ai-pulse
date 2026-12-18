@@ -878,13 +878,12 @@ window.onCliResult = function(reqId, result) {
   if (fn) { delete cliPending[reqId]; fn(result); }
 };
 
-window.onLocalPluginDataUpdated = function(pluginId, data) {
-  try {
-    const ifr = pluginFrames[pluginId];
-    if (ifr && ifr.contentWindow && ifr.contentWindow.onLingChuangDataUpdated) {
-      ifr.contentWindow.onLingChuangDataUpdated(data);
-    }
-  } catch {}
+const trackCachePending = {};
+let trackCacheSeq = 0;
+
+window.onTrackCacheResult = function(reqId, result) {
+  const fn = trackCachePending[reqId];
+  if (fn) { delete trackCachePending[reqId]; fn(result); }
 };
 
 function makePluginBridge(pluginId) {
@@ -894,8 +893,16 @@ function makePluginBridge(pluginId) {
     },
     copyText(text) { postNative({ type: "copyText", text: String(text || "") }); },
     openExternal(url) { postNative({ type: "openUrl", url: String(url || "") }); },
-    openLocalMusicDir() { postNative({ type: "openLocalMusicDir" }); },
-    refreshLocalPluginData() { postNative({ type: "refreshLocalPluginData" }); },
+    ensureTrackCached(trackId, remoteUrl) {
+      return new Promise(resolve => {
+        const reqId = "trk_" + (++trackCacheSeq);
+        trackCachePending[reqId] = resolve;
+        postNative({ type: "ensureTrackCached", reqId, trackId: String(trackId || ""), remoteUrl: String(remoteUrl || "") });
+        setTimeout(() => {
+          if (trackCachePending[reqId]) { delete trackCachePending[reqId]; resolve({ ok: false, reason: "timeout" }); }
+        }, 46000);
+      });
+    },
     setBubble(title, sub) {
       if (title) {
         document.getElementById("bubbleTitle").textContent = title;
