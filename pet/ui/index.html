@@ -70,6 +70,28 @@
   }
   .mp-dot.idle { background: #94A3B8; box-shadow: none; }
   .mp-sub { font-size: 11px; color: var(--muted); }
+  .pet-name-row {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(241, 245, 249, 0.72);
+    border-radius: 10px;
+    padding: 5px 8px;
+  }
+  .pet-name-lbl { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .pet-name-input {
+    flex: 1; min-width: 0; border: 1px solid transparent; background: transparent;
+    font-size: 12px; font-weight: 600; color: var(--ink);
+    padding: 2px 5px; border-radius: 6px; outline: none;
+    -webkit-user-select: text; user-select: text;
+  }
+  .pet-name-input:focus {
+    background: #fff; border-color: var(--teal);
+  }
+  .pet-name-save {
+    border: none; border-radius: 6px; padding: 3px 7px;
+    font-size: 10.5px; font-weight: 600; cursor: pointer;
+    background: rgba(79, 168, 170, 0.16); color: var(--teal-dark);
+  }
+  .pet-name-save:hover { background: rgba(79, 168, 170, 0.28); }
 
   .mp-grid {
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
@@ -259,6 +281,12 @@
       </div>
     </div>
 
+    <div class="pet-name-row">
+      <span class="pet-name-lbl">桌宠昵称</span>
+      <input class="pet-name-input" id="petNameInput" maxlength="14" placeholder="他山之石" />
+      <button class="pet-name-save" id="petNameSave">保存</button>
+    </div>
+
     <div>
       <div class="mp-section-title">
         <span>学科玉石皮肤</span>
@@ -332,6 +360,7 @@ const POKE_LINES = [
 
 let panelOpen = false;
 let currentSkin = localStorage.getItem("tashan_pet_skin") || "auto";
+let petName = (localStorage.getItem("tashan_pet_name") || "他山之石").trim() || "他山之石";
 let lastData = null;
 let dashboardUrl = "https://preview.tashan.ac.cn/quota/";
 let pokeIdx = 0;
@@ -434,8 +463,7 @@ function applyVisualState() {
   const myTotal = (m.today_input || 0) + (m.today_output || 0);
 
   if (!pokeTimer) {
-    const who = m.display_name || "本机";
-    document.getElementById("bubbleTitle").textContent = `${who} · ${pose.label} (${fmtTok(myTotal)})`;
+    document.getElementById("bubbleTitle").textContent = `${petName} · ${pose.label} (${fmtTok(myTotal)})`;
     const teamTxt = t.active_members_20m
       ? `团队 ${t.active_members_20m}/${t.total_members || t.active_members_20m} 人在线`
       : `今日 ${m.today_calls || 0} 次调用`;
@@ -504,7 +532,7 @@ attachDrag(document.getElementById("petWrap"), () => {
   const line = POKE_LINES[pokeIdx % POKE_LINES.length];
   pokeIdx++;
   document.getElementById("petImg").src = "../assets/sprites/" + line.pose;
-  document.getElementById("bubbleTitle").textContent = line.title;
+  document.getElementById("bubbleTitle").textContent = `${petName}：${line.title}`;
   document.getElementById("bubbleSub").textContent = line.sub;
   triggerBoing();
   clearTimeout(pokeTimer);
@@ -532,6 +560,22 @@ document.getElementById("btnRefresh").onclick = () => {
   document.getElementById("bubbleSub").textContent = "正在刷新...";
   postNative({ type: "refresh" });
 };
+
+const nameInput = document.getElementById("petNameInput");
+const nameSave = document.getElementById("petNameSave");
+nameInput.value = petName;
+function savePetName() {
+  const v = nameInput.value.trim() || "他山之石";
+  petName = v.slice(0, 14);
+  nameInput.value = petName;
+  localStorage.setItem("tashan_pet_name", petName);
+  nameSave.textContent = "已保存";
+  setTimeout(() => { nameSave.textContent = "保存"; }, 1200);
+  applyVisualState();
+  triggerBoing();
+}
+nameSave.onclick = savePetName;
+nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { savePetName(); nameInput.blur(); } });
 
 renderSkinButtons();
 postNative({ type: "refresh" });

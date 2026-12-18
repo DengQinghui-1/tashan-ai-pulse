@@ -13,7 +13,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var refreshTimer: Timer?
 
     let collapsedSize = NSSize(width: 284, height: 228)
-    let expandedSize  = NSSize(width: 312, height: 492)
+    let expandedSize  = NSSize(width: 312, height: 530)
     var isExpanded = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
