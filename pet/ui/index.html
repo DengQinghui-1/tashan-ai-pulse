@@ -278,7 +278,7 @@
         </div>
         <div class="mp-head-r">
           <span class="mp-sub mono" id="mpSyncTime">--:--</span>
-          <button class="mp-icon-btn" id="btnGoSettings" title="桌宠设置（改名/换肤）">⚙</button>
+          <button class="mp-icon-btn" id="btnCloseMonitor" title="关闭看板">✕</button>
         </div>
       </div>
 
@@ -315,7 +315,7 @@
     <div id="settingsBody" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
       <div class="mp-head" data-drag="1">
         <div class="mp-title"><span>⚙ 桌宠设置</span></div>
-        <button class="mp-icon-btn" id="btnBackMonitor" title="返回看板">✕</button>
+        <button class="mp-icon-btn" id="btnCloseSettings" title="关闭设置">✕</button>
       </div>
 
       <div>
@@ -648,7 +648,7 @@ attachDrag(document.getElementById("petWrap"), () => {
   triggerBoing();
   clearTimeout(pokeTimer);
   pokeTimer = setTimeout(() => { pokeTimer = null; applyVisualState(); }, 3000);
-}, () => togglePanel("monitor"));
+}, () => togglePanel("settings"));
 
 attachDrag(document.getElementById("bubble"), () => togglePanel("monitor"));
 document.querySelectorAll(".mp-head").forEach(h => attachDrag(h));
@@ -669,8 +669,8 @@ document.getElementById("btnRefresh").onclick = () => {
   document.getElementById("bubbleSub").textContent = "正在刷新...";
   postNative({ type: "refresh" });
 };
-document.getElementById("btnGoSettings").onclick = () => openPanel("settings");
-document.getElementById("btnBackMonitor").onclick = () => openPanel("monitor");
+document.getElementById("btnCloseMonitor").onclick = () => closePanel();
+document.getElementById("btnCloseSettings").onclick = () => closePanel();
 document.getElementById("btnDoneSet").onclick = () => closePanel();
 document.getElementById("btnHideFromSet").onclick = () => { closePanel(); postNative({ type: "hide" }); };
 
