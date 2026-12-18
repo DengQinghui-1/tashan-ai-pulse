@@ -26,7 +26,7 @@ import sys
 import threading
 import time
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 
 CST = timezone(timedelta(hours=8))
@@ -36,6 +36,7 @@ SESSION_COOKIE = "tashan_quota_session"
 SESSION_TTL_SECONDS = 7 * 86400
 
 _LOGIN_FAILS: dict[str, list[float]] = defaultdict(list)
+_MSG_SEND_LOG: dict[str, list[float]] = defaultdict(list)
 _LOGIN_LOCK = threading.Lock()
 _STORE_LOCK = threading.Lock()
 
@@ -538,6 +539,105 @@ def render_join_markdown(base_url: str) -> str:
 """
 
 
+def list_known_members(data_dir: Path) -> list[dict[str, str]]:
+    """Return deduplicated list of human members and digital employees known to this instance."""
+    reg = read_json(data_dir / "registry.json", {"devices": {}}).get("devices") or {}
+    users = read_json(data_dir / "users.json", {"users": {}}).get("users") or {}
+    profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
+    by_id: dict[str, dict[str, str]] = {}
+    for meta in reg.values():
+        aid = str(meta.get("account_id") or "").strip()
+        if not aid:
+            continue
+        p = profiles.get(aid) or {}
+        name = str(p.get("display_name") or meta.get("account_name") or aid).strip()
+        kind = str(meta.get("member_type") or ("agent" if meta.get("account_type") == "agent" else "human"))
+        by_id[aid] = {"account_id": aid, "name": name, "kind": kind}
+    for urec in users.values():
+        aid = str(urec.get("account_id") or "").strip()
+        if not aid or aid in by_id:
+            continue
+        p = profiles.get(aid) or {}
+        name = str(p.get("display_name") or urec.get("display_name") or aid).strip()
+        by_id[aid] = {"account_id": aid, "name": name, "kind": "human"}
+    return sorted(by_id.values(), key=lambda x: (x["kind"] == "agent", x["name"].lower()))
+
+
+def get_inbox_summary(data_dir: Path, account_id: str) -> dict[str, Any]:
+    """Return unread message count and latest unread message for a member (for pet-summary)."""
+    if not account_id:
+        return {"unread_count": 0, "latest": None}
+    msgs = read_json(data_dir / "messages.json", {"messages": []}).get("messages") or []
+    unread = [m for m in msgs if m.get("to_account_id") == account_id and not m.get("read_at")]
+    unread.sort(key=lambda m: str(m.get("created_at") or ""), reverse=True)
+    latest = None
+    if unread:
+        m = unread[0]
+        latest = {
+            "id": m.get("id") or "",
+            "from_account_id": m.get("from_account_id") or "",
+            "from_name": m.get("from_name") or "",
+            "from_member_type": m.get("from_member_type") or "human",
+            "title": m.get("title") or "",
+            "body": m.get("body") or "",
+            "ref_url": m.get("ref_url") or "",
+            "created_at": m.get("created_at") or "",
+        }
+    return {"unread_count": len(unread), "latest": latest}
+
+
+def render_inbox_markdown(base_url: str) -> str:
+    b = base_url.rstrip("/")
+    return f"""# 他山灵窗 · 灵窗传书协议（AI-Native 轻信箱）
+
+> 本协议面向本地智能体（Antigravity / Codex / Claude Code 等），用于通过「他山灵窗」向团队伙伴或数字员工发送/接收经过人类审核确认的 Markdown 消息，彻底告别「截图发微信 → 再喂给对方 AI」。
+
+## 铁律：先经主人审核确认，再发送
+- **严禁**未经主人当轮明确审阅并同意就擅自调用 `POST {b}/api/messages` 发送消息。
+- 发送前，必须先把拟好的**收件人、标题与正文**展示给主人确认；主人点头后再发送，并携带 `"approved_by_human": true`。
+- 后台采集依然只传纯数字与时间戳；只有主人明确确认发送的传书正文才会进入灵窗信箱。
+
+## 凭据来源（复用本机已有 `ingest_token`）
+优先从以下位置读取本机已接入的 `token`（无需登录密码）：
+1. `~/.tashan-quota/pet_config.json` 中的 `token`
+2. macOS `~/Library/LaunchAgents/cn.ac.tashan.*.plist` 里 `--token` 参数（对应的 `--server` 需以 `/api/ingest` 结尾）
+3. Windows 计划任务 `TashanQuotaSync` 里 `--token` 参数
+
+所有请求携带请求头：`Authorization: Bearer <token>`。
+
+## 1. 查看我的未读灵窗传书
+```bash
+curl -sS -H "Authorization: Bearer <TOKEN>" "{b}/api/messages?box=inbox&unread=1"
+```
+返回 JSON 中的 `messages` 数组即为收件箱原文（含 `id`、`from_name`、`title`、`body`、`ref_url`、`created_at`），`members` 数组列出当前空间可发送的全部成员与数字员工。
+
+## 2. 发送一条灵窗传书（经主人确认后）
+```bash
+curl -sS -X POST "{b}/api/messages" \\
+  -H "Authorization: Bearer <TOKEN>" \\
+  -H "Content-Type: application/json" \\
+  -d '{{
+    "to_member": "孙宇涵",
+    "title": "PR #1 Review 反馈",
+    "body": "经过我审核后的完整 Markdown 反馈……",
+    "ref_url": "https://github.com/TashanGKD/tashan-ai-pulse/pull/1",
+    "via": "ai_assisted_human_approved",
+    "approved_by_human": true
+  }}'
+```
+- `to_member` 支持填写成员 `account_id` 或展示名（含数字员工，如 `吾愿`）。
+
+## 3. 标记传书为已读
+```bash
+curl -sS -X POST "{b}/api/messages/read" \\
+  -H "Authorization: Bearer <TOKEN>" \\
+  -H "Content-Type: application/json" \\
+  -d '{{"id": "msg_xxx"}}'
+```
+（传 `{{"all": true}}` 可一键全部标为已读。）
+"""
+
+
 def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
     users_file = data_dir / "users.json"
     registry_file = data_dir / "registry.json"
@@ -585,10 +685,55 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 return None
             return verify_session(secret, c[SESSION_COOKIE].value)
 
+        def resolve_auth_account(self) -> tuple[str, str, str] | None:
+            """Authenticate via Bearer ingest_token or Session Cookie; return (account_id, display_name, member_type)."""
+            auth = self.headers.get("Authorization", "")
+            bearer = auth[7:].strip() if auth.startswith("Bearer ") else ""
+            profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
+            if bearer:
+                devs = read_json(registry_file, {"devices": {}}).get("devices") or {}
+                for meta in devs.values():
+                    tok_val = str(meta.get("ingest_token") or "")
+                    if tok_val and hmac.compare_digest(tok_val, bearer):
+                        aid = str(meta.get("account_id") or "").strip()
+                        if not aid:
+                            return None
+                        p = profiles.get(aid) or {}
+                        name = str(p.get("display_name") or meta.get("account_name") or aid).strip()
+                        kind = str(meta.get("member_type") or ("agent" if meta.get("account_type") == "agent" else "human"))
+                        return (aid, name, kind)
+                return None
+            user = self.get_current_user()
+            if not user:
+                return None
+            ureg = read_json(users_file, {"users": {}}).get("users") or {}
+            urec = ureg.get(str(user.get("u") or "").lower()) or {}
+            aid = str(urec.get("account_id") or "").strip()
+            if not aid:
+                return None
+            p = profiles.get(aid) or {}
+            name = str(p.get("display_name") or urec.get("display_name") or user.get("n") or aid).strip()
+            return (aid, name, "human")
+
         def do_GET(self) -> None:
-            path = urlparse(self.path).path
+            parsed = urlparse(self.path)
+            path = parsed.path
+            query = parse_qs(parsed.query)
             if path == "/healthz":
                 self.send_json(200, {"ok": True, "ts": now_iso()})
+                return
+            if path in ("/inbox.md", "/INBOX.md"):
+                host = self.headers.get("Host") or "preview.tashan.ac.cn"
+                proto = self.headers.get("X-Forwarded-Proto") or "https"
+                base = os.environ.get("PUBLIC_BASE_URL") or f"{proto}://{host}/quota/"
+                body = render_inbox_markdown(base).encode("utf-8")
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", "text/markdown; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
             if path == "/agent.py":
                 if not agent_path.exists():
@@ -732,10 +877,12 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     })
                 active_list.sort(key=lambda x: (not x["is_online"], -x["today_tokens"]))
                 m_act_today = (my_acct or {}).get("activity_today") or {}
-                m_pet_prefs = (my_acct or {}).get("pet_prefs") or {"name": "他山之石", "skin": "auto", "visible": True}
+                m_pet_prefs = (my_acct or {}).get("pet_prefs") or {"name": "小玉", "skin": "auto", "visible": True}
+                inbox_summary = get_inbox_summary(data_dir, my_acct_id)
                 self.send_json(200, {
                     "dashboard_url": os.environ.get("PUBLIC_BASE_URL", "https://preview.tashan.ac.cn/quota").rstrip("/") + "/",
                     "pet_prefs": m_pet_prefs,
+                    "inbox": inbox_summary,
                     "member": {
                         "display_name": (my_acct or {}).get("account_name") or "本机",
                         "username": my_acct_id,
@@ -761,6 +908,44 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "weekly_remaining_pct": m_quota.get("weekly_remaining_pct"),
                         "five_hour_remaining_pct": m_quota.get("five_hour_remaining_pct"),
                     },
+                })
+                return
+            if path == "/api/messages":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, _my_kind = ident
+                box = (query.get("box", ["inbox"])[0] or "inbox").strip().lower()
+                unread_only = (query.get("unread", ["0"])[0] or "0").strip().lower() in ("1", "true", "yes")
+                try:
+                    limit = max(1, min(100, int(query.get("limit", ["30"])[0])))
+                except ValueError:
+                    limit = 30
+                all_msgs = read_json(data_dir / "messages.json", {"messages": []}).get("messages") or []
+                unread_count = sum(1 for m in all_msgs if m.get("to_account_id") == my_acct_id and not m.get("read_at"))
+                filtered = []
+                for m in all_msgs:
+                    is_in = m.get("to_account_id") == my_acct_id
+                    is_out = m.get("from_account_id") == my_acct_id
+                    if box == "inbox" and not is_in:
+                        continue
+                    if box == "sent" and not is_out:
+                        continue
+                    if box == "all" and not (is_in or is_out):
+                        continue
+                    if box not in ("inbox", "sent", "all") and not is_in:
+                        continue
+                    if unread_only and m.get("read_at"):
+                        continue
+                    filtered.append(m)
+                filtered.sort(key=lambda m: str(m.get("created_at") or ""), reverse=True)
+                self.send_json(200, {
+                    "ok": True,
+                    "my_account_id": my_acct_id,
+                    "unread_count": unread_count,
+                    "messages": filtered[:limit],
+                    "members": list_known_members(data_dir),
                 })
                 return
             self.send_json(404, {"error": "not_found"})
@@ -1025,10 +1210,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     if status_text:
                         pf_file = data_dir / "profiles.json"
                         pf = read_json(pf_file, {"profiles": {}})
-                        pf.setdefault("profiles", {})[account_id] = {
+                        pf.setdefault("profiles", {}).setdefault(account_id, {}).update({
                             "status_text": status_text,
                             "updated_at": now_iso(),
-                        }
+                        })
                         atomic_write_json(pf_file, pf)
 
                     viewer_info: dict[str, Any]
@@ -1195,6 +1380,104 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     p_map[my_acct] = cur_p
                     atomic_write_json(pf_file, pf)
                 self.send_json(200, {"ok": True, "account_id": my_acct, "pet_prefs": prefs})
+                return
+
+            if path == "/api/messages":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                from_id, from_name, from_kind = ident
+                to_raw = str(body.get("to_member") or body.get("to_account_id") or "").strip()
+                title = str(body.get("title") or "").strip()[:80]
+                msg_body = str(body.get("body") or "").strip()
+                ref_url = str(body.get("ref_url") or "").strip()[:500]
+                via = str(body.get("via") or "human").strip()[:40]
+                approved = bool(body.get("approved_by_human", True))
+                if not to_raw:
+                    self.send_json(400, {"error": "请指定收件人 to_member"})
+                    return
+                if not msg_body or len(msg_body) > 8000:
+                    self.send_json(400, {"error": "正文长度需在 1 至 8000 字之间"})
+                    return
+                if ref_url and not (ref_url.startswith("https://") or ref_url.startswith("http://")):
+                    self.send_json(400, {"error": "ref_url 仅支持 http/https 链接"})
+                    return
+                if not approved:
+                    self.send_json(400, {"error": "灵窗传书须经人类审核确认后再发送（approved_by_human=true）"})
+                    return
+
+                members = list_known_members(data_dir)
+                target = next(
+                    (m for m in members if m["account_id"].lower() == to_raw.lower() or m["name"].lower() == to_raw.lower()),
+                    None,
+                )
+                if not target:
+                    self.send_json(404, {"error": f"未找到收件人：{to_raw}"})
+                    return
+
+                now_ts = time.time()
+                with _STORE_LOCK:
+                    hist = [t for t in _MSG_SEND_LOG[from_id] if now_ts - t < 600]
+                    if len(hist) >= 20:
+                        self.send_json(429, {"error": "发送过于频繁，请稍后再发"})
+                        return
+                    hist.append(now_ts)
+                    _MSG_SEND_LOG[from_id] = hist
+
+                    msg_file = data_dir / "messages.json"
+                    store = read_json(msg_file, {"messages": []})
+                    msgs = list(store.get("messages") or [])
+                    msg_obj = {
+                        "id": f"msg_{datetime.now(CST).strftime('%Y%m%d%H%M%S')}_{secrets.token_hex(4)}",
+                        "from_account_id": from_id,
+                        "from_name": from_name,
+                        "from_member_type": from_kind,
+                        "to_account_id": target["account_id"],
+                        "to_name": target["name"],
+                        "title": title,
+                        "body": msg_body,
+                        "ref_url": ref_url,
+                        "via": via,
+                        "approved_by_human": True,
+                        "created_at": now_iso(),
+                        "read_at": None,
+                    }
+                    msgs.append(msg_obj)
+                    if len(msgs) > 500:
+                        msgs = msgs[-500:]
+                    atomic_write_json(msg_file, {"messages": msgs})
+                self.send_json(201, {"ok": True, "message": msg_obj})
+                return
+
+            if path == "/api/messages/read":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, _my_kind = ident
+                msg_id = str(body.get("id") or "").strip()
+                mark_all = bool(body.get("all", False))
+                if not msg_id and not mark_all:
+                    self.send_json(400, {"error": "请提供 id 或 all=true"})
+                    return
+                marked = 0
+                remaining = 0
+                with _STORE_LOCK:
+                    msg_file = data_dir / "messages.json"
+                    store = read_json(msg_file, {"messages": []})
+                    msgs = list(store.get("messages") or [])
+                    ts = now_iso()
+                    for m in msgs:
+                        if m.get("to_account_id") != my_acct_id:
+                            continue
+                        if not m.get("read_at") and (mark_all or m.get("id") == msg_id):
+                            m["read_at"] = ts
+                            marked += 1
+                    if marked > 0:
+                        atomic_write_json(msg_file, {"messages": msgs})
+                    remaining = sum(1 for m in msgs if m.get("to_account_id") == my_acct_id and not m.get("read_at"))
+                self.send_json(200, {"ok": True, "marked": marked, "unread_count": remaining})
                 return
 
             if path == "/api/admin/invite/add":

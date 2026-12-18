@@ -158,6 +158,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             pushPrefsToCloud(payload)
         case "resetPos":
             resetPosition()
+        case "copyText":
+            if let txt = body["text"] as? String, !txt.isEmpty {
+                let pb = NSPasteboard.general
+                pb.clearContents()
+                pb.setString(txt, forType: .string)
+            }
+        case "markMessageRead":
+            if let msgId = body["id"] as? String, !msgId.isEmpty {
+                markMessageRead(id: msgId)
+            }
         case "quit":
             NSApp.terminate(nil)
         default:
@@ -295,7 +305,26 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
     }
 
+    func markMessageRead(id: String) {
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self = self else { return }
+            let creds = self.discoverCredentials()
+            guard let tok = creds.token,
+                  let url = URL(string: "\(creds.baseUrl)/api/messages/read"),
+                  let body = try? JSONSerialization.data(withJSONObject: ["id": id]) else { return }
+            var req = URLRequest(url: url, timeoutInterval: 8)
+            req.httpMethod = "POST"
+            req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = body
+            URLSession.shared.dataTask(with: req) { _, _, _ in
+                self.fetchAndPushData()
+            }.resume()
+        }
+    }
+
     // Lightweight loopback HTTP bridge on 127.0.0.1:18799 for instant web-to-pet wake/sync
+    // Enforces Host + configured Origin whitelist + Private Network Access preflight.
     func startLocalControlServer() {
         guard let port = NWEndpoint.Port(rawValue: 18799) else { return }
         let params = NWParameters.tcp
@@ -303,24 +332,56 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         guard let listener = try? NWListener(using: params) else { return }
         listener.newConnectionHandler = { [weak self] conn in
             conn.start(queue: .global(qos: .utility))
-            conn.receive(minimumIncompleteLength: 1, maximumLength: 2048) { data, _, _, _ in
+            conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, _, _ in
                 let reqStr = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-                let firstLine = reqStr.split(separator: "\r\n").first ?? ""
+                let lines = reqStr.components(separatedBy: "\r\n")
+                let firstLine = lines.first ?? ""
                 let parts = firstLine.split(separator: " ")
+                let method = parts.count >= 1 ? String(parts[0]) : ""
                 let path = parts.count >= 2 ? String(parts[1]) : "/"
 
-                DispatchQueue.main.async {
-                    if path.hasPrefix("/show") {
-                        self?.window.orderFrontRegardless()
-                        self?.fetchAndPushData()
-                    } else if path.hasPrefix("/hide") {
-                        self?.window.orderOut(nil)
-                    } else if path.hasPrefix("/sync") {
-                        self?.fetchAndPushData()
+                var headers: [String: String] = [:]
+                for line in lines.dropFirst() {
+                    if line.isEmpty { break }
+                    if let idx = line.firstIndex(of: ":") {
+                        let k = line[..<idx].trimmingCharacters(in: .whitespaces).lowercased()
+                        let v = line[line.index(after: idx)...].trimmingCharacters(in: .whitespaces)
+                        headers[k] = v
                     }
                 }
-                let body = "{\"ok\":true}"
-                let resp = "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+
+                let hostOk = (headers["host"] == "127.0.0.1:18799")
+                let origin = headers["origin"] ?? ""
+                var allowedOrigins: Set<String> = ["https://preview.tashan.ac.cn"]
+                if let baseStr = self?.discoverCredentials().baseUrl, let u = URL(string: baseStr),
+                   let scheme = u.scheme, let h = u.host {
+                    let portPart = u.port.map { ":\($0)" } ?? ""
+                    allowedOrigins.insert("\(scheme)://\(h)\(portPart)")
+                }
+                let originOk = allowedOrigins.contains(origin) || origin.hasPrefix("http://127.0.0.1:") || origin.hasPrefix("http://localhost:")
+                let pathOk = (path == "/show" || path == "/hide" || path == "/sync")
+
+                let resp: String
+                if !hostOk || !originOk || !pathOk {
+                    resp = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                } else if method == "OPTIONS" {
+                    resp = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: \(origin)\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nVary: Origin\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                } else if method == "GET" || method == "POST" {
+                    DispatchQueue.main.async {
+                        if path == "/show" {
+                            self?.window.orderFrontRegardless()
+                            self?.fetchAndPushData()
+                        } else if path == "/hide" {
+                            self?.window.orderOut(nil)
+                        } else if path == "/sync" {
+                            self?.fetchAndPushData()
+                        }
+                    }
+                    let body = "{\"ok\":true}"
+                    resp = "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: \(origin)\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nVary: Origin\r\nCache-Control: no-store\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+                } else {
+                    resp = "HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                }
                 conn.send(content: resp.data(using: .utf8), completion: .contentProcessed { _ in
                     conn.cancel()
                 })

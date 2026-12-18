@@ -227,6 +227,7 @@ bash pet/run_mac.sh
 
 计划中：
 
+- [ ] **灵窗传书（人审 + AI 推收）**：经人类审核确认后，通过灵窗与桌面「小玉」向伙伴或数字员工异步发送 Markdown 反馈/任务，对方本地 AI 直接拉取消化，告别截图搬运（详见 [设计稿](docs/LINGCHUANG_INBOX_DESIGN.md)，macOS 版率先落地）
 - [ ] **人文关怀提醒**：基于人 / AI 分开统计，在深夜或长时间连续协作时轻声提醒休息（只对自己，不做排行）
 - [ ] 将灵窗作为「把自己的智能体接入微信、管理多个 Agent / sub-agent」的入口（来自社区建议）
 - [ ] 更多采集器（Cursor、Ollama、OpenCode、Gemini CLI 等）

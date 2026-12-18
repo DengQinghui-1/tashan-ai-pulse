@@ -263,6 +263,29 @@
   .ctx-item.danger:hover { background: rgba(239, 68, 68, 0.12); color: #DC2626; }
   .ctx-sep { height: 1px; background: rgba(148, 163, 184, 0.2); margin: 2px 6px; }
   .hidden { display: none !important; }
+  .mp-inbox {
+    background: rgba(79, 168, 170, 0.10);
+    border: 1px solid rgba(79, 168, 170, 0.28);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .mp-inbox-hd {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 600; color: var(--teal-dark);
+  }
+  .mp-inbox-body {
+    font-size: 11.5px; line-height: 1.45; color: var(--ink);
+    max-height: 56px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+  }
+  .mp-inbox-acts { display: flex; gap: 6px; margin-top: 2px; }
+  .mp-inbox-btn {
+    flex: 1; border: none; border-radius: 7px; padding: 4px 6px;
+    font-size: 11px; font-weight: 600; cursor: pointer;
+    background: rgba(255,255,255,0.88); color: var(--teal-dark);
+  }
+  .mp-inbox-btn:hover { background: #fff; }
+  .mp-inbox-btn.primary { background: var(--teal); color: #fff; }
 </style>
 </head>
 <body>
@@ -279,6 +302,18 @@
         <div class="mp-head-r">
           <span class="mp-sub mono" id="mpSyncTime">--:--</span>
           <button class="mp-icon-btn" id="btnCloseMonitor" title="关闭看板">✕</button>
+        </div>
+      </div>
+
+      <div class="mp-inbox hidden" id="mpInboxCard">
+        <div class="mp-inbox-hd">
+          <span id="mpInboxFrom">✉ 灵窗传书</span>
+          <span id="mpInboxCount" class="mono"></span>
+        </div>
+        <div class="mp-inbox-body" id="mpInboxBody"></div>
+        <div class="mp-inbox-acts">
+          <button class="mp-inbox-btn" id="btnInboxCopy">复制原文给 AI</button>
+          <button class="mp-inbox-btn primary" id="btnInboxRead">标为已读</button>
         </div>
       </div>
 
@@ -321,7 +356,7 @@
       <div>
         <div class="mp-section-title" style="margin-bottom:5px;"><span>自定义桌宠昵称</span></div>
         <div class="pet-name-row">
-          <input class="pet-name-input" id="petNameInput" maxlength="14" placeholder="他山之石" />
+          <input class="pet-name-input" id="petNameInput" maxlength="14" placeholder="小玉" />
           <button class="pet-name-save" id="petNameSave">保存</button>
         </div>
       </div>
@@ -345,7 +380,7 @@
   <div class="bubble" id="bubble" data-drag="1" title="按住拖动 · 单击展开看板 · 右键打开设置菜单">
     <div class="bubble-row">
       <span class="bubble-dot" id="bubbleDot"></span>
-      <span id="bubbleTitle">他山之石 · 正在连接看板...</span>
+      <span id="bubbleTitle">小玉 · 正在连接灵窗...</span>
     </div>
     <div class="bubble-sub mono" id="bubbleSub">连接你与智能体的一扇小窗</div>
   </div>
@@ -518,6 +553,9 @@ function pickAutoPose(d) {
   return { src: "../assets/sprites/pose_thinking.png", dot: "ok", label: "就绪" };
 }
 
+let lastNotifiedMsgId = "";
+let currentLatestMsg = null;
+
 function applyVisualState() {
   const d = lastData;
   const pose = pickAutoPose(d);
@@ -533,14 +571,40 @@ function applyVisualState() {
   const m = d.member || {};
   const t = d.team || {};
   const q = d.quota || {};
+  const inbox = d.inbox || { unread_count: 0, latest: null };
   const myTotal = (m.today_input || 0) + (m.today_output || 0);
 
+  const inboxCard = document.getElementById("mpInboxCard");
+  if (inbox.unread_count > 0 && inbox.latest) {
+    currentLatestMsg = inbox.latest;
+    inboxCard.classList.remove("hidden");
+    const sender = inbox.latest.from_name || inbox.latest.from_account_id || "伙伴";
+    const title = inbox.latest.title ? `「${inbox.latest.title}」\n` : "";
+    document.getElementById("mpInboxFrom").textContent = `✉ 来自 ${sender}${inbox.latest.from_member_type === "agent" ? " 🤖" : ""}`;
+    document.getElementById("mpInboxCount").textContent = `${inbox.unread_count} 条未读`;
+    document.getElementById("mpInboxBody").textContent = `${title}${inbox.latest.body || ""}`;
+    if (inbox.latest.id && inbox.latest.id !== lastNotifiedMsgId) {
+      lastNotifiedMsgId = inbox.latest.id;
+      triggerBoing();
+    }
+  } else {
+    currentLatestMsg = null;
+    inboxCard.classList.add("hidden");
+  }
+
   if (!pokeTimer) {
-    document.getElementById("bubbleTitle").textContent = `${petName} · ${pose.label} (${fmtTok(myTotal)})`;
-    const timePart = (m.today_human_min || m.today_ai_min)
-      ? `人 ${fmtDurMin(m.today_human_min)} · AI ${fmtDurMin(m.today_ai_min)}`
-      : (t.active_members_20m ? `团队 ${t.active_members_20m}/${t.total_members || t.active_members_20m} 人在线` : `今日 ${m.today_calls || 0} 次调用`);
-    document.getElementById("bubbleSub").textContent = timePart;
+    if (inbox.unread_count > 0 && inbox.latest) {
+      const sender = inbox.latest.from_name || "伙伴";
+      document.getElementById("bubbleTitle").textContent = `✉ ${inbox.unread_count} 条灵窗传书 · 来自 ${sender}`;
+      const preview = (inbox.latest.title || inbox.latest.body || "").replace(/\s+/g, " ").slice(0, 24);
+      document.getElementById("bubbleSub").textContent = preview || "轻点展开阅读";
+    } else {
+      document.getElementById("bubbleTitle").textContent = `${petName} · ${pose.label} (${fmtTok(myTotal)})`;
+      const timePart = (m.today_human_min || m.today_ai_min)
+        ? `人 ${fmtDurMin(m.today_human_min)} · AI ${fmtDurMin(m.today_ai_min)}`
+        : (t.active_members_20m ? `团队 ${t.active_members_20m}/${t.total_members || t.active_members_20m} 人在线` : `今日 ${m.today_calls || 0} 次调用`);
+      document.getElementById("bubbleSub").textContent = timePart;
+    }
   }
 
   document.getElementById("mpMyToday").textContent = fmtTok(myTotal);
@@ -669,6 +733,22 @@ document.getElementById("btnRefresh").onclick = () => {
   document.getElementById("bubbleSub").textContent = "正在刷新...";
   postNative({ type: "refresh" });
 };
+document.getElementById("btnInboxCopy").onclick = () => {
+  if (!currentLatestMsg) return;
+  const lines = [];
+  if (currentLatestMsg.title) lines.push(`# ${currentLatestMsg.title}`);
+  lines.push(`发件人：${currentLatestMsg.from_name || currentLatestMsg.from_account_id}`);
+  if (currentLatestMsg.ref_url) lines.push(`关联链接：${currentLatestMsg.ref_url}`);
+  lines.push("", currentLatestMsg.body || "");
+  postNative({ type: "copyText", text: lines.join("\n") });
+  const btn = document.getElementById("btnInboxCopy");
+  btn.textContent = "已复制 ✓";
+  setTimeout(() => { btn.textContent = "复制原文给 AI"; }, 1200);
+};
+document.getElementById("btnInboxRead").onclick = () => {
+  if (!currentLatestMsg || !currentLatestMsg.id) return;
+  postNative({ type: "markMessageRead", id: currentLatestMsg.id });
+};
 document.getElementById("btnCloseMonitor").onclick = () => closePanel();
 document.getElementById("btnCloseSettings").onclick = () => closePanel();
 document.getElementById("btnDoneSet").onclick = () => closePanel();
@@ -678,7 +758,7 @@ const nameInput = document.getElementById("petNameInput");
 const nameSave = document.getElementById("petNameSave");
 nameInput.value = petName;
 function savePetName() {
-  const v = nameInput.value.trim() || "他山之石";
+  const v = nameInput.value.trim() || "小玉";
   petName = v.slice(0, 14);
   nameInput.value = petName;
   localStorage.setItem("tashan_pet_name", petName);

@@ -544,13 +544,41 @@
             <div id="quotaSourceList" class="model-list"></div>
           </section>
 
+          <section class="card hidden" id="inboxCard" data-section="overview">
+            <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
+              <h2 class="card-title">灵窗传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
+              <div style="display:flex; gap:5px; align-items:center;">
+                <button type="button" class="chip-btn" id="inboxTabIn" style="height:25px; padding:0 8px; font-size:11.5px;">收件箱</button>
+                <button type="button" class="chip-btn" id="inboxTabSent" style="height:25px; padding:0 8px; font-size:11.5px;">已发</button>
+                <button type="button" class="chip-btn" id="inboxComposeToggle" style="height:25px; padding:0 8px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 写传书</button>
+              </div>
+            </div>
+            <div id="inboxCompose" class="hidden" style="display:flex; flex-direction:column; gap:7px; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:10px;">
+              <div style="display:flex; gap:6px;">
+                <select id="inboxTo" style="flex:1; border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-size:12.5px; background:#fff; color:var(--ink-1);"></select>
+                <input id="inboxTitle" maxlength="80" placeholder="标题（可选）" style="flex:1.4; min-width:0; border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
+              </div>
+              <textarea id="inboxBody" rows="3" maxlength="8000" placeholder="输入经你审核确认的 Markdown 反馈或消息（对方本地 AI 可直接拉取）" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:6px 8px; font-size:12.5px; background:#fff; color:var(--ink-1); resize:vertical;"></textarea>
+              <input id="inboxRefUrl" maxlength="500" placeholder="关联链接，如 GitHub PR（可选）" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-size:12px; background:#fff; color:var(--ink-1);" />
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="font-size:11px; color:var(--ink-3);">异步轻提醒 · 仅发送本人确认内容</span>
+                <button type="button" class="chip-btn" id="inboxSendBtn" style="border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">发送传书</button>
+              </div>
+            </div>
+            <div id="inboxFeedback" style="font-size:11.5px; color:var(--t1-primary-deep); min-height:0; margin-bottom:6px;"></div>
+            <div id="inboxList" style="display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto;"></div>
+            <div style="margin-top:8px; font-size:11px; color:var(--ink-3);">
+              AI 直读协议：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a>（在聊天框对你的 AI 说「看看灵窗有没有新消息」）
+            </div>
+          </section>
+
           <section class="card hidden" id="petControlCard" data-section="overview">
             <div class="card-hd">
-              <h2 class="card-title">我的桌面宠物</h2>
+              <h2 class="card-title">我的小玉（桌宠）</h2>
               <span class="pill t1" id="petCtrlStatus">已显示</span>
             </div>
             <div style="display:flex; gap:6px; margin-bottom:10px;">
-              <input id="webPetName" maxlength="14" placeholder="他山之石" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:9px; padding:6px 10px; font-size:13px; background:var(--surface-muted); color:var(--ink-1);" />
+              <input id="webPetName" maxlength="14" placeholder="小玉" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:9px; padding:6px 10px; font-size:13px; background:var(--surface-muted); color:var(--ink-1);" />
               <button type="button" class="chip-btn" id="webPetSaveName" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">保存昵称</button>
             </div>
             <div id="webPetSkins" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;"></div>
@@ -928,13 +956,124 @@
       } catch (e) {}
     }
 
+    let inboxBox = "inbox";
+    let inboxBound = false;
+
+    async function loadInbox(showCard) {
+      const card = $("inboxCard");
+      if (!showCard) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      if (!inboxBound) {
+        inboxBound = true;
+        $("inboxTabIn").onclick = () => { inboxBox = "inbox"; loadInbox(true); };
+        $("inboxTabSent").onclick = () => { inboxBox = "sent"; loadInbox(true); };
+        $("inboxComposeToggle").onclick = () => { $("inboxCompose").classList.toggle("hidden"); };
+        $("inboxSendBtn").onclick = async () => {
+          const fb = $("inboxFeedback");
+          const to = $("inboxTo").value;
+          const title = $("inboxTitle").value.trim();
+          const body = $("inboxBody").value.trim();
+          const ref_url = $("inboxRefUrl").value.trim();
+          if (!to || !body) { fb.style.color = "#B45309"; fb.textContent = "请选择收件人并填写正文"; return; }
+          fb.style.color = "var(--t1-primary-deep)"; fb.textContent = "正在发送…";
+          try {
+            const r = await fetch("api/messages", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ to_member: to, title, body, ref_url, via: "human", approved_by_human: true }),
+            });
+            const d = await r.json();
+            if (!r.ok) { fb.style.color = "#B45309"; fb.textContent = d.error || "发送失败"; return; }
+            $("inboxTitle").value = ""; $("inboxBody").value = ""; $("inboxRefUrl").value = "";
+            $("inboxCompose").classList.add("hidden");
+            fb.textContent = "✓ 传书已送达对方灵窗与桌宠小玉";
+            setTimeout(() => { if (fb.textContent.startsWith("✓")) fb.textContent = ""; }, 2600);
+            inboxBox = "sent";
+            loadInbox(true);
+          } catch { fb.style.color = "#B45309"; fb.textContent = "网络异常，请重试"; }
+        };
+      }
+      $("inboxTabIn").style.borderColor = inboxBox === "inbox" ? "var(--t1-primary)" : "";
+      $("inboxTabSent").style.borderColor = inboxBox === "sent" ? "var(--t1-primary)" : "";
+      try {
+        const r = await fetch(`api/messages?box=${encodeURIComponent(inboxBox)}&limit=20`, { credentials: "same-origin" });
+        if (!r.ok) return;
+        const d = await r.json();
+        const pill = $("inboxUnreadPill");
+        if (d.unread_count > 0) {
+          pill.textContent = `${d.unread_count} 未读`;
+          pill.classList.remove("hidden");
+        } else {
+          pill.classList.add("hidden");
+        }
+        const sel = $("inboxTo");
+        const prev = sel.value;
+        const members = d.members || [];
+        sel.innerHTML = members.map(m =>
+          `<option value="${esc(m.account_id)}">${esc(m.name)}${m.kind === "agent" ? " 🤖" : ""}</option>`
+        ).join("");
+        if (prev && members.some(m => m.account_id === prev)) sel.value = prev;
+
+        const list = $("inboxList");
+        const msgs = d.messages || [];
+        if (!msgs.length) {
+          list.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:6px 2px;">${inboxBox === "inbox" ? "收件箱安静如常，暂无传书。" : "还没有发过灵窗传书。"}</div>`;
+          return;
+        }
+        list.innerHTML = msgs.map(m => {
+          const isUnread = inboxBox === "inbox" && !m.read_at;
+          const peer = inboxBox === "inbox"
+            ? `来自 ${esc(m.from_name || m.from_account_id)}${m.from_member_type === "agent" ? " 🤖" : ""}`
+            : `发给 ${esc(m.to_name || m.to_account_id)}`;
+          const ts = esc((m.created_at || "").slice(5, 16).replace("T", " "));
+          const linkHtml = m.ref_url ? `<a href="${esc(m.ref_url)}" target="_blank" rel="noopener" style="font-size:11px; color:var(--t1-primary-deep); word-break:break-all;">↗ ${esc(m.ref_url)}</a>` : "";
+          return `<div style="border:1px solid ${isUnread ? "var(--t1-primary)" : "var(--border)"}; background:${isUnread ? "rgba(79,168,170,0.06)" : "var(--surface-muted)"}; border-radius:10px; padding:8px 10px;">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-2); margin-bottom:4px;">
+              <strong>${peer}${isUnread ? " · 未读" : ""}</strong>
+              <span class="mono" style="color:var(--ink-3);">${ts}</span>
+            </div>
+            ${m.title ? `<div style="font-size:12.5px; font-weight:600; color:var(--ink-1); margin-bottom:3px;">${esc(m.title)}</div>` : ""}
+            <div style="font-size:12px; color:var(--ink-2); white-space:pre-wrap; word-break:break-word; line-height:1.5;">${esc(m.body || "")}</div>
+            ${linkHtml}
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              <button type="button" class="chip-btn" data-copy-msg="${esc(m.id)}" style="height:24px; padding:0 8px; font-size:11px;">复制给 AI</button>
+              ${isUnread ? `<button type="button" class="chip-btn" data-read-msg="${esc(m.id)}" style="height:24px; padding:0 8px; font-size:11px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">标为已读</button>` : ""}
+            </div>
+          </div>`;
+        }).join("");
+        const byId = Object.fromEntries(msgs.map(x => [x.id, x]));
+        list.querySelectorAll("[data-copy-msg]").forEach(btn => {
+          btn.onclick = async () => {
+            const m = byId[btn.dataset.copyMsg];
+            if (!m) return;
+            const txt = [m.title ? `# ${m.title}` : "", `发件人：${m.from_name || m.from_account_id}`, m.ref_url ? `关联链接：${m.ref_url}` : "", "", m.body || ""].filter((x, i) => i >= 3 || x).join("\n");
+            try { await navigator.clipboard.writeText(txt); } catch {}
+            btn.textContent = "已复制 ✓";
+            setTimeout(() => { btn.textContent = "复制给 AI"; }, 1200);
+          };
+        });
+        list.querySelectorAll("[data-read-msg]").forEach(btn => {
+          btn.onclick = async () => {
+            await fetch("api/messages/read", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: btn.dataset.readMsg }),
+            });
+            try { fetch("http://127.0.0.1:18799/sync"); } catch {}
+            loadInbox(true);
+          };
+        });
+      } catch {}
+    }
+
     function renderPetControlCard(acct) {
+      loadInbox(Boolean(acct));
       const card = $("petControlCard");
       if (!acct) { card.classList.add("hidden"); return; }
       card.classList.remove("hidden");
-      const prefs = acct.pet_prefs || { name: "他山之石", skin: "auto", visible: true };
+      const prefs = acct.pet_prefs || { name: "小玉", skin: "auto", visible: true };
       const inp = $("webPetName");
-      if (document.activeElement !== inp) inp.value = prefs.name || "他山之石";
+      if (document.activeElement !== inp) inp.value = prefs.name || "小玉";
       const vis = prefs.visible !== false;
       $("petCtrlStatus").textContent = vis ? "已显示" : "已隐藏";
       $("petCtrlStatus").style.opacity = vis ? "1" : "0.65";
@@ -949,7 +1088,7 @@
       box.querySelectorAll("[data-web-skin]").forEach(btn => {
         btn.onclick = () => updateWebPetPrefs({ skin: btn.dataset.webSkin }, "/sync");
       });
-      $("webPetSaveName").onclick = () => updateWebPetPrefs({ name: inp.value.trim() || "他山之石" }, "/sync");
+      $("webPetSaveName").onclick = () => updateWebPetPrefs({ name: inp.value.trim() || "小玉" }, "/sync");
       $("webPetShowBtn").onclick = () => updateWebPetPrefs({ visible: true }, "/show");
       $("webPetHideBtn").onclick = () => updateWebPetPrefs({ visible: false }, "/hide");
     }
