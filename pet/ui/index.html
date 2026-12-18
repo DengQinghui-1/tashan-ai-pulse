@@ -52,6 +52,11 @@
     animation: popUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .mini-panel.open { display: flex; }
+  #monitorBody { overflow-y: auto; min-height: 0; }
+  #monitorBody > * { flex-shrink: 0; }
+  #monitorBody > .mp-head { position: sticky; top: 0; background: white; z-index: 1; }
+  #mpInboxCount { flex-shrink: 0; }
+  #mpInboxFrom { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; margin-right: 4px; }
   @keyframes popUp {
     from { opacity: 0; transform: translateY(8px) scale(0.97); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
@@ -83,6 +88,7 @@
 
   .mp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .mp-stat {
+    min-width: 0;
     background: rgba(241, 245, 249, 0.78);
     border-radius: 11px;
     padding: 7px 9px;
@@ -109,9 +115,9 @@
     background: rgba(248, 250, 252, 0.9);
   }
   .mp-member-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
-  .mp-member-name { font-weight: 600; white-space: nowrap; }
+  .mp-member-name { max-width: 96px; overflow: hidden; text-overflow: ellipsis; font-weight: 600; white-space: nowrap; }
   .mp-member-status { font-size: 10.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100px; }
-  .mp-member-tok { font-size: 11px; color: var(--teal-dark); font-weight: 600; }
+  .mp-member-tok { flex-shrink: 0; margin-left: 5px; font-size: 11px; color: var(--teal-dark); font-weight: 600; }
 
   /* Settings View inside Mini Panel */
   .pet-name-row {
@@ -174,6 +180,7 @@
     font-size: 12px; font-weight: 600; color: var(--ink);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  #bubbleTitle { overflow: hidden; text-overflow: ellipsis; }
   .bubble-sub {
     font-size: 10.5px; color: var(--muted); margin-top: 2px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -211,7 +218,7 @@
     100% { transform: scale(1) translateY(0); }
   }
 
-  /* Bottom 3-Button Frosted Capsule */
+  /* Bottom 4-Button Frosted Capsule */
   .capsule {
     display: flex; align-items: center; gap: 2px;
     background: var(--glass);
@@ -301,7 +308,7 @@
         </div>
         <div class="mp-head-r">
           <span class="mp-sub mono" id="mpSyncTime">--:--</span>
-          <button class="mp-icon-btn" id="btnCloseMonitor" title="关闭看板">✕</button>
+          <button class="mp-icon-btn" id="btnCloseMonitor" title="关闭灵窗">✕</button>
         </div>
       </div>
 
@@ -377,22 +384,22 @@
   </div>
 
   <!-- Top Status Bubble -->
-  <div class="bubble" id="bubble" data-drag="1" title="按住拖动 · 单击展开看板 · 右键打开设置菜单">
+  <div class="bubble" id="bubble" data-drag="1" title="按住拖动 · 单击展开灵窗 · 右键打开设置菜单">
     <div class="bubble-row">
       <span class="bubble-dot" id="bubbleDot"></span>
-      <span id="bubbleTitle">小玉 · 正在连接灵窗...</span>
+      <span id="bubbleTitle">小玉 · 正在连接灵窗…</span>
     </div>
     <div class="bubble-sub mono" id="bubbleSub">连接你与智能体的一扇小窗</div>
   </div>
 
   <!-- Animated Pet Character -->
   <div class="pet-wrap" id="petWrap" title="拖动移动 · 单击互动 · 右键设置/隐藏">
-    <img class="pet-img" id="petImg" src="../assets/sprites/pose_working.png" alt="他山之石" />
+    <img class="pet-img" id="petImg" src="../assets/sprites/pose_working.png" alt="小玉" />
   </div>
 
-  <!-- Bottom 3-Button Capsule -->
+  <!-- Bottom 4-Button Capsule -->
   <div class="capsule">
-    <button class="cap-btn" id="capPanel" title="展开/收起迷你协作看板">
+    <button class="cap-btn" id="capPanel" title="展开/收起迷你灵窗">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
       </svg>
@@ -402,6 +409,10 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 2L2 9l10 13 10-13-10-7z"/><path d="M2 9h20"/>
       </svg>
+    </button>
+    <div class="cap-sep"></div>
+    <button class="cap-btn" id="capSettings" title="桌宠设置" aria-label="桌宠设置">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
     <div class="cap-sep"></div>
     <button class="cap-btn" id="capWeb" title="在浏览器打开他山灵窗">
@@ -434,15 +445,12 @@
 </div>
 
 <script>
-const SKINS = [
-  { id: "auto",     name: "动态",   label: "自动态（随AI变化）", color: "linear-gradient(135deg,#6EE7B7,#4FA8AA)", src: null },
-  { id: "jade",     name: "理工",   label: "翡翠绿 · 理工探索", color: "#68C496", src: "../assets/sprites/skin_jade.png" },
-  { id: "amber",    name: "生命",   label: "琥珀金 · 生命关怀", color: "#E6A832", src: "../assets/sprites/skin_amber.png" },
-  { id: "agate",    name: "人文",   label: "玛瑙红 · 人文思辨", color: "#D4634C", src: "../assets/sprites/skin_agate.png" },
-  { id: "gold",     name: "数理",   label: "灿金 · 数理结构",   color: "#E8C33D", src: "../assets/sprites/skin_gold.png" },
-  { id: "lapis",    name: "信息",   label: "青金蓝 · 信息连接", color: "#3258C4", src: "../assets/sprites/skin_lapis.png" },
-  { id: "amethyst", name: "艺术",   label: "紫水晶 · 艺术创造", color: "#A46CD6", src: "../assets/sprites/skin_amethyst.png" },
-];
+// The native host injects the same manifest that Windows embeds.
+const manifest = window.tashanManifest;
+const SKINS = manifest.skins.map(s => ({
+  ...s, src: s.id === "auto" ? null : "../assets/sprites/skin_" + s.id + ".png"
+}));
+const legacyDefault = "他山之石";
 
 const POKE_LINES = [
   { pose: "pose_yay.png",      title: "好耶！继续攻玉 ✨",       sub: "他山之石，可以攻玉" },
@@ -454,9 +462,8 @@ const POKE_LINES = [
 let panelOpen = false;
 let panelMode = "monitor"; // "monitor" | "settings"
 let currentSkin = localStorage.getItem("tashan_pet_skin") || "auto";
-let petName = (localStorage.getItem("tashan_pet_name") || "他山之石").trim() || "他山之石";
+let petName = (localStorage.getItem("tashan_pet_name") || "").trim() || manifest.default_name;
 let lastData = null;
-let dashboardUrl = "https://preview.tashan.ac.cn/quota/";
 let pokeIdx = 0;
 let pokeTimer = null;
 
@@ -517,6 +524,7 @@ function openPanel(mode) {
   document.getElementById("monitorBody").classList.toggle("hidden", panelMode !== "monitor");
   document.getElementById("settingsBody").classList.toggle("hidden", panelMode !== "settings");
   document.getElementById("miniPanel").classList.add("open");
+  document.getElementById("capSettings").classList.toggle("active", panelMode === "settings");
   document.getElementById("capPanel").classList.toggle("active", panelMode === "monitor");
   postNative({ type: "resize", expanded: true });
 }
@@ -524,6 +532,7 @@ function openPanel(mode) {
 function closePanel() {
   panelOpen = false;
   document.getElementById("miniPanel").classList.remove("open");
+  document.getElementById("capSettings").classList.remove("active");
   document.getElementById("capPanel").classList.remove("active");
   postNative({ type: "resize", expanded: false });
 }
@@ -534,23 +543,20 @@ function togglePanel(mode) {
 }
 
 function pickAutoPose(d) {
-  if (!d) return { src: "../assets/sprites/pose_thinking.png", dot: "idle", label: "思考中" };
-  const m = d.member || {};
-  const q = d.quota || {};
-  const t = d.team || {};
-  const idleSec = m.last_seen_sec_ago != null ? m.last_seen_sec_ago : 0;
-  if (q.five_hour_remaining_pct != null && q.five_hour_remaining_pct < 15) {
-    return { src: "../assets/sprites/pose_sweat.png", dot: "warn", label: "额度偏紧" };
-  }
-  if (idleSec > 1800) return { src: "../assets/sprites/pose_sleep.png", dot: "idle", label: "小憩中" };
-  if ((t.active_members_20m || 0) >= 2 && (Math.floor(Date.now() / 60000) % 3 === 0)) {
-    return { src: "../assets/sprites/pose_collab.png", dot: "ok", label: "并肩探索中" };
-  }
-  if ((m.today_cache || 0) > (m.today_input || 1) * 12) {
-    return { src: "../assets/sprites/pose_reading.png", dot: "ok", label: "深度研读中" };
-  }
-  if ((m.today_calls || 0) > 0) return { src: "../assets/sprites/pose_working.png", dot: "ok", label: "攻玉中" };
-  return { src: "../assets/sprites/pose_thinking.png", dot: "ok", label: "就绪" };
+  const m = d?.member || {};
+  const q = d?.quota || {};
+  const t = d?.team || {};
+  const limit = manifest.thresholds;
+  let pose = "thinking";
+  if (q.five_hour_remaining_pct != null && q.five_hour_remaining_pct < limit.quota_pct) pose = "sweat";
+  else if ((m.last_seen_sec_ago || 0) > limit.idle_seconds) pose = "sleep";
+  else if (t.active_members_20m >= limit.collab_members &&
+           new Date().getUTCMinutes() % limit.collab_period_minutes === 0) pose = "collab";
+  else if ((m.today_cache || 0) > (m.today_input || 1) * limit.cache_ratio) pose = "reading";
+  else if (m.today_calls > 0) pose = "working";
+  return { src: "../assets/sprites/pose_" + pose + ".png",
+    dot: pose === "sweat" ? "warn" : ["thinking", "sleep"].includes(pose) ? "idle" : "ok",
+    label: manifest.poses[pose] };
 }
 
 let lastNotifiedMsgId = "";
@@ -566,8 +572,19 @@ function applyVisualState() {
   document.getElementById("bubbleDot").className = "bubble-dot" + (pose.dot === "idle" ? " idle" : pose.dot === "warn" ? " warn" : "");
   document.getElementById("mpDot").className = "mp-dot" + (pose.dot === "idle" ? " idle" : "");
 
-  if (!d) return;
-  if (d.dashboard_url) dashboardUrl = d.dashboard_url;
+  if (!d?.inbox?.unread_count || !d.inbox.latest) {
+    currentLatestMsg = null;
+    document.getElementById("mpInboxCard").classList.add("hidden");
+    for (const id of ["mpInboxBody", "mpInboxFrom", "mpInboxCount"]) document.getElementById(id).textContent = "";
+  }
+  if (!d) {
+    document.getElementById("bubbleTitle").textContent = petName + " · 暂无当日数据";
+    document.getElementById("bubbleSub").textContent = "等待下一次同步";
+    ["mpMyToday", "mpMySub", "mpTeamOnline", "mpQuotaSub", "mpTopModel", "mpSyncTime"].forEach(
+      id => document.getElementById(id).textContent = "—");
+    document.getElementById("mpTeamList").textContent = "离线时仅显示本机用量";
+    return;
+  }
   const m = d.member || {};
   const t = d.team || {};
   const q = d.quota || {};
@@ -582,14 +599,16 @@ function applyVisualState() {
     const title = inbox.latest.title ? `「${inbox.latest.title}」\n` : "";
     document.getElementById("mpInboxFrom").textContent = `✉ 来自 ${sender}${inbox.latest.from_member_type === "agent" ? " 🤖" : ""}`;
     document.getElementById("mpInboxCount").textContent = `${inbox.unread_count} 条未读`;
-    document.getElementById("mpInboxBody").textContent = `${title}${inbox.latest.body || ""}`;
+    const body = document.getElementById("mpInboxBody");
+    const message = title + (inbox.latest.body || "");
+    if (body.textContent !== message) body.textContent = message;
+    document.getElementById("btnInboxRead").disabled = false;
     if (inbox.latest.id && inbox.latest.id !== lastNotifiedMsgId) {
       lastNotifiedMsgId = inbox.latest.id;
+      document.getElementById("monitorBody").scrollTop = 0;
+      body.scrollTop = 0;
       triggerBoing();
     }
-  } else {
-    currentLatestMsg = null;
-    inboxCard.classList.add("hidden");
   }
 
   if (!pokeTimer) {
@@ -625,42 +644,47 @@ function applyVisualState() {
 
   const list = document.getElementById("mpTeamList");
   const members = (t.active_list || []);
+  if (!d.team) {
+    document.getElementById("mpQuotaSub").textContent = "离线摘要";
+    document.getElementById("bubbleTitle").textContent = petName + " · 本机统计 (" + fmtTok(myTotal) + ")";
+  }
+  const text = value => {
+    const node = document.createElement("span");
+    node.textContent = String(value || "");
+    return node.innerHTML;
+  };
   if (members.length) {
     list.innerHTML = members.slice(0, 6).map(x => `
       <div class="mp-member">
         <div class="mp-member-l">
           <span style="width:6px;height:6px;border-radius:50%;background:${x.is_online ? '#22C55E' : '#CBD5E1'};flex-shrink:0;"></span>
-          <span class="mp-member-name">${x.display_name || x.username}${x.kind === 'agent' ? ' 🤖' : ''}</span>
-          <span class="mp-member-status">${x.status_text || ''}</span>
+          <span class="mp-member-name">${text(x.display_name || x.username)}${x.kind === 'agent' ? ' 🤖' : ''}</span>
+          <span class="mp-member-status">${text(x.status_text)}</span>
         </div>
         <span class="mp-member-tok mono">${fmtTok(x.today_tokens)}</span>
       </div>
     `).join("");
   } else {
-    list.innerHTML = `<div class="mp-member"><span class="mp-member-status">本机离线模式</span></div>`;
+    list.textContent = d.team ? "暂无团队动态" : "离线时仅显示本机用量";
   }
 }
 
-let lastAppliedPrefsTs = "";
-let syncedInitialLocal = false;
 window.onPetData = function(data) {
   lastData = data;
   const p = data && data.pet_prefs;
-  if (p && p.updated_at && p.updated_at !== lastAppliedPrefsTs) {
-    lastAppliedPrefsTs = p.updated_at;
-    if (p.name && p.name !== petName) {
-      petName = p.name;
-      localStorage.setItem("tashan_pet_name", petName);
-      nameInput.value = petName;
+  if (p) {
+    // Compare values too. Several updates can have the same second-level timestamp.
+    const name = !p.updated_at && p.name === legacyDefault ? manifest.default_name : p.name;
+    if (name && name !== petName) {
+      petName = name;
+      localStorage.setItem("tashan_pet_name", name);
+      if (document.activeElement !== nameInput) nameInput.value = name;
     }
-    if (p.skin && p.skin !== currentSkin) {
+    if (p.skin !== currentSkin && SKINS.some(s => s.id === p.skin)) {
       currentSkin = p.skin;
       localStorage.setItem("tashan_pet_skin", currentSkin);
       renderSkinButtons();
     }
-  } else if (p && !p.updated_at && !syncedInitialLocal && (petName !== "他山之石" || currentSkin !== "auto")) {
-    syncedInitialLocal = true;
-    postNative({ type: "savePrefs", name: petName, skin: currentSkin, visible: true });
   }
   applyVisualState();
 };
@@ -690,7 +714,7 @@ document.getElementById("ctxQuit").onclick = () => { hideCtx(); postNative({ typ
 let dragStartX = 0, dragStartY = 0;
 function attachDrag(el, onClick, onDblClick) {
   el.addEventListener("mousedown", e => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.target.closest("button,input")) return;
     dragStartX = e.screenX; dragStartY = e.screenY;
     postNative({ type: "startDrag" });
   });
@@ -712,12 +736,16 @@ attachDrag(document.getElementById("petWrap"), () => {
   triggerBoing();
   clearTimeout(pokeTimer);
   pokeTimer = setTimeout(() => { pokeTimer = null; applyVisualState(); }, 3000);
-}, () => togglePanel("settings"));
+}, () => togglePanel("monitor"));
 
 attachDrag(document.getElementById("bubble"), () => togglePanel("monitor"));
 document.querySelectorAll(".mp-head").forEach(h => attachDrag(h));
 
 document.getElementById("capPanel").onclick = () => togglePanel("monitor");
+document.getElementById("capSettings").onclick = () => togglePanel("settings");
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { hideCtx(); if (panelOpen) closePanel(); }
+});
 document.getElementById("capSkin").onclick = () => {
   const idx = SKINS.findIndex(x => x.id === currentSkin);
   currentSkin = SKINS[(idx + 1) % SKINS.length].id;
@@ -727,8 +755,8 @@ document.getElementById("capSkin").onclick = () => {
   triggerBoing();
   postNative({ type: "savePrefs", skin: currentSkin });
 };
-document.getElementById("capWeb").onclick = () => postNative({ type: "openUrl", url: dashboardUrl });
-document.getElementById("btnOpenWeb").onclick = () => postNative({ type: "openUrl", url: dashboardUrl });
+document.getElementById("capWeb").onclick = () => postNative({ type: "openUrl" });
+document.getElementById("btnOpenWeb").onclick = () => postNative({ type: "openUrl" });
 document.getElementById("btnRefresh").onclick = () => {
   document.getElementById("bubbleSub").textContent = "正在刷新...";
   postNative({ type: "refresh" });
@@ -747,6 +775,7 @@ document.getElementById("btnInboxCopy").onclick = () => {
 };
 document.getElementById("btnInboxRead").onclick = () => {
   if (!currentLatestMsg || !currentLatestMsg.id) return;
+  document.getElementById("btnInboxRead").disabled = true;
   postNative({ type: "markMessageRead", id: currentLatestMsg.id });
 };
 document.getElementById("btnCloseMonitor").onclick = () => closePanel();
@@ -757,12 +786,19 @@ document.getElementById("btnHideFromSet").onclick = () => { closePanel(); postNa
 const nameInput = document.getElementById("petNameInput");
 const nameSave = document.getElementById("petNameSave");
 nameInput.value = petName;
+nameInput.maxLength = manifest.nickname_limit;
+nameInput.placeholder = manifest.default_name;
+document.getElementById("bubbleTitle").textContent = petName + " · 正在连接灵窗…";
 function savePetName() {
-  const v = nameInput.value.trim() || "小玉";
-  petName = v.slice(0, 14);
+  const v = nameInput.value.trim() || manifest.default_name;
+  if (v.length > manifest.nickname_limit || /[\u0000-\u001F\u007F-\u009F\u2028\u2029\uD800-\uDFFF]/u.test(v)) {
+    nameSave.textContent = "请检查昵称";
+    return;
+  }
+  petName = v;
   nameInput.value = petName;
   localStorage.setItem("tashan_pet_name", petName);
-  nameSave.textContent = "已保存";
+  nameSave.textContent = "已应用";
   setTimeout(() => { nameSave.textContent = "保存"; }, 1200);
   applyVisualState();
   triggerBoing();
@@ -772,7 +808,6 @@ nameSave.onclick = savePetName;
 nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { savePetName(); nameInput.blur(); } });
 
 renderSkinButtons();
-postNative({ type: "refresh" });
 </script>
 </body>
 </html>

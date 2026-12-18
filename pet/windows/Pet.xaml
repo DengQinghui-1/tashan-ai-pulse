@@ -1,0 +1,201 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="他山灵窗 · Windows" WindowStyle="None" Background="Transparent"
+        AllowsTransparency="True" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False"
+        ShowActivated="False" SizeToContent="Height" Width="346" WindowStartupLocation="Manual"
+        UseLayoutRounding="True" FontFamily="Microsoft YaHei UI" FontSize="12" Foreground="#153834"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Grayscale">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Foreground" Value="#205D55"/>
+      <Setter Property="Background" Value="#EBF5F2"/>
+      <Setter Property="Padding" Value="10,6"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="Button">
+          <Border x:Name="face" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"
+             CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="face" Property="Opacity" Value=".80"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="face" Property="Opacity" Value=".57"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="face" Property="Opacity" Value=".52"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="face" Property="BorderThickness" Value="1"/>
+              <Setter TargetName="face" Property="BorderBrush" Value="#439F8C"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="small" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Width" Value="29"/><Setter Property="Height" Value="29"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Margin" Value="4,0,0,0"/>
+      <Setter Property="Background" Value="#F0F5F3"/>
+    </Style>
+    <Style x:Key="metric" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+    <Style x:Key="muted" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#536F6B"/><Setter Property="FontSize" Value="11"/>
+    </Style>
+  </Window.Resources>
+  <StackPanel x:Name="Scene" Margin="0,11,0,10">
+    <Border x:Name="Deck" Width="318" CornerRadius="21" Background="#FDFEFE" Padding="15,13,15,14"
+            BorderThickness="1" BorderBrush="#DFECE7" Visibility="Collapsed">
+      <Border.Effect><DropShadowEffect Color="#132E2C" BlurRadius="16" Direction="270" ShadowDepth="4" Opacity=".22"/></Border.Effect>
+      <StackPanel>
+        <Grid Margin="0,0,0,10">
+          <StackPanel x:Name="Handle" Orientation="Horizontal" HorizontalAlignment="Left" Background="Transparent" Cursor="SizeAll" Width="175">
+            <Border CornerRadius="9" Width="29" Height="29" Background="#DFF2EB">
+              <Path Stroke="#1B6C5D" StrokeThickness="1.8" StrokeLineJoin="Round" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" Data="M 1,14 L 7,3 11,10 14,6 19,14 Z"/>
+            </Border>
+            <TextBlock x:Name="Heading" Text="他山灵窗" FontWeight="DemiBold" FontSize="15" VerticalAlignment="Center" Margin="9,0,0,0"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="Refresh" Style="{StaticResource small}" ToolTip="立即刷新" Content="&#xE72C;"/>
+            <Button x:Name="Fold" Style="{StaticResource small}" ToolTip="关闭窗口" Content="&#xE711;"/>
+          </StackPanel>
+        </Grid>
+        <ScrollViewer x:Name="MonitorScroll" MaxHeight="365" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel x:Name="Stats">
+          <Border x:Name="InboxCard" Visibility="Collapsed" CornerRadius="12" Background="#E9F5F1"
+                  BorderBrush="#CBE5DC" BorderThickness="1" Padding="11,9" Margin="0,0,0,9">
+            <StackPanel>
+              <DockPanel>
+                <TextBlock x:Name="Unread" DockPanel.Dock="Right" FontSize="11" Foreground="#256B60" Margin="5,0,0,0"/>
+                <TextBlock x:Name="Sender" FontSize="11" FontWeight="SemiBold" Foreground="#256B60" TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+              <TextBlock x:Name="Subject" FontWeight="DemiBold" TextTrimming="CharacterEllipsis" Margin="0,5,0,0"/>
+              <ScrollViewer x:Name="LetterScroll" MaxHeight="86" HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,4,0,8">
+                <TextBlock x:Name="Letter" TextWrapping="Wrap" LineHeight="18"/>
+              </ScrollViewer>
+              <Grid>
+                <Button x:Name="CopyLetter" Content="复制原文" HorizontalAlignment="Left" Background="#FFFFFF" Padding="13,5"/>
+                <Button x:Name="ReadLetter" Content="标为已读" HorizontalAlignment="Right" Background="#176654" Foreground="White" Padding="13,5"/>
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Border CornerRadius="13" ClipToBounds="True">
+            <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+              <GradientStop Color="#103F40" Offset="0"/><GradientStop Color="#297965" Offset="1"/>
+            </LinearGradientBrush></Border.Background>
+            <Grid Height="88" ClipToBounds="True">
+              <Canvas Width="145" Height="76" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                <Path Fill="#226458" Data="M 5,76 L 59,22 77,30 94,14 119,21 138,10 145,14 145,63 132,76Z"/>
+                <Path Fill="#348671" Data="M 5,76 L 59,22 65,59 77,30 118,76 Z"/>
+                <Path Fill="#499C84" Data="M 37,76 L 71,50 98,15 124,44 142,26 145,28 145,63 132,76 Z"/>
+                <Path Fill="#68B29B" Data="M 58,76 L 98,15 89,48 105,76 Z"/>
+                <Path Fill="#235F51" Data="M 56,76 L 99,54 113,36 144,61 138,71 131,76 Z"/>
+                <Path Stroke="#86C4A8" StrokeThickness=".8" Data="M 5,76 L 59,22 77,40 98,15 124,44 142,26"/>
+                <Ellipse Fill="#EFD699" Width="13" Height="13" Canvas.Left="56" Canvas.Top="1"/>
+              </Canvas>
+              <StackPanel Margin="14,10,8,0">
+                <TextBlock Text="今日 Token  ·  新输入 + 输出" FontSize="11" Foreground="#C5E8DD"/>
+                <TextBlock x:Name="Total" Text="—" Foreground="White" FontSize="26" FontWeight="SemiBold" FontFamily="Cascadia Mono, Consolas"/>
+                <TextBlock x:Name="Calls" Text="正在连接灵窗" FontSize="11" Foreground="#DEF3E8"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <UniformGrid Columns="3" Margin="3,13,0,11">
+            <StackPanel><TextBlock Style="{StaticResource muted}" Text="新输入"/><TextBlock Style="{StaticResource metric}" x:Name="Input" Text="—"/></StackPanel>
+            <StackPanel><TextBlock Style="{StaticResource muted}" Text="输出"/><TextBlock Style="{StaticResource metric}" x:Name="Output" Text="—"/></StackPanel>
+            <StackPanel><TextBlock Style="{StaticResource muted}" Text="缓存读取"/><TextBlock Style="{StaticResource metric}" x:Name="Cache" Text="—"/></StackPanel>
+          </UniformGrid>
+          <Border Background="#F2F7F5" Padding="11,9" CornerRadius="11">
+            <StackPanel>
+              <Grid>
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="7" Height="7" Fill="#339383" Margin="0,0,6,0"/>
+                  <TextBlock Text="人交互" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="Human" HorizontalAlignment="Right" Text="—" FontWeight="DemiBold"/>
+              </Grid>
+              <Grid Margin="0,7,0,0">
+                <StackPanel Orientation="Horizontal">
+                  <Ellipse Width="7" Height="7" Fill="#E59841" Margin="0,0,6,0"/>
+                  <TextBlock Text="AI 执行" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Viewbox HorizontalAlignment="Right" StretchDirection="DownOnly" MaxWidth="198" MaxHeight="20">
+                  <TextBlock x:Name="Agent" Text="—" FontWeight="DemiBold"/>
+                </Viewbox>
+              </Grid>
+            </StackPanel>
+          </Border>
+          <Grid Margin="3,12,3,5">
+            <TextBlock x:Name="Team" Text="团队动态" VerticalAlignment="Center" FontWeight="DemiBold"/>
+            <TextBlock x:Name="Model" HorizontalAlignment="Right" MaxWidth="159" TextTrimming="CharacterEllipsis"
+                       FontFamily="Consolas" FontSize="11" Foreground="#347669" VerticalAlignment="Center"/>
+          </Grid>
+          <ScrollViewer MaxHeight="69" Margin="3,0" HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel x:Name="Members"/>
+          </ScrollViewer>
+          <Grid Margin="3,8,0,0">
+            <TextBlock x:Name="TeamTotal" VerticalAlignment="Center" Foreground="#536F6B" FontSize="11"/>
+            <Button x:Name="Open" Content="打开完整灵窗  ↗" HorizontalAlignment="Right"/>
+          </Grid>
+        </StackPanel>
+        </ScrollViewer>
+        <StackPanel x:Name="Prefs" Visibility="Collapsed">
+          <TextBlock Text="桌宠昵称" FontWeight="DemiBold"/>
+          <Border Margin="0,6,0,11" Background="#F1F6F4" CornerRadius="9" BorderThickness="1" BorderBrush="#CDDFD8">
+            <TextBox x:Name="Nick" Background="Transparent" Foreground="#183936" BorderThickness="0"
+                     Padding="9,7" FontSize="13" MaxLength="14"/>
+          </Border>
+          <Grid>
+            <TextBlock Text="玉石外观" FontWeight="DemiBold" VerticalAlignment="Center"/>
+            <Button x:Name="AutoSkin" Content="随活动变化" HorizontalAlignment="Right" Padding="10,4"/>
+          </Grid>
+          <UniformGrid x:Name="Swatches" Columns="3" Rows="2" Margin="-3,5,-3,4"/>
+          <Grid Margin="0,4,0,10">
+            <CheckBox x:Name="Startup" Content="登录 Windows 时启动" VerticalAlignment="Center" VerticalContentAlignment="Center" Cursor="Hand"/>
+          </Grid>
+          <Grid>
+            <Button x:Name="Back" HorizontalAlignment="Left" Content="取消" Padding="17,7"/>
+            <Button x:Name="Save" HorizontalAlignment="Right" Content="保存设置" Padding="21,7" Background="#176654" Foreground="White"/>
+          </Grid>
+        </StackPanel>
+        <TextBlock x:Name="Footer" Style="{StaticResource muted}" Text="正在连接他山灵窗" Margin="3,8,2,0"
+                   TextWrapping="Wrap" MaxHeight="40"/>
+      </StackPanel>
+    </Border>
+    <Grid x:Name="StoneGroup" HorizontalAlignment="Center" Width="150" Height="114">
+      <Ellipse Width="85" Height="10" Fill="#3836453D" VerticalAlignment="Bottom" Margin="0,0,0,5">
+        <Ellipse.Effect><BlurEffect Radius="8"/></Ellipse.Effect>
+      </Ellipse>
+      <Image x:Name="Stone" Width="123" Height="99" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
+            Cursor="Hand" ToolTip="单击互动 · 双击看用量 · 右键设置 · 拖动换位置">
+        <Image.RenderTransform><TranslateTransform x:Name="Wiggle"/></Image.RenderTransform>
+      </Image>
+    </Grid>
+    <Border HorizontalAlignment="Center" Background="#FCFFFFFF" CornerRadius="18" Padding="5,3,4,3"
+            BorderBrush="#DBE9E2" BorderThickness="1">
+      <Border.Effect><DropShadowEffect Color="#063927" BlurRadius="10" Direction="270" ShadowDepth="3" Opacity=".23"/></Border.Effect>
+      <StackPanel Orientation="Horizontal">
+        <Border x:Name="Capsule" Padding="8,4" Cursor="Hand" Background="Transparent" ToolTip="打开或收起迷你灵窗">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="Led" Width="7" Height="7" Fill="#87A69C" Margin="0,0,7,0"/>
+            <TextBlock x:Name="PetName" MaxWidth="118" TextTrimming="CharacterEllipsis" FontWeight="DemiBold" Text="小玉" VerticalAlignment="Center"/>
+            <Border Background="#D4E5E1" Width="1" Margin="9,3"/>
+            <TextBlock x:Name="Badge" MaxWidth="124" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="连接中" Foreground="#246855"/>
+            <TextBlock x:Name="Chevron" VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="#688479" Margin="8,1,0,0" Text="&#xE70E;"/>
+          </StackPanel>
+        </Border>
+        <Button x:Name="Settings" Style="{StaticResource small}" Margin="0" Background="Transparent"
+                ToolTip="桌宠设置" AutomationProperties.Name="桌宠设置" Content="&#xE713;"/>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</Window>

@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "product": "他山灵窗",
+  "default_name": "小玉",
+  "nickname_limit": 14,
+  "refresh_seconds": 30,
+  "skins": [
+    {
+      "id": "auto",
+      "short": "动态",
+      "name": "动态",
+      "label": "自动态",
+      "color": "#4FA8AA"
+    },
+    {
+      "id": "jade",
+      "short": "翡翠",
+      "name": "理工",
+      "label": "翡翠绿 · 理工探索",
+      "color": "#68C496"
+    },
+    {
+      "id": "amber",
+      "short": "琥珀",
+      "name": "生命",
+      "label": "琥珀金 · 生命关怀",
+      "color": "#E6A832"
+    },
+    {
+      "id": "agate",
+      "short": "玛瑙",
+      "name": "人文",
+      "label": "玛瑙红 · 人文思辨",
+      "color": "#D4634C"
+    },
+    {
+      "id": "gold",
+      "short": "灿金",
+      "name": "数理",
+      "label": "灿金 · 数理结构",
+      "color": "#E8C33D"
+    },
+    {
+      "id": "lapis",
+      "short": "青金",
+      "name": "信息",
+      "label": "青金蓝 · 信息连接",
+      "color": "#3258C4"
+    },
+    {
+      "id": "amethyst",
+      "short": "紫晶",
+      "name": "艺术",
+      "label": "紫水晶 · 艺术创造",
+      "color": "#A46CD6"
+    }
+  ],
+  "thresholds": {
+    "quota_pct": 15,
+    "idle_seconds": 1800,
+    "collab_members": 2,
+    "collab_period_minutes": 3,
+    "cache_ratio": 12
+  },
+  "poses": {
+    "sweat": "额度偏紧",
+    "sleep": "小憩中",
+    "collab": "并肩探索",
+    "reading": "深度研读",
+    "working": "攻玉中",
+    "thinking": "就绪"
+  }
+}
