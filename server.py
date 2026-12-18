@@ -371,8 +371,8 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
         ]
         act_list = [a_act[k] for k in sorted(a_act.keys())[-14:]]
         a["activity_by_day"] = act_list
-        today_str = now_cst().strftime("%Y-%m-%d")
-        cutoff_7d_str = (now_cst() - timedelta(days=6)).strftime("%Y-%m-%d")
+        today_str = datetime.now(CST).strftime("%Y-%m-%d")
+        cutoff_7d_str = (datetime.now(CST) - timedelta(days=6)).strftime("%Y-%m-%d")
         a["activity_today"] = a_act.get(today_str)
         a_7d = {"human_turns": 0, "human_min": 0, "ai_min": 0, "ai_only_min": 0}
         for row in act_list:
