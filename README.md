@@ -7,8 +7,8 @@
 
 <!-- 标题 -->
 <p align="center">
-  <strong>他山 AI 脉搏</strong><br>
-  <em>Tashan AI Pulse — AI-Native 团队协作量化与多工具 Token 监控台</em>
+  <strong>他山 AI 协作看板</strong><br>
+  <em>看见自己的 AI 协作，与团队并肩探索 · Tashan AI Co-Work Dashboard</em>
 </p>
 
 <!-- 快速导航 -->
@@ -36,7 +36,7 @@
 
 在多智能体协作时代，研究者和开发者每天会同时在 **Antigravity (Gemini)、Codex (GPT)、Claude Code** 等多个 AI 工具间切换，分布在个人主力机、实验室工作站与云端数字员工上。
 
-**他山 AI 脉搏（Tashan AI Pulse）** 是他山（TashanGKD）开源生态中的**团队 AI 协作量化层**：
+**他山 AI 协作看板** 是他山（TashanGKD）开源生态中的**团队 AI 协作量化层**：
 
 - **以人为一等公民**：核心建模为 `成员（人 / 数字员工） → 设备 → AI 工具 → 额度来源（可选共享池视角）`，不再把数字员工和个人设备混成一团。
 - **硬核专业与温度并存**：直白呈现 `Input / Output / Cache Read / Calls / Model` 等原汁原味的 AI-Native 指标，同时在副注提供中文字数等效量级换算与成员「近期在探索」动态。
@@ -116,7 +116,7 @@ python3 agent.py --dry-run
 
 管理员在看板「控制台」生成邀请码后，将如下话术发给团队成员（把 URL 替换为你的部署地址）：
 
-> 请先阅读 `https://<your-domain>/quota/join.md` 并完整审计本地采集脚本，告诉我它只读取了哪些数据、绝对不会读取哪些内容；然后帮我用邀请码 `TS-XXXXXXXX` 接入团队 AI 脉搏看板。
+> 请先阅读 `https://<your-domain>/quota/join.md` 并完整审计本地采集脚本，告诉我它只读取了哪些数据、绝对不会读取哪些内容；然后帮我用邀请码 `TS-XXXXXXXX` 接入他山 AI 协作看板。
 
 ### 4. 生产部署建议
 
@@ -149,7 +149,7 @@ python3 agent.py --dry-run
 - [x] 成员一等公民模型 + 数字员工独立建档 + 共享额度池衍生视图
 - [x] AI-Native 两轮交互式接入协议（`/join.md`）与更新公告协议（`/changelog.md`）
 - [x] 管理员控制台（邀请码生命周期管理）
-- [ ] **他山桌面宠物（`pet/`）**：可拖拽悬浮在桌面右下角的他山专属形象，内置动态气泡、迷你实时脉搏弹窗与一键跳转 Web 看板
+- [ ] **他山桌面宠物（`pet/`）**：可拖拽悬浮在桌面右下角的他山专属形象，内置动态气泡、迷你实时协作弹窗与一键跳转 Web 看板
 - [ ] 更多本地 / 云端 AI 工具采集器扩展（Cursor、Ollama、OpenCode、Gemini CLI 等，欢迎 PR！）
 
 ---
