@@ -139,7 +139,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func loadUI() {
         let petDir = resolvePetDir()
         let htmlURL = petDir.appendingPathComponent("ui/index.html")
-        webView.loadFileURL(htmlURL, allowingReadAccessTo: petDir)
+        let repoRoot = petDir.deletingLastPathComponent()
+        let readRoot = FileManager.default.fileExists(atPath: repoRoot.appendingPathComponent("plugins").path) ? repoRoot : petDir
+        webView.loadFileURL(htmlURL, allowingReadAccessTo: readRoot)
     }
 
     func resolvePetDir() -> URL {

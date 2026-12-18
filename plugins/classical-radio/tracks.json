@@ -8,34 +8,67 @@
   ],
   "tracks": [
     {
+      "id": "tashan-tingqian",
+      "title": "他山·庭前小叙（古典室内乐版）",
+      "composer": "孙宇涵音乐 Agent 共创",
+      "scene": "research",
+      "duration_sec": 52,
+      "mood": "雅致清透的室内乐小品，适合打开思路与温和专注",
+      "src": "plugins/classical-radio/audio/tashan_tingqian.mp3"
+    },
+    {
+      "id": "tashan-jingshui",
+      "title": "他山·静水生光",
+      "composer": "孙宇涵音乐 Agent 共创",
+      "scene": "rest",
+      "duration_sec": 52,
+      "mood": "静水微澜般的清澈织体，适合深夜留白与片刻放空",
+      "src": "plugins/classical-radio/audio/tashan_jingshui.mp3"
+    },
+    {
+      "id": "tashan-xianwai",
+      "title": "他山·弦外青山",
+      "composer": "孙宇涵音乐 Agent 共创",
+      "scene": "research",
+      "duration_sec": 52,
+      "mood": "弦乐线条悠远舒展，适合深度阅读文献与推演",
+      "src": "plugins/classical-radio/audio/tashan_xianwai.mp3"
+    },
+    {
+      "id": "tashan-wuyan",
+      "title": "他山·无言之信",
+      "composer": "孙宇涵音乐 Agent 共创",
+      "scene": "rest",
+      "duration_sec": 52,
+      "mood": "温暖克制的无言陪伴，呼应「灵窗传书」的异步温度",
+      "src": "plugins/classical-radio/audio/tashan_wuyan.mp3"
+    },
+    {
+      "id": "tashan-bingjian",
+      "title": "他山·并肩而行（Mureka 9.5 · 轻快版）",
+      "composer": "孙宇涵音乐 Agent 共创",
+      "scene": "coding",
+      "duration_sec": 52,
+      "mood": "轻快明朗的推进感，适合写代码与并肩迭代",
+      "src": "plugins/classical-radio/audio/tashan_bingjian.mp3"
+    },
+    {
+      "id": "tashan-weiguang",
+      "title": "他山·微光成林（MiniMax · 轻快版）",
+      "composer": "孙宇涵音乐 Agent 共创",
+      "scene": "coding",
+      "duration_sec": 52,
+      "mood": "跃动柔和的节律，适合整理思路与轻松收尾",
+      "src": "plugins/classical-radio/audio/tashan_weiguang.mp3"
+    },
+    {
       "id": "lingchuang-d-major",
-      "title": "《灵窗》D 大调室内乐（3/4 转 4/4）",
+      "title": "《灵窗》D 大调室内乐（3/4 转 4/4 原创总谱）",
       "composer": "他山灵窗原创总谱 · 钢琴与大提琴",
       "scene": "research",
       "duration_sec": 55,
       "mood": "独奏钢琴留白开篇 → 大提琴复调对话 → 暖弦乐渐弱回归寂静",
-      "src": "docs/assets/tashan_ai_cowork_promo_16x9.mp4",
-      "type": "demo"
-    },
-    {
-      "id": "bach-cello-suite-1-placeholder",
-      "title": "巴赫风格 · G 大调大提琴与平均律（待宇涵 3–5 分钟完整版入库）",
-      "composer": "孙宇涵音乐 Agent 共创中",
-      "scene": "coding",
-      "duration_sec": 240,
-      "mood": "理性、精密、秩序流动的复调织体，适合深夜专注推演",
-      "src": "",
-      "type": "upcoming"
-    },
-    {
-      "id": "chopin-ballade-narrative-placeholder",
-      "title": "叙事曲风格 · 庭前小叙完整乐章（待宇涵 3–5 分钟完整版入库）",
-      "composer": "孙宇涵音乐 Agent 共创中",
-      "scene": "rest",
-      "duration_sec": 270,
-      "mood": "有动机、有转折、有呼吸感的 3–5 分钟钢琴与室内乐叙事",
-      "src": "",
-      "type": "upcoming"
+      "src": "plugins/classical-radio/audio/lingchuang_d_major.mp3"
     }
   ]
 }

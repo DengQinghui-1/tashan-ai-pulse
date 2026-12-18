@@ -381,6 +381,53 @@
         <button class="mp-btn mp-btn-primary" id="btnDoneSet">完成</button>
       </div>
     </div>
+
+    <!-- Plugins Library Body (parallel mini-app drawer) -->
+    <div id="pluginsBody" class="hidden" style="display:flex; flex-direction:column; gap:9px;">
+      <div class="mp-head" data-drag="1">
+        <div class="mp-title"><span>🧩 灵窗插件库</span></div>
+        <button class="mp-icon-btn" id="btnClosePlugins" title="关闭插件库">✕</button>
+      </div>
+
+      <!-- Plugin 1: Classical Focus Radio -->
+      <div style="background:rgba(79,168,170,0.08); border:1px solid rgba(79,168,170,0.24); border-radius:12px; padding:9px 10px; display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span style="font-size:12px; font-weight:700; color:var(--teal-dark);">🎻 古典专注曲库</span>
+          <select id="petRadioScene" style="border:1px solid rgba(148,163,184,0.35); border-radius:6px; padding:1px 5px; font-size:10.5px; background:#fff; color:var(--ink);">
+            <option value="all">全部场景</option>
+            <option value="research">深度科研</option>
+            <option value="coding">深夜写代码</option>
+            <option value="rest">留白放空</option>
+          </select>
+        </div>
+        <select id="petRadioSelect" style="width:100%; border:1px solid rgba(148,163,184,0.32); border-radius:7px; padding:4px 6px; font-size:11.5px; background:#fff; color:var(--ink);"></select>
+        <div id="petRadioMood" style="font-size:10.5px; color:var(--muted); line-height:1.4;">正在加载他山曲库…</div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="mp-inbox-btn primary" id="petRadioPlay" style="flex:1.1;">▶ 播放</button>
+          <button class="mp-inbox-btn" id="petRadioShuffle" style="flex:1;">🎲 随机一首</button>
+          <input id="petRadioVol" type="range" min="0" max="100" value="55" title="音量" style="width:52px; accent-color:var(--teal);" />
+        </div>
+      </div>
+
+      <!-- Plugin 2: tashancli quick bridge -->
+      <div style="background:rgba(248,250,252,0.92); border:1px solid rgba(148,163,184,0.22); border-radius:12px; padding:8px 10px; display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:12px; font-weight:700; color:var(--ink);">🧭 他山组织 CLI</span>
+          <span id="petCliFb" style="font-size:10px; color:var(--teal-dark);">一键复制命令</span>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+          <button class="mp-inbox-btn" data-pet-cli="tashan login">统一登录</button>
+          <button class="mp-inbox-btn" data-pet-cli="tashan whoami --json">查看身份</button>
+          <button class="mp-inbox-btn" data-pet-cli="tashan skills search 会议纪要 --json">搜索技能</button>
+          <button class="mp-inbox-btn" data-pet-cli="tashan actions list --json">组织代办</button>
+        </div>
+      </div>
+
+      <div class="mp-footer">
+        <button class="mp-btn mp-btn-ghost" id="btnPluginSpec">插件规范 ↗</button>
+        <button class="mp-btn mp-btn-primary" id="btnOpenWebPlugins">灵窗小程序 ↗</button>
+      </div>
+    </div>
   </div>
 
   <!-- Top Status Bubble -->
@@ -405,6 +452,12 @@
       </svg>
     </button>
     <div class="cap-sep"></div>
+    <button class="cap-btn" id="capPlugins" title="灵窗插件库（古典曲库 / CLI）" aria-label="灵窗插件库">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .837-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61a2.404 2.404 0 0 1 1.705-.707 2.402 2.402 0 0 1 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/>
+      </svg>
+    </button>
+    <div class="cap-sep"></div>
     <button class="cap-btn" id="capSkin" title="快捷切换学科玉石皮肤">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 2L2 9l10 13 10-13-10-7z"/><path d="M2 9h20"/>
@@ -424,6 +477,9 @@
 
   <!-- Right-Click Context Menu (Codex-style) -->
   <div class="ctx-menu" id="ctxMenu">
+    <button class="ctx-item" id="ctxPlugins">
+      <span>🧩 插件库（古典曲库 / CLI）</span>
+    </button>
     <button class="ctx-item" id="ctxSettings">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span>设置（改名 / 换肤）</span>
@@ -522,10 +578,13 @@ function openPanel(mode) {
   panelOpen = true;
   panelMode = mode || "monitor";
   document.getElementById("monitorBody").classList.toggle("hidden", panelMode !== "monitor");
+  document.getElementById("pluginsBody").classList.toggle("hidden", panelMode !== "plugins");
   document.getElementById("settingsBody").classList.toggle("hidden", panelMode !== "settings");
   document.getElementById("miniPanel").classList.add("open");
   document.getElementById("capSettings").classList.toggle("active", panelMode === "settings");
+  document.getElementById("capPlugins").classList.toggle("active", panelMode === "plugins");
   document.getElementById("capPanel").classList.toggle("active", panelMode === "monitor");
+  if (panelMode === "plugins") initPetRadio();
   postNative({ type: "resize", expanded: true });
 }
 
@@ -533,6 +592,7 @@ function closePanel() {
   panelOpen = false;
   document.getElementById("miniPanel").classList.remove("open");
   document.getElementById("capSettings").classList.remove("active");
+  document.getElementById("capPlugins").classList.remove("active");
   document.getElementById("capPanel").classList.remove("active");
   postNative({ type: "resize", expanded: false });
 }
@@ -707,6 +767,7 @@ document.addEventListener("mousedown", e => {
   if (!ctxMenu.contains(e.target)) hideCtx();
 });
 
+document.getElementById("ctxPlugins").onclick = () => { hideCtx(); openPanel("plugins"); };
 document.getElementById("ctxSettings").onclick = () => { hideCtx(); openPanel("settings"); };
 document.getElementById("ctxHide").onclick = () => { hideCtx(); postNative({ type: "hide" }); };
 document.getElementById("ctxReset").onclick = () => { hideCtx(); postNative({ type: "resetPos" }); };
@@ -744,6 +805,127 @@ attachDrag(document.getElementById("bubble"), () => togglePanel("monitor"));
 document.querySelectorAll(".mp-head").forEach(h => attachDrag(h));
 
 document.getElementById("capPanel").onclick = () => togglePanel("monitor");
+document.getElementById("capPlugins").onclick = () => togglePanel("plugins");
+document.getElementById("btnClosePlugins").onclick = () => closePanel();
+document.getElementById("btnPluginSpec").onclick = () => postNative({ type: "openUrl", url: dashboardUrl.replace(/\/$/, "") + "/plugins/README.md" });
+document.getElementById("btnOpenWebPlugins").onclick = () => postNative({ type: "openUrl", url: dashboardUrl });
+
+document.querySelectorAll("[data-pet-cli]").forEach(btn => {
+  btn.onclick = () => {
+    const cmd = btn.getAttribute("data-pet-cli") || "";
+    postNative({ type: "copyText", text: cmd });
+    const fb = document.getElementById("petCliFb");
+    fb.textContent = "已复制 ✓";
+    setTimeout(() => { fb.textContent = "一键复制命令"; }, 1400);
+  };
+});
+
+// Built-in Classical Focus Radio plugin inside 小玉
+let petRadioLoaded = false;
+let petRadioTracks = [];
+let petAudio = null;
+let petCurrentTrack = null;
+
+function resolveTrackUrl(src) {
+  if (!src) return "";
+  if (src.startsWith("http://") || src.startsWith("https://")) return src;
+  // In local file:// pet/ui/index.html -> ../../plugins/...
+  return "../../" + src.replace(/^\/+/, "");
+}
+
+function renderPetRadioOptions(scene) {
+  const sel = document.getElementById("petRadioSelect");
+  const pool = petRadioTracks.filter(t => scene === "all" || t.scene === scene);
+  sel.innerHTML = pool.map(t => `<option value="${t.id}">${t.title}</option>`).join("");
+  if (pool.length) {
+    const keep = petCurrentTrack && pool.some(t => t.id === petCurrentTrack.id);
+    if (!keep) petCurrentTrack = pool[0];
+    sel.value = petCurrentTrack.id;
+    document.getElementById("petRadioMood").textContent = `${petCurrentTrack.composer} · ${petCurrentTrack.mood}`;
+  }
+}
+
+function playPetTrack(track) {
+  if (!track || !track.src) return;
+  petCurrentTrack = track;
+  const sel = document.getElementById("petRadioSelect");
+  if (sel) sel.value = track.id;
+  document.getElementById("petRadioMood").textContent = `${track.composer} · ${track.mood}`;
+  if (petAudio) { petAudio.pause(); petAudio = null; }
+  petAudio = new Audio(resolveTrackUrl(track.src));
+  const vol = Number(document.getElementById("petRadioVol").value || 55) / 100;
+  petAudio.volume = Math.max(0, Math.min(1, vol));
+  petAudio.onended = () => {
+    const sc = document.getElementById("petRadioScene").value;
+    const pool = petRadioTracks.filter(t => t.src && (sc === "all" || t.scene === sc));
+    if (pool.length > 1) {
+      const others = pool.filter(t => t.id !== track.id);
+      playPetTrack(others[Math.floor(Math.random() * others.length)]);
+    } else if (pool.length === 1) {
+      playPetTrack(pool[0]);
+    }
+  };
+  petAudio.play().then(() => {
+    document.getElementById("petRadioPlay").textContent = "⏸ 暂停";
+    document.getElementById("bubbleTitle").textContent = `🎻 ${track.title}`;
+    document.getElementById("bubbleSub").textContent = track.composer || "他山古典专注曲库";
+    triggerBoing();
+  }).catch(() => {
+    document.getElementById("petRadioMood").textContent = "播放受限，请再点一次播放";
+  });
+}
+
+async function initPetRadio() {
+  if (petRadioLoaded) return;
+  petRadioLoaded = true;
+  try {
+    const r = await fetch("../../plugins/classical-radio/tracks.json");
+    if (r.ok) {
+      const d = await r.json();
+      petRadioTracks = (d.tracks || []).filter(t => t.src);
+    }
+  } catch {}
+  if (!petRadioTracks.length) {
+    try {
+      const r2 = await fetch(dashboardUrl.replace(/\/$/, "") + "/plugins/classical-radio/tracks.json");
+      if (r2.ok) {
+        const d2 = await r2.json();
+        petRadioTracks = (d2.tracks || []).filter(t => t.src).map(t => ({
+          ...t, src: dashboardUrl.replace(/\/$/, "") + "/" + t.src.replace(/^\/+/, "")
+        }));
+      }
+    } catch {}
+  }
+  renderPetRadioOptions("all");
+  document.getElementById("petRadioScene").onchange = e => renderPetRadioOptions(e.target.value);
+  document.getElementById("petRadioSelect").onchange = e => {
+    const t = petRadioTracks.find(x => x.id === e.target.value);
+    if (t) playPetTrack(t);
+  };
+  document.getElementById("petRadioPlay").onclick = () => {
+    if (petAudio && !petAudio.paused) {
+      petAudio.pause();
+      document.getElementById("petRadioPlay").textContent = "▶ 播放";
+      applyVisualState();
+      return;
+    }
+    if (petAudio && petAudio.paused && petCurrentTrack) {
+      petAudio.play().then(() => { document.getElementById("petRadioPlay").textContent = "⏸ 暂停"; }).catch(() => {});
+      return;
+    }
+    if (petCurrentTrack) playPetTrack(petCurrentTrack);
+  };
+  document.getElementById("petRadioShuffle").onclick = () => {
+    const sc = document.getElementById("petRadioScene").value;
+    const pool = petRadioTracks.filter(t => t.src && (sc === "all" || t.scene === sc));
+    if (!pool.length) return;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    playPetTrack(pick);
+  };
+  document.getElementById("petRadioVol").oninput = e => {
+    if (petAudio) petAudio.volume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+  };
+}
 document.getElementById("capSettings").onclick = () => togglePanel("settings");
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { hideCtx(); if (panelOpen) closePanel(); }
