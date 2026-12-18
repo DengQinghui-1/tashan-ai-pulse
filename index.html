@@ -300,7 +300,7 @@
 </head>
 <body data-tab="accounts">
 
-  <!-- LOGIN -->
+  <!-- LOGIN / REGISTER -->
   <section id="loginView" class="login-wrap">
     <div class="login-card">
       <div class="brand-mark">
@@ -312,9 +312,15 @@
           <p class="login-sub mono" id="loginHost">preview.tashan.ac.cn/quota</p>
         </div>
       </div>
+
+      <div class="seg" id="authModeSeg" style="width:100%; margin-bottom:16px;">
+        <button type="button" data-mode="login" class="active" style="flex:1;">登录</button>
+        <button type="button" data-mode="register" style="flex:1;">邀请码注册</button>
+      </div>
+
       <form id="loginForm">
         <div class="field">
-          <label for="username">管理员账号</label>
+          <label for="username">账号</label>
           <input id="username" autocomplete="username" placeholder="请输入账号" required />
         </div>
         <div class="field">
@@ -323,6 +329,27 @@
         </div>
         <button id="loginBtn" type="submit" class="btn-primary">登录平台</button>
         <div id="loginErr" class="login-err hidden"></div>
+      </form>
+
+      <form id="registerForm" class="hidden">
+        <div class="field">
+          <label for="regInvite">邀请码</label>
+          <input id="regInvite" placeholder="例如：TS-12344064" required />
+        </div>
+        <div class="field">
+          <label for="regUsername">设置账号（字母/数字）</label>
+          <input id="regUsername" autocomplete="username" placeholder="例如：zhangsan" required />
+        </div>
+        <div class="field">
+          <label for="regDisplay">显示姓名</label>
+          <input id="regDisplay" placeholder="例如：张三" required />
+        </div>
+        <div class="field">
+          <label for="regPassword">设置密码（至少 6 位）</label>
+          <input id="regPassword" type="password" autocomplete="new-password" placeholder="请输入密码" required />
+        </div>
+        <button id="regBtn" type="submit" class="btn-primary">注册并登录</button>
+        <div id="regErr" class="login-err hidden"></div>
       </form>
     </div>
   </section>
@@ -346,6 +373,7 @@
           </div>
           <button id="refreshBtn" class="chip-btn" type="button">刷新</button>
           <span id="userName" class="user-name" style="font-size:12.5px; color:var(--ink-2);"></span>
+          <button id="changePwBtn" class="chip-btn" type="button">改密</button>
           <button id="logoutBtn" class="chip-btn" type="button">退出</button>
         </div>
       </div>
@@ -473,6 +501,32 @@
         <span>接入</span>
       </button>
     </nav>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="pwModalMask" class="modal-mask hidden">
+    <div class="modal" style="max-width:400px;">
+      <div class="card-hd" style="margin-bottom:12px;">
+        <h3 class="card-title">修改登录密码</h3>
+        <button id="pwModalClose" class="chip-btn" type="button">关闭</button>
+      </div>
+      <form id="changePwForm">
+        <div class="field">
+          <label for="oldPw">当前密码</label>
+          <input id="oldPw" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="field">
+          <label for="newPw">新密码（至少 6 位）</label>
+          <input id="newPw" type="password" autocomplete="new-password" required />
+        </div>
+        <div class="field">
+          <label for="newPw2">确认新密码</label>
+          <input id="newPw2" type="password" autocomplete="new-password" required />
+        </div>
+        <button id="savePwBtn" type="submit" class="btn-primary">保存新密码</button>
+        <div id="pwMsg" class="login-err hidden"></div>
+      </form>
+    </div>
   </div>
 
   <!-- Install Command Modal -->
@@ -778,6 +832,80 @@
         `;
       }).join("") : `<div style="color:var(--ink-3); font-size:12.5px;">暂无模型统计</div>`;
     }
+
+    // Auth mode toggle (Login / Register)
+    $("authModeSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      const mode = btn.dataset.mode;
+      $("authModeSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+      $("loginForm").classList.toggle("hidden", mode !== "login");
+      $("registerForm").classList.toggle("hidden", mode !== "register");
+    });
+
+    $("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("regErr").classList.add("hidden");
+      $("regBtn").disabled = true;
+      try {
+        const r = await fetch("api/register", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            invite_code: $("regInvite").value.trim(),
+            username: $("regUsername").value.trim(),
+            display_name: $("regDisplay").value.trim(),
+            password: $("regPassword").value,
+          }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { $("regErr").textContent = d.error || "注册失败"; $("regErr").classList.remove("hidden"); }
+        else { $("regPassword").value = ""; showApp(d); }
+      } catch {
+        $("regErr").textContent = "网络异常"; $("regErr").classList.remove("hidden");
+      } finally { $("regBtn").disabled = false; }
+    });
+
+    $("changePwBtn").addEventListener("click", () => {
+      $("pwMsg").classList.add("hidden");
+      $("oldPw").value = ""; $("newPw").value = ""; $("newPw2").value = "";
+      $("pwModalMask").classList.remove("hidden");
+    });
+    $("pwModalClose").addEventListener("click", () => $("pwModalMask").classList.add("hidden"));
+    $("pwModalMask").addEventListener("click", (e) => { if (e.target === $("pwModalMask")) $("pwModalMask").classList.add("hidden"); });
+
+    $("changePwForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = $("pwMsg");
+      msg.classList.add("hidden");
+      const old_password = $("oldPw").value;
+      const new_password = $("newPw").value;
+      if (new_password !== $("newPw2").value) {
+        msg.style.background = "var(--err-bg)"; msg.style.color = "var(--err)";
+        msg.textContent = "两次输入的新密码不一致"; msg.classList.remove("hidden");
+        return;
+      }
+      $("savePwBtn").disabled = true;
+      try {
+        const r = await fetch("api/change-password", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ old_password, new_password }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          msg.style.background = "var(--err-bg)"; msg.style.color = "var(--err)";
+          msg.textContent = d.error || "修改失败"; msg.classList.remove("hidden");
+        } else {
+          msg.style.background = "var(--ok-bg)"; msg.style.color = "var(--ok)";
+          msg.textContent = "密码已修改成功"; msg.classList.remove("hidden");
+          setTimeout(() => $("pwModalMask").classList.add("hidden"), 900);
+        }
+      } catch {
+        msg.style.background = "var(--err-bg)"; msg.style.color = "var(--err)";
+        msg.textContent = "网络异常"; msg.classList.remove("hidden");
+      } finally { $("savePwBtn").disabled = false; }
+    });
 
     // Events
     $("loginForm").addEventListener("submit", async (e) => {

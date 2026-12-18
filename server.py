@@ -544,6 +544,90 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "device_id": matched_id, "received_at": clean_report["updated_at"]})
                 return
 
+            if path == "/api/register":
+                ip = self.client_ip()
+                now = time.time()
+                with _LOGIN_LOCK:
+                    _LOGIN_FAILS[ip] = [t for t in _LOGIN_FAILS[ip] if now - t < 60]
+                    if len(_LOGIN_FAILS[ip]) >= 10:
+                        self.send_json(429, {"error": "请求过于频繁，请 1 分钟后再试"})
+                        return
+                code = str(body.get("invite_code") or "").strip().upper()
+                invs = load_invites(data_dir)
+                matched_inv = next((e for e in invs if hmac.compare_digest(code, str(e.get("code", "")).upper())), None)
+                if not code or not matched_inv:
+                    with _LOGIN_LOCK:
+                        _LOGIN_FAILS[ip].append(now)
+                    self.send_json(403, {"error": "邀请码无效或已失效，请联系管理员"})
+                    return
+                username = sanitize_id(str(body.get("username") or ""))
+                display_name = str(body.get("display_name") or username).strip()[:40]
+                password = str(body.get("password") or "")
+                if len(username) < 2 or len(username) > 24:
+                    self.send_json(400, {"error": "账号名需为 2–24 位字母、数字或下划线"})
+                    return
+                if len(password) < 6:
+                    self.send_json(400, {"error": "密码至少需要 6 位"})
+                    return
+                with _STORE_LOCK:
+                    ureg = read_json(users_file, {"users": {}})
+                    users = ureg.setdefault("users", {})
+                    if username in users:
+                        self.send_json(409, {"error": "该账号名已被注册，请换一个"})
+                        return
+                    salt, digest = hash_password(password)
+                    users[username] = {
+                        "display_name": display_name,
+                        "role": "viewer",
+                        "salt": salt,
+                        "password_hash": digest,
+                        "updated_at": now_iso(),
+                    }
+                    atomic_write_json(users_file, ureg)
+                    invs_latest = load_invites(data_dir)
+                    for e in invs_latest:
+                        if str(e.get("code", "")).upper() == code:
+                            e["uses"] = int(e.get("uses") or 0) + 1
+                            e["last_used_at"] = now_iso()
+                            break
+                    atomic_write_json(data_dir / "invite.json", {"codes": invs_latest, "updated_at": now_iso()})
+                token = sign_session(secret, username, display_name, "viewer")
+                cookie_parts = [f"{SESSION_COOKIE}={token}", "Path=/", f"Max-Age={SESSION_TTL_SECONDS}", "HttpOnly", "SameSite=Lax"]
+                if secure_cookie:
+                    cookie_parts.append("Secure")
+                self.send_json(
+                    200,
+                    {"authenticated": True, "username": username, "display_name": display_name, "role": "viewer"},
+                    extra_headers=[("Set-Cookie", "; ".join(cookie_parts))],
+                )
+                return
+
+            if path == "/api/change-password":
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"error": "请先登录"})
+                    return
+                old_pw = str(body.get("old_password") or "")
+                new_pw = str(body.get("new_password") or "")
+                if len(new_pw) < 6:
+                    self.send_json(400, {"error": "新密码至少需要 6 位"})
+                    return
+                uname = str(user.get("u") or "").strip().lower()
+                with _STORE_LOCK:
+                    ureg = read_json(users_file, {"users": {}})
+                    users = ureg.get("users") or {}
+                    rec = users.get(uname)
+                    if not rec or not verify_password(old_pw, rec.get("salt", ""), rec.get("password_hash", "")):
+                        self.send_json(403, {"error": "当前密码不正确"})
+                        return
+                    salt, digest = hash_password(new_pw)
+                    rec["salt"] = salt
+                    rec["password_hash"] = digest
+                    rec["updated_at"] = now_iso()
+                    atomic_write_json(users_file, ureg)
+                self.send_json(200, {"ok": True})
+                return
+
             if path == "/api/login":
                 ip = self.client_ip()
                 now = time.time()
