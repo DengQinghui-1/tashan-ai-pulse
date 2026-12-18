@@ -601,6 +601,86 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     dash["invite_codes"] = invs
                 self.send_json(200, dash)
                 return
+            if path == "/api/pet-summary":
+                auth = self.headers.get("Authorization", "")
+                bearer = auth[7:].strip() if auth.startswith("Bearer ") else ""
+                my_acct_id = ""
+                if bearer:
+                    devs = read_json(registry_file, {"devices": {}}).get("devices") or {}
+                    for _did, meta in devs.items():
+                        tok_val = str(meta.get("ingest_token") or "")
+                        if tok_val and hmac.compare_digest(tok_val, bearer):
+                            my_acct_id = str(meta.get("account_id") or "")
+                            break
+                    if not my_acct_id:
+                        self.send_json(401, {"error": "invalid_token"})
+                        return
+                else:
+                    user = self.get_current_user()
+                    if not user:
+                        self.send_json(401, {"error": "unauthorized"})
+                        return
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    urec = ureg.get(str(user.get("u") or "").lower()) or {}
+                    my_acct_id = str(urec.get("account_id") or "")
+
+                dash = build_dashboard(data_dir, include_tokens=False)
+                accounts = dash.get("accounts") or []
+                my_acct = next((a for a in accounts if a.get("account_id") == my_acct_id), None)
+                if not my_acct and accounts:
+                    my_acct = accounts[0]
+                m_today = ((my_acct or {}).get("scopes") or {}).get("today") or {}
+                m_models = (my_acct or {}).get("by_model_7d") or []
+                top_model = str(m_models[0].get("model") or "") if m_models else ""
+                m_devs = (my_acct or {}).get("devices") or []
+                stale_mins = [d.get("stale_minutes") for d in m_devs if isinstance(d.get("stale_minutes"), (int, float))]
+                last_seen_sec = int(min(stale_mins) * 60) if stale_mins else 0
+                m_quota = (my_acct or {}).get("quota") or {}
+
+                active_list = []
+                active_count = 0
+                team_today_tokens = 0
+                for a in accounts:
+                    at = ((a.get("scopes") or {}).get("today") or {})
+                    tok = int(at.get("input") or 0) + int(at.get("output") or 0)
+                    team_today_tokens += tok
+                    is_on = (a.get("online_devices") or 0) > 0
+                    if is_on:
+                        active_count += 1
+                    active_list.append({
+                        "display_name": a.get("account_name") or a.get("account_id") or "",
+                        "username": a.get("account_id") or "",
+                        "kind": a.get("member_type") or "human",
+                        "status_text": a.get("status_text") or "",
+                        "today_tokens": tok,
+                        "is_online": is_on,
+                    })
+                active_list.sort(key=lambda x: (not x["is_online"], -x["today_tokens"]))
+                self.send_json(200, {
+                    "dashboard_url": os.environ.get("PUBLIC_BASE_URL", "https://preview.tashan.ac.cn/quota").rstrip("/") + "/",
+                    "member": {
+                        "display_name": (my_acct or {}).get("account_name") or "本机",
+                        "username": my_acct_id,
+                        "status_text": (my_acct or {}).get("status_text") or "",
+                        "today_input": int(m_today.get("input") or 0),
+                        "today_output": int(m_today.get("output") or 0),
+                        "today_cache": int(m_today.get("cache_read") or 0),
+                        "today_calls": int(m_today.get("calls") or 0),
+                        "top_model": top_model,
+                        "last_seen_sec_ago": last_seen_sec,
+                    },
+                    "team": {
+                        "total_members": len(accounts),
+                        "active_members_20m": active_count,
+                        "today_total_tokens": team_today_tokens,
+                        "active_list": active_list,
+                    },
+                    "quota": {
+                        "weekly_remaining_pct": m_quota.get("weekly_remaining_pct"),
+                        "five_hour_remaining_pct": m_quota.get("five_hour_remaining_pct"),
+                    },
+                })
+                return
             self.send_json(404, {"error": "not_found"})
 
         def do_POST(self) -> None:
