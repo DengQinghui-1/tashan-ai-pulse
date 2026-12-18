@@ -187,11 +187,9 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                         if args[i] == "--server", i + 1 < args.count { server = args[i + 1] }
                         if args[i] == "--token", i + 1 < args.count { token = args[i + 1] }
                     }
-                    if let tok = token, !tok.isEmpty, tok != "dry-run" {
-                        var base = "https://preview.tashan.ac.cn/quota"
-                        if let s = server, let range = s.range(of: "/api/ingest") {
-                            base = String(s[..<range.lowerBound])
-                        }
+                    if let tok = token, !tok.isEmpty, tok != "dry-run",
+                       let s = server, s.hasSuffix("/api/ingest") {
+                        let base = String(s.dropLast("/api/ingest".count))
                         return (base, tok)
                     }
                 }
