@@ -982,6 +982,18 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "account_id": my_acct, "status_text": status_text})
                 return
 
+            if path == "/api/admin/invite/add":
+                user = self.get_current_user()
+                if not user or user.get("r") != "admin":
+                    self.send_json(403, {"error": "admin_required"})
+                    return
+                count = int(body.get("count") or 5)
+                label = str(body.get("label") or "团队邀请码").strip()[:32]
+                with _STORE_LOCK:
+                    created = add_invites(data_dir, count=count, label=label)
+                self.send_json(200, {"ok": True, "created": created, "invite_codes": load_invites(data_dir)})
+                return
+
             if path == "/api/admin/invite/reset":
                 user = self.get_current_user()
                 if not user or user.get("r") != "admin":
@@ -1029,6 +1041,21 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
 
         def do_DELETE(self) -> None:
             path = urlparse(self.path).path
+            if path.startswith("/api/admin/invite/"):
+                user = self.get_current_user()
+                if not user or user.get("r") != "admin":
+                    self.send_json(403, {"error": "admin_required"})
+                    return
+                code = path.split("/api/admin/invite/", 1)[1].strip("/").upper()
+                with _STORE_LOCK:
+                    entries = load_invites(data_dir)
+                    kept = [e for e in entries if str(e.get("code", "")).upper() != code]
+                    if len(kept) == len(entries):
+                        self.send_json(404, {"error": "not_found"})
+                        return
+                    atomic_write_json(data_dir / "invite.json", {"codes": kept, "updated_at": now_iso()})
+                self.send_json(200, {"ok": True, "deleted": code})
+                return
             if path.startswith("/api/admin/devices/"):
                 user = self.get_current_user()
                 if not user or user.get("r") != "admin":

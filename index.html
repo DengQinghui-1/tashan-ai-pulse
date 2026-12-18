@@ -369,6 +369,7 @@
           <div class="seg" id="viewSeg">
             <button type="button" data-view="team" class="active">团队</button>
             <button type="button" data-view="mine">我的</button>
+            <button type="button" data-view="admin" id="adminViewTab" class="hidden">控制台</button>
           </div>
           <div class="seg" id="scopeSeg">
             <button type="button" data-scope="today">今天</button>
@@ -466,51 +467,71 @@
             </div>
             <div id="quotaSourceList" class="model-list"></div>
           </section>
-
-          <section class="card" id="onboardCard" data-section="onboard">
-            <div class="card-hd">
-              <h2 class="card-title">一句话让成员的 AI 自动接入</h2>
-              <span class="pill t1">零手工 · 仅传数字</span>
-            </div>
-            <p style="font-size:12.5px; color:var(--ink-2); margin:0 0 8px;">
-              直接把下面这句话发给家庭组成员，他们复制发给自己的本地 AI（Antigravity / Claude Code / Codex），AI 会自动完成注册、开通查看账号密码、首次上报与每 5 分钟定时同步：
-            </p>
-            <div class="cmd-box" id="aiInvitePrompt" style="margin-top:6px;">加载邀请码中...</div>
-            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-              <button type="button" class="btn-primary" id="copyInvitePromptBtn" style="flex:1; min-width:140px;">复制发给成员</button>
-              <button type="button" class="chip-btn" id="resetInviteBtn" style="height:40px; padding:0 12px;">重置邀请码</button>
-            </div>
-
-            <details style="margin-top:14px; border-top:1px dashed var(--border); padding-top:12px;">
-              <summary style="cursor:pointer; font-size:12.5px; color:var(--ink-3);">高级：手动登记单个设备并生成命令</summary>
-              <form id="addDeviceForm" style="margin-top:10px;">
-                <div class="field">
-                  <label>成员名称（同账号多设备填相同名称）</label>
-                  <input id="fAcctName" placeholder="例如：张三 / 郑博元（主号）" required />
-                </div>
-                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
-                  <div class="field">
-                    <label>账号归属</label>
-                    <select id="fAcctType">
-                      <option value="family">家庭组成员账号</option>
-                      <option value="owner">主号共用设备</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label>设备名称</label>
-                    <input id="fDevName" placeholder="例如：MacBook Pro / Windows" required />
-                  </div>
-                </div>
-                <div class="field">
-                  <label>Google 账号备注（可选）</label>
-                  <input id="fAcctEmail" placeholder="例如：member@gmail.com" />
-                </div>
-                <button type="submit" class="btn-primary">生成专属一键接入命令</button>
-              </form>
-            </details>
-          </section>
         </div>
       </div>
+
+      <!-- ADMIN CONSOLE (Only visible to admin when view === 'admin') -->
+      <section id="adminConsoleView" class="main-grid hidden" style="margin-top:4px;">
+        <div class="card">
+          <div class="card-hd" style="flex-wrap:wrap;">
+            <h2 class="card-title">未使用邀请码 <span id="unusedInviteCount" class="pill t1 mono">0</span></h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="chip-btn" id="genMoreInvitesBtn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 生成 5 个新码</button>
+              <button type="button" class="chip-btn danger" id="resetInviteBtn">全部重置</button>
+            </div>
+          </div>
+          <p style="font-size:12px; color:var(--ink-3); margin:0 0 12px;">
+            挑选任意未用邀请码，点击「复制接入话术」发给新伙伴，对方粘给自己的本地 AI 即可走两轮对话自动接入并截屏验收。
+          </p>
+          <div id="unusedInvitesList" class="dev-list"></div>
+
+          <details id="usedInvitesDetails" style="margin-top:16px; border-top:1px dashed var(--border); padding-top:12px;">
+            <summary style="cursor:pointer; font-size:12.5px; color:var(--ink-3);">已使用过的邀请码（<span id="usedInviteCount" class="mono">0</span>）</summary>
+            <div id="usedInvitesList" class="dev-list" style="margin-top:10px;"></div>
+          </details>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-hd">
+              <h2 class="card-title">已接入设备维护</h2>
+              <span class="card-meta">仅管理员可见</span>
+            </div>
+            <div id="adminDevicesList" class="dev-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd">
+              <h2 class="card-title">手动登记单个设备</h2>
+              <span class="pill">备用</span>
+            </div>
+            <form id="addDeviceForm">
+              <div class="field">
+                <label>成员名称</label>
+                <input id="fAcctName" placeholder="例如：张三" required />
+              </div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <div class="field">
+                  <label>成员类型</label>
+                  <select id="fAcctType">
+                    <option value="family">团队成员</option>
+                    <option value="owner">核心成员</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>设备代号</label>
+                  <input id="fDevName" placeholder="例如：MacBook Pro" required />
+                </div>
+              </div>
+              <div class="field">
+                <label>备注邮箱（可选）</label>
+                <input id="fAcctEmail" placeholder="例如：member@gmail.com" />
+              </div>
+              <button type="submit" class="btn-primary">生成专属命令</button>
+            </form>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- Mobile Bottom Nav -->
@@ -523,9 +544,9 @@
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         <span>总览</span>
       </button>
-      <button type="button" data-tab="onboard">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-        <span>接入</span>
+      <button type="button" data-tab="admin" id="mobileAdminTab" class="hidden">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>控制台</span>
       </button>
     </nav>
   </div>
@@ -643,11 +664,15 @@
       $("loginView").classList.add("hidden");
       $("appView").classList.remove("hidden");
       $("userName").textContent = user.display_name || user.username || "";
-      if (user.role !== "admin") {
-        $("onboardCard").classList.add("hidden");
-        state.view = "mine";
-      } else {
+      if (user.role === "admin") {
+        $("adminViewTab").classList.remove("hidden");
+        $("mobileAdminTab").classList.remove("hidden");
         state.view = "team";
+      } else {
+        $("adminViewTab").classList.add("hidden");
+        $("mobileAdminTab").classList.add("hidden");
+        $("mobileNav").style.gridTemplateColumns = "repeat(2, 1fr)";
+        state.view = "mine";
       }
       $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.view === state.view));
       fetchDashboard();
@@ -687,6 +712,16 @@
 
       const TOOL_LABELS = { antigravity: "Antigravity / Gemini", codex: "Codex", claude: "Claude Code" };
       const TOOL_COLORS = { antigravity: "#4FA8AA", codex: "#2F6F73", claude: "#D97A54" };
+
+      const isAdminView = state.view === "admin" && state.user && state.user.role === "admin";
+      $("milestoneBar").classList.toggle("hidden", isAdminView);
+      document.querySelector(".kpi-row").classList.toggle("hidden", isAdminView);
+      document.querySelector(".main-grid:not(#adminConsoleView)").classList.toggle("hidden", isAdminView);
+      $("adminConsoleView").classList.toggle("hidden", !isAdminView);
+      if (isAdminView) {
+        renderAdminConsole(data);
+        return;
+      }
 
       const accountsAll = data.accounts || [];
       const myAcctId = data.my_account_id || "";
@@ -798,14 +833,10 @@
             ? `<span class="pill mono" style="font-size:10.5px;">${dShare}%</span>`
             : "";
           const isOwnerSelf = Boolean(myAcctId && dev.account_id === myAcctId);
-          const renameBtn = isOwnerSelf
+          const actions = isOwnerSelf
             ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-rename-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">改名</button>
                <button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-qs-dev="${esc(dev.device_id)}">额度来源</button>`
             : "";
-          const actions = state.user && state.user.role === "admin"
-            ? `${renameBtn}<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-show-cmd="${esc(dev.device_id)}">接入命令</button>
-               <button class="chip-btn danger" style="height:24px; padding:0 7px; font-size:11px;" data-del-dev="${esc(dev.device_id)}">移除</button>`
-            : renameBtn;
 
           const devToolsHtml = Object.entries(dev.by_tool || {}).map(([t, sc]) => {
             const tb = (sc || {})[state.scope] || { input: 0, output: 0, calls: 0 };
@@ -1017,6 +1048,104 @@
       }).join("") : `<div style="color:var(--ink-3); font-size:12.5px;">暂无模型统计</div>`;
     }
 
+    function renderAdminConsole(data) {
+      const codes = data.invite_codes || [];
+      const unused = codes.filter(c => !c.uses || Number(c.uses) === 0);
+      const used = codes.filter(c => Number(c.uses || 0) > 0);
+      $("unusedInviteCount").textContent = String(unused.length);
+      $("usedInviteCount").textContent = String(used.length);
+      const joinUrl = `${baseUrl()}join.md`;
+
+      $("unusedInvitesList").innerHTML = unused.length ? unused.map(c => `
+        <div class="dev-row">
+          <div class="dev-row-top">
+            <span class="mono" style="font-weight:700; font-size:14px; color:var(--t1-primary-deep);">${esc(c.code)}</span>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="chip-btn" style="height:26px; font-size:11.5px;" data-copy-code="${esc(c.code)}">复制码</button>
+              <button type="button" class="chip-btn" style="height:26px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);" data-copy-prompt="${esc(c.code)}">复制接入话术</button>
+              <button type="button" class="chip-btn danger" style="height:26px; font-size:11.5px;" data-del-code="${esc(c.code)}">作废</button>
+            </div>
+          </div>
+          <div class="dev-stats mono">
+            <span>状态：未使用</span>
+            <span>创建于 ${fmtIsoLocal(c.created_at)}</span>
+          </div>
+        </div>
+      `).join("") : `<div style="text-align:center; padding:18px; color:var(--ink-3); font-size:12.5px;">暂无未使用的邀请码，点击右上角「+ 生成 5 个新码」补充</div>`;
+
+      $("usedInvitesList").innerHTML = used.length ? used.map(c => `
+        <div class="dev-row" style="opacity:0.78;">
+          <div class="dev-row-top">
+            <span class="mono" style="font-weight:600; font-size:13px;">${esc(c.code)}</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span class="pill mono">已用 ${c.uses} 次</span>
+              <button type="button" class="chip-btn danger" style="height:24px; font-size:11px;" data-del-code="${esc(c.code)}">作废</button>
+            </div>
+          </div>
+          <div class="dev-stats mono">
+            <span>最近使用 ${fmtIsoLocal(c.last_used_at || c.created_at)}</span>
+          </div>
+        </div>
+      `).join("") : `<div style="color:var(--ink-3); font-size:12px;">暂无已使用的邀请码</div>`;
+
+      // Bind invite actions
+      $("unusedInvitesList").querySelectorAll("[data-copy-code]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          try { await navigator.clipboard.writeText(btn.dataset.copyCode); btn.textContent = "已复制"; setTimeout(() => (btn.textContent = "复制码"), 1200); } catch {}
+        });
+      });
+      $("unusedInvitesList").querySelectorAll("[data-copy-prompt]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const txt = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入他山 AI 脉搏平台。邀请码：${btn.dataset.copyPrompt}`;
+          try { await navigator.clipboard.writeText(txt); btn.textContent = "已复制话术"; setTimeout(() => (btn.textContent = "复制接入话术"), 1400); } catch {}
+        });
+      });
+      $("adminConsoleView").querySelectorAll("[data-del-code]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const code = btn.dataset.delCode;
+          if (!confirm(`确定作废邀请码 ${code} 吗？`)) return;
+          const r = await fetch(`api/admin/invite/${encodeURIComponent(code)}`, { method: "DELETE", credentials: "same-origin" });
+          if (r.ok) fetchDashboard();
+        });
+      });
+
+      // Render admin device maintenance list
+      const allDevs = [];
+      (data.accounts || []).forEach(a => (a.devices || []).forEach(d => allDevs.push({ ...d, owner_name: a.account_name })));
+      const devMap = {};
+      allDevs.forEach(d => { devMap[d.device_id] = d; });
+      $("adminDevicesList").innerHTML = allDevs.length ? allDevs.map(d => `
+        <div class="dev-row">
+          <div class="dev-row-top">
+            <span style="font-size:13px;"><strong>${esc(d.owner_name)}</strong> · ${esc(d.device_name)}</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="chip-btn" style="height:24px; font-size:11px;" data-adm-cmd="${esc(d.device_id)}">接入命令</button>
+              <button type="button" class="chip-btn danger" style="height:24px; font-size:11px;" data-adm-del="${esc(d.device_id)}">移除</button>
+            </div>
+          </div>
+          <div class="dev-stats mono">
+            <span>ID: ${esc(d.device_id)}</span>
+            <span>同步 ${fmtIsoLocal(d.updated_at)}</span>
+          </div>
+        </div>
+      `).join("") : `<div style="color:var(--ink-3); font-size:12px;">暂无设备</div>`;
+
+      $("adminDevicesList").querySelectorAll("[data-adm-cmd]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const d = devMap[btn.dataset.admCmd];
+          if (d) showInstallModal(d.device_name, d.ingest_token || "");
+        });
+      });
+      $("adminDevicesList").querySelectorAll("[data-adm-del]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.admDel;
+          if (!confirm(`确定移除设备 ${id} 吗？移除后该设备原 Token 将失效。`)) return;
+          const r = await fetch(`api/admin/devices/${encodeURIComponent(id)}`, { method: "DELETE", credentials: "same-origin" });
+          if (r.ok) fetchDashboard();
+        });
+      });
+    }
+
     // Auth mode toggle (Login / Register)
     $("authModeSeg").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-mode]");
@@ -1175,10 +1304,18 @@
     }
     bindCopy("copyUnixBtn", "cmdUnix");
     bindCopy("copyWinBtn", "cmdWin");
-    bindCopy("copyInvitePromptBtn", "aiInvitePrompt");
+
+    $("genMoreInvitesBtn").addEventListener("click", async () => {
+      const r = await fetch("api/admin/invite/add", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ count: 5, label: "团队邀请码" }),
+      });
+      if (r.ok) fetchDashboard();
+    });
 
     $("resetInviteBtn").addEventListener("click", async () => {
-      if (!confirm("重置后旧邀请码将立即失效（已接入设备不受影响）。确定重置吗？")) return;
+      if (!confirm("确定清空并重置所有邀请码，仅保留 1 个全新邀请码吗？（已接入设备不受影响）")) return;
       const r = await fetch("api/admin/invite/reset", { method: "POST", credentials: "same-origin" });
       if (r.ok) fetchDashboard();
     });
@@ -1186,8 +1323,16 @@
     $("mobileNav").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-tab]");
       if (!btn) return;
-      document.body.dataset.tab = btn.dataset.tab;
+      const tab = btn.dataset.tab;
+      if (tab === "admin") {
+        state.view = "admin";
+      } else {
+        if (state.view === "admin") state.view = "team";
+        document.body.dataset.tab = tab;
+      }
+      $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.view === state.view));
       $("mobileNav").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+      if (state.data) render(state.data);
       window.scrollTo({ top: 0, behavior: "instant" });
     });
 
