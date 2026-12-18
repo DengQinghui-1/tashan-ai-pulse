@@ -136,6 +136,9 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
 
     now = datetime.now(CST)
     totals = {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()}
+    totals_by_tool: dict[str, dict[str, dict[str, int]]] = defaultdict(
+        lambda: {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()}
+    )
     by_day: dict[str, dict[str, int]] = defaultdict(empty_bucket)
     by_model_7d: dict[str, dict[str, int]] = defaultdict(empty_bucket)
     accounts_map: dict[str, dict[str, Any]] = {}
@@ -165,6 +168,15 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
         for sc in ("today", "7d", "all"):
             add_bucket(totals[sc], scopes.get(sc) or {})
 
+        rep_by_tool = report.get("by_tool") or {}
+        if not rep_by_tool and (scopes.get("all", {}).get("input", 0) or scopes.get("all", {}).get("output", 0)):
+            rep_by_tool = {"antigravity": scopes}
+        for tname, tscopes in rep_by_tool.items():
+            if not isinstance(tscopes, dict):
+                continue
+            for sc in ("today", "7d", "all"):
+                add_bucket(totals_by_tool[tname][sc], tscopes.get(sc) or {})
+
         for drow in report.get("by_day") or []:
             day = str(drow.get("date") or "")
             if day and day != "unknown":
@@ -186,6 +198,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
                 "account_email": acct_email,
                 "account_type": acct_type,
                 "scopes": {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()},
+                "by_tool": {},
                 "quota": {},
                 "quota_updated_at": "",
                 "online_devices": 0,
@@ -195,6 +208,13 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
         acct = accounts_map[acct_id]
         for sc in ("today", "7d", "all"):
             add_bucket(acct["scopes"][sc], scopes.get(sc) or {})
+        for tname, tscopes in rep_by_tool.items():
+            if not isinstance(tscopes, dict):
+                continue
+            if tname not in acct["by_tool"]:
+                acct["by_tool"][tname] = {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()}
+            for sc in ("today", "7d", "all"):
+                add_bucket(acct["by_tool"][tname][sc], tscopes.get(sc) or {})
         if online:
             acct["online_devices"] += 1
 
@@ -217,6 +237,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             "online": online,
             "stale_minutes": stale_minutes,
             "scopes": scopes,
+            "by_tool": rep_by_tool,
             "quota": rep_quota,
         }
         if include_tokens:
@@ -247,6 +268,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             "devices_count": len(all_devices_out),
             "online_devices": active_devices,
             "totals": totals,
+            "by_tool": {k: v for k, v in totals_by_tool.items()},
         },
         "accounts": accounts_list,
         "by_day": days_list,
@@ -305,7 +327,7 @@ def render_join_markdown(base_url: str) -> str:
 你是用户本机的 AI 智能体。请按以下步骤全自动完成本机接入，无需让用户手工敲命令。
 
 ## 隐私边界（向用户说明）
-- 本机脚本 `{base_url}agent.py` 纯 Python 标准库、零依赖、完全透明可读。
+- 本机脚本 `{base_url}agent.py` 纯 Python 标准库、零依赖、完全透明可读，自动汇总本机 **Antigravity / Codex / Claude Code** 三个工具的 Token 消耗（带本地增量指纹缓存，不卡电脑）。
 - **只统计并上传数字指标**（`input_tokens`、`output_tokens`、`cache_read_tokens`、模型名、调用次数、以及可选 `agy usage` 剩余百分比）。
 - **绝不读取或上传任何对话正文、提示词、代码或文件内容**。
 
@@ -510,9 +532,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "device_id": matched_id,
                         "hostname": str(body.get("hostname") or "")[:80],
                         "platform": str(body.get("platform") or "")[:40],
-                        "source_kind": str(body.get("source_kind") or "antigravity")[:40],
+                        "source_kind": str(body.get("source_kind") or "multi_ai")[:40],
                         "updated_at": now_iso(),
                         "scopes": body.get("scopes") or {},
+                        "by_tool": body.get("by_tool") or {},
                         "by_day": (body.get("by_day") or [])[-14:],
                         "by_model_7d": (body.get("by_model_7d") or [])[:12],
                         "quota": body.get("quota") or {},
