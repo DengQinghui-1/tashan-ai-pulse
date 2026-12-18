@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+*.tmp
+*.log
+data/
+quota-monitor-data/
+.env
+.env.*
