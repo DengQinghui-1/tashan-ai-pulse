@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
-"""Render v2 minimalist 16:9 (1920x1080) promo video: Steady framing, Pet-first -> Dashboard, Plan A copy."""
+"""
+Music-First Beat-Locked 16:9 (1920x1080, 60fps) Promo Renderer for「他山灵窗」.
+==============================================================================
+Reads exact musical measure downbeats from `promo/scoring/beat_map.json` and
+muxes the 48kHz studio-mastered chamber score `promo/scoring/stems/lingchuang_master.wav`
+(-13.78 LUFS, -1.11 dBTP).
+
+Visual styling, steady framing, and「他山灵窗」copy are preserved intact; only
+event timestamps are micro-locked to the musical barlines:
+  - Cursor glide begins `move_ms` BEFORE the target downbeat (anacrusis)
+  - Click ripple & UI state transition land DEAD ON the musical downbeat (`t0 + beat_sec`)
+"""
 from __future__ import annotations
 
-import math
+import json
 import shutil
-import struct
 import subprocess
 import tempfile
 import threading
 import time
-import wave
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -17,53 +26,24 @@ import demo_server
 
 ROOT = Path(__file__).resolve().parent.parent
 PROMO_DIR = ROOT / "promo"
+SCORING_DIR = PROMO_DIR / "scoring"
+BEAT_MAP_PATH = SCORING_DIR / "beat_map.json"
+MASTER_WAV_PATH = SCORING_DIR / "stems" / "lingchuang_master.wav"
 OUT_MP4 = PROMO_DIR / "tashan_ai_cowork_promo_16x9.mp4"
+SCORING_OUT_MP4 = SCORING_DIR / "out" / "tashan_lingchuang_master_16x9.mp4"
 PORT = 18899
 
 
-def synthesize_ambient_wav(wav_path: Path, duration_s: float = 48.0, sr: int = 44100) -> None:
-    """Warm minimalist ambient chord pad (Cmaj9 -> Fmaj7 -> Am9 -> G6add9)."""
-    chords = [
-        [261.63, 329.63, 392.00, 493.88, 587.33],
-        [174.61, 261.63, 329.63, 349.23, 440.00],
-        [220.00, 261.63, 329.63, 392.00, 493.88],
-        [196.00, 246.94, 293.66, 329.63, 440.00],
-    ]
-    n_samples = int(duration_s * sr)
-    chord_dur = 5.5
-    frames = bytearray()
-    two_pi = 2.0 * math.pi
-
-    for i in range(n_samples):
-        t = i / sr
-        c_pos = (t / chord_dur) % len(chords)
-        c_idx = int(c_pos)
-        c_next = (c_idx + 1) % len(chords)
-        frac = c_pos - c_idx
-        xf = max(0.0, min(1.0, (frac - 0.74) / 0.26))
-        xf = xf * xf * (3.0 - 2.0 * xf)
-
-        val = 0.0
-        for f in chords[c_idx]:
-            val += (1.0 - xf) * (0.75 * math.sin(two_pi * f * t) + 0.16 * math.sin(two_pi * f * 2.0 * t))
-        for f in chords[c_next]:
-            val += xf * (0.75 * math.sin(two_pi * f * t) + 0.16 * math.sin(two_pi * f * 2.0 * t))
-
-        lfo = 0.86 + 0.14 * math.sin(two_pi * 0.20 * t)
-        env = 1.0
-        if t < 2.0:
-            env = t / 2.0
-        elif t > duration_s - 3.0:
-            env = max(0.0, (duration_s - t) / 3.0)
-
-        sample = int(max(-32767, min(32767, val * lfo * env * 1300.0)))
-        frames += struct.pack("<hh", sample, sample)
-
-    with wave.open(str(wav_path), "wb") as wf:
-        wf.setnchannels(2)
-        wf.setsampwidth(2)
-        wf.setframerate(sr)
-        wf.writeframes(bytes(frames))
+def wait_until(t0: float, target_sec: float) -> None:
+    """Sleep with sub-5ms precision until monotonic clock reaches `t0 + target_sec`."""
+    while True:
+        rem = (t0 + target_sec) - time.monotonic()
+        if rem <= 0.0:
+            return
+        if rem > 0.025:
+            time.sleep(rem - 0.012)
+        else:
+            time.sleep(max(0.001, rem * 0.5))
 
 
 def get_el_center_in_studio(page, iframe_selector: str, el_selector: str) -> tuple[float, float] | None:
@@ -89,14 +69,30 @@ def get_el_center_in_studio(page, iframe_selector: str, el_selector: str) -> tup
     )
 
 
-def move_and_click(page, iframe_sel: str, el_sel: str, move_ms: int = 600, pause_after: float = 0.65, right_click: bool = False):
+def click_at_beat(
+    page,
+    t0: float,
+    beat_sec: float,
+    iframe_sel: str,
+    el_sel: str,
+    move_ms: int = 460,
+    right_click: bool = False,
+) -> None:
+    """
+    Begin silky cursor glide during the musical anacrusis (`beat_sec - move_ms/1000`),
+    and fire the click ripple + DOM interaction dead-center on `beat_sec`.
+    """
+    lead_sec = move_ms / 1000.0
+    wait_until(t0, max(0.0, beat_sec - lead_sec))
     pos = get_el_center_in_studio(page, iframe_sel, el_sel)
     if not pos:
-        print(f"WARN: element not found: {iframe_sel} -> {el_sel}")
+        print(f"WARN: element not found before beat {beat_sec:.3f}s: {iframe_sel} -> {el_sel}")
+        wait_until(t0, beat_sec)
         return
     x, y = pos
     page.evaluate("([x, y, ms]) => window.Stage.moveCursor(x, y, ms)", [x, y, move_ms])
-    time.sleep(move_ms / 1000.0 + 0.08)
+
+    wait_until(t0, beat_sec)
     page.evaluate("([x, y]) => window.Stage.clickEffect(x, y)", [x, y])
     page.evaluate(
         """([iframeSel, elSel, isRight]) => {
@@ -115,15 +111,23 @@ def move_and_click(page, iframe_sel: str, el_sel: str, move_ms: int = 600, pause
         }""",
         [iframe_sel, el_sel, right_click],
     )
-    time.sleep(pause_after)
 
 
 def record_promo() -> Path:
+    if not BEAT_MAP_PATH.exists() or not MASTER_WAV_PATH.exists():
+        raise FileNotFoundError(
+            "Missing beat_map.json or lingchuang_master.wav — run `promo/scoring/compose_lingchuang_master.py` first."
+        )
+
+    beat_map = json.loads(BEAT_MAP_PATH.read_text(encoding="utf-8"))
+    cues = beat_map["cues"]
+    total_dur = float(beat_map["total_duration"])
+
     srv = demo_server.start_server(PORT)
     th = threading.Thread(target=srv.serve_forever, daemon=True)
     th.start()
 
-    tmp_dir = Path(tempfile.mkdtemp(prefix="tashan_promo_v2_"))
+    tmp_dir = Path(tempfile.mkdtemp(prefix="tashan_lingchuang_sync_"))
     try:
         with sync_playwright() as p:
             browser = p.chromium.launch(
@@ -144,22 +148,23 @@ def record_promo() -> Path:
             )
             page = context.new_page()
             page.goto(f"http://127.0.0.1:{PORT}/promo/stage.html", wait_until="load")
-            time.sleep(1.4)
+            # Anchor monotonic musical timeline `t = 0.000s` right when stage & Intro Card are painted!
+            t0 = time.monotonic()
 
-            # Populate pet data
+            # Populate pet live summary immediately during Bar 1 pre-anacrusis
             page.evaluate("""() => {
                 const pf = document.getElementById("petFrame");
                 if (pf && pf.contentWindow && pf.contentWindow.onPetData) {
                     fetch("/api/pet-summary").then(r => r.json()).then(d => pf.contentWindow.onPetData(d));
                 }
             }""")
-            time.sleep(0.35)
 
-            # ================= INTRO (0 - 2.8s) =================
-            time.sleep(2.3)
+            # ================= BARS 1-4 (0.000 - 4.800s): SOLO PIANO INTRO =================
+            # Unaccompanied solo piano plays A4 - B4 - F#5 ... E5 - D5 - A4 over Intro Card
 
-            # ================= ACT 1: PET-FIRST (STEADY LEFT-COPY / RIGHT-PET) =================
-            # 幕 1：桌面上的「他山之石」
+            # ================= PART I (3/4, 150 BPM, 1.200s/bar): PET SHOWCASE =================
+            # Bar 5 Beat 1 (4.800s): 01 · 桌面灵窗 + Pet enter on Waltz Period Downbeat!
+            wait_until(t0, cues["act1_1_enter"])
             page.evaluate("""() => {
                 Stage.showIntro(false);
                 Stage.setPetMode("showcase");
@@ -169,13 +174,13 @@ def record_promo() -> Path:
                     "会呼吸、会回应的「他山之石」，让黑盒里的 AI 变成身边伙伴"
                 );
             }""")
-            time.sleep(1.5)
 
-            # Click pet twice -> joyful bounce & bubbles
-            move_and_click(page, "#petFrame", "#petWrap", move_ms=650, pause_after=1.25)
-            move_and_click(page, "#petFrame", "#petWrap", move_ms=300, pause_after=1.25)
+            # Bar 6 Beat 1 (6.000s) & Bar 8 Beat 1 (8.400s): Two joyful bounces on measure downbeats
+            click_at_beat(page, t0, cues["pet_click_1"], "#petFrame", "#petWrap", move_ms=560)
+            click_at_beat(page, t0, cues["pet_click_2"], "#petFrame", "#petWrap", move_ms=340)
 
-            # 幕 2：六种学科，六种色彩
+            # Bar 9 Beat 1 (9.600s): 02 · 专属定制
+            wait_until(t0, cues["act1_2_copy"])
             page.evaluate("""() => {
                 Stage.setHeroCopy(
                     "02 · 专属定制",
@@ -183,19 +188,27 @@ def record_promo() -> Path:
                     "右键随时换肤、起名，定制属于你的探索伙伴"
                 );
             }""")
-            time.sleep(0.9)
 
-            # Right-click pet -> Context Menu -> Settings -> Cycle all 6 gemstone skins!
-            move_and_click(page, "#petFrame", "#petWrap", move_ms=420, pause_after=0.95, right_click=True)
-            move_and_click(page, "#petFrame", "#ctxSettings", move_ms=480, pause_after=0.75)
+            # Bar 10 Beat 1 (10.800s): Right-click -> Bar 11 Beat 1 (12.000s): Open Settings
+            click_at_beat(page, t0, cues["pet_right_click"], "#petFrame", "#petWrap", move_ms=420, right_click=True)
+            click_at_beat(page, t0, cues["pet_open_settings"], "#petFrame", "#ctxSettings", move_ms=440)
 
-            for idx in range(1, 7):
-                move_and_click(page, "#petFrame", f"#skinRow button:nth-child({idx + 1})", move_ms=340, pause_after=0.58)
+            # Bars 13-18 (14.400s .. 20.400s): Cycle all 6 gemstone skins — 1 skin per Bar Downbeat!
+            for idx, skin_beat in enumerate(cues["skin_clicks"], start=1):
+                click_at_beat(
+                    page,
+                    t0,
+                    float(skin_beat),
+                    "#petFrame",
+                    f"#skinRow button:nth-child({idx + 1})",
+                    move_ms=360,
+                )
 
-            # Return to Jade / Auto & close Settings
-            move_and_click(page, "#petFrame", "#btnDoneSet", move_ms=450, pause_after=0.5)
+            # Bar 19 Beat 1 (21.600s): Click 完成 to close Settings
+            click_at_beat(page, t0, cues["pet_close_settings"], "#petFrame", "#btnDoneSet", move_ms=440)
 
-            # 幕 3：抬眼即见，不打扰专注 -> 展开迷你看板 -> 点「打开完整灵窗 ↗」顺滑转场!
+            # Bar 20 Beat 1 (22.800s): 03 · 轻量微窗
+            wait_until(t0, cues["act1_3_copy"])
             page.evaluate("""() => {
                 Stage.setHeroCopy(
                     "03 · 轻量微窗",
@@ -203,11 +216,13 @@ def record_promo() -> Path:
                     "轻点展开今日人机动态，一键推开完整灵窗"
                 );
             }""")
-            time.sleep(0.8)
-            move_and_click(page, "#petFrame", "#capPanel", move_ms=480, pause_after=1.8)
 
-            # Click "打开完整看板 ↗" -> THE ONE SINGLE SMOOTH TRANSITION into Steady Full Dashboard!
-            move_and_click(page, "#petFrame", "#btnOpenWeb", move_ms=560, pause_after=0.15)
+            # Bar 21 Beat 1 (24.000s): Expand Mini-Window (followed by Bar 22 Ritenuto + Caesura!)
+            click_at_beat(page, t0, cues["pet_open_mini"], "#petFrame", "#capPanel", move_ms=460)
+
+            # ================= PART II (4/4, 80 BPM, 3.000s/bar): FULL WEB WINDOW =================
+            # Bar 23 Beat 1 (27.200s): GRAND HIT POINT — Click「打开完整看板/灵窗 ↗」on Cello D2 entry!
+            click_at_beat(page, t0, cues["open_full_window"], "#petFrame", "#btnOpenWeb", move_ms=560)
             page.evaluate("""() => {
                 const pf = document.getElementById("petFrame");
                 if (pf && pf.contentDocument) {
@@ -217,84 +232,92 @@ def record_promo() -> Path:
                 Stage.hideHeroCopy();
                 Stage.setPetMode("docked");
                 Stage.showBrowser(true);
-            }""")
-            time.sleep(1.1)
-
-            # ================= ACT 2: FULL WEB DASHBOARD (100% FIXED STEADY FRAME) =================
-            # 幕 4：先看个人 AI 使用习惯与风格（单人即刚需）
-            page.evaluate("""() => {
                 Stage.setTopCopy(
                     "透过与 AI 的互动，照见自己的<span class='hl'>探索习惯与风格</span>",
                     "独自做科研或写代码时，自动记录你的主力工具、偏爱模型与每日投入"
                 );
             }""")
-            time.sleep(1.5)
-            # Switch between 今天 and 近7天 in steady frame to show usage habits & tool/model mix
-            move_and_click(page, "#dashFrame", '#scopeSeg button[data-scope="today"]', move_ms=650, pause_after=1.45)
-            move_and_click(page, "#dashFrame", '#scopeSeg button[data-scope="7d"]', move_ms=420, pause_after=1.35)
 
-            # 幕 5：进一步拆解人机节奏（分清你在忙，还是 AI 在替你忙）
+            # Bar 24 Beat 1 (30.200s) & Beat 3 (31.700s): Switch between 今天 and 近7天
+            click_at_beat(page, t0, cues["dash_scope_today"], "#dashFrame", '#scopeSeg button[data-scope="today"]', move_ms=620)
+            click_at_beat(page, t0, cues["dash_scope_7d"], "#dashFrame", '#scopeSeg button[data-scope="7d"]', move_ms=420)
+
+            # Bar 25 Beat 1 (33.200s): Human <-> AI Dual-Track Counterpoint Caption
+            wait_until(t0, cues["act2_2_copy"])
             page.evaluate("""() => {
                 Stage.setTopCopy(
                     "分清你在忙，还是 <span class='hl'>AI 在替你忙</span>",
                     "记录你的每一次输入，也看见 AI 默默接力的每小时"
                 );
             }""")
-            time.sleep(0.9)
 
-            # Smoothly click day pills in the steady frame (NO zooming!)
-            move_and_click(page, "#dashFrame", '#activityDayPills button[data-act-day="2026-12-16"]', move_ms=680, pause_after=1.35)
-            move_and_click(page, "#dashFrame", '#activityDayPills button[data-act-day="2026-12-17"]', move_ms=420, pause_after=1.1)
-            move_and_click(page, "#dashFrame", '#activityDayPills button[data-act-day="2026-12-18"]', move_ms=420, pause_after=1.2)
+            # Bar 25 Beat 3 (34.700s), Bar 26 Beat 1 (36.200s), Bar 26 Beat 3 (37.700s): Day pills
+            click_at_beat(page, t0, cues["dash_day_1"], "#dashFrame", '#activityDayPills button[data-act-day="2026-12-16"]', move_ms=620)
+            click_at_beat(page, t0, cues["dash_day_2"], "#dashFrame", '#activityDayPills button[data-act-day="2026-12-17"]', move_ms=420)
+            click_at_beat(page, t0, cues["dash_day_3"], "#dashFrame", '#activityDayPills button[data-act-day="2026-12-18"]', move_ms=420)
 
-            # 幕 6：断开即私人伴侣，连入即人机混合世界
+            # Bar 27 Beat 1 (39.200s): Divisi Strings Horizon Opens — Switch to 团队 + Top Copy 3!
+            click_at_beat(page, t0, cues["act2_3_team_enter"], "#dashFrame", '#viewSeg button[data-view="team"]', move_ms=620)
             page.evaluate("""() => {
                 Stage.setTopCopy(
                     "断开是私人伴侣，连入亦可见<span class='hl'>同伴与数字员工同行</span>",
                     "人与 AI 皆为一等公民 · 各自独立探索，也能在同一片空间隔空同频"
                 );
             }""")
-            time.sleep(0.75)
-            move_and_click(page, "#dashFrame", '#viewSeg button[data-view="team"]', move_ms=660, pause_after=1.6)
-            # Expand 林知遥's inline 24h bar on team view
-            move_and_click(page, "#dashFrame", '[data-toggle-act="act-linzhiyao"]', move_ms=650, pause_after=1.7)
-            # Toggle sort between 使用量 and 近期活跃
-            move_and_click(page, "#dashFrame", '#sortSeg button[data-sort="usage"]', move_ms=520, pause_after=1.25)
-            move_and_click(page, "#dashFrame", '#sortSeg button[data-sort="active"]', move_ms=380, pause_after=1.15)
 
-            # ================= ACT 3: MINIMALIST OUTRO =================
+            # Bar 28 Beat 1 (42.200s): Emotional Peak — Expand 林知遥's inline 24h rhythm bar
+            click_at_beat(page, t0, cues["dash_expand_member"], "#dashFrame", '[data-toggle-act="act-linzhiyao"]', move_ms=600)
+
+            # Bar 29 Beat 1 (45.200s) & Beat 3 (46.700s): Toggle sort modes
+            click_at_beat(page, t0, cues["dash_sort_usage"], "#dashFrame", '#sortSeg button[data-sort="usage"]', move_ms=520)
+            click_at_beat(page, t0, cues["dash_sort_active"], "#dashFrame", '#sortSeg button[data-sort="active"]', move_ms=380)
+
+            # ================= BARS 30-31 (48.200 - 54.800s): CIRCULAR SOLO PIANO CODA =================
+            wait_until(t0, cues["outro_enter"])
             page.evaluate("""() => {
                 Stage.hideCursor();
                 Stage.hideTopCopy();
                 Stage.showOutro(true);
             }""")
-            time.sleep(3.5)
+
+            # Hold past final concert-hall silence decay (54.800s + 0.30s safety tail)
+            wait_until(t0, total_dur + 0.30)
+            t_close = time.monotonic()
 
             video_path = Path(page.video.path())
             context.close()
             browser.close()
 
+        wall_elapsed = t_close - t0
         probe = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)],
+            [
+                "ffprobe", "-v", "error", "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1", str(video_path),
+            ],
             capture_output=True, text=True, check=True,
         )
-        dur = float(probe.stdout.strip())
-        print(f"Recorded v2 WebM duration: {dur:.2f}s")
-
-        wav_path = tmp_dir / "ambient.wav"
-        synthesize_ambient_wav(wav_path, duration_s=dur + 0.3)
+        dur_webm = float(probe.stdout.strip())
+        # Trim exact pre-t0 load frames so video t=0.000s equals musical t0 to sub-frame precision!
+        pre_roll = max(0.0, min(1.5, dur_webm - wall_elapsed))
+        print(
+            f"Recorded WebM: {dur_webm:.3f}s | Monotonic post-t0: {wall_elapsed:.3f}s | "
+            f"Trimmed load pre-roll: {pre_roll:.3f}s -> Target Master: {total_dur:.3f}s"
+        )
 
         subprocess.run(
             [
                 "ffmpeg", "-y",
+                "-ss", f"{pre_roll:.3f}",
                 "-i", str(video_path),
-                "-i", str(wav_path),
+                "-i", str(MASTER_WAV_PATH),
+                "-t", f"{total_dur:.3f}",
                 "-c:v", "libx264", "-preset", "medium", "-crf", "17",
                 "-vf", "crop=1920:990:0:0,pad=1920:1080:0:45:color=white",
                 "-pix_fmt", "yuv420p",
                 "-r", "60",
-                "-c:a", "aac", "-b:a", "192k",
-                "-shortest",
+                "-c:a", "aac", "-b:a", "256k", "-ar", "48000",
+                "-map", "0:v:0",
+                "-map", "1:a:0",
                 "-movflags", "+faststart",
                 str(OUT_MP4),
             ],
@@ -302,13 +325,26 @@ def record_promo() -> Path:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
         )
-        print(f"Rendered v2 MP4: {OUT_MP4} ({OUT_MP4.stat().st_size / 1024 / 1024:.2f} MB)")
+        SCORING_OUT_MP4.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(OUT_MP4, SCORING_OUT_MP4)
+        print(f"Rendered Beat-Locked Master MP4: {OUT_MP4} ({OUT_MP4.stat().st_size / 1024 / 1024:.2f} MB)")
 
         kf_dir = PROMO_DIR / "keyframes"
         kf_dir.mkdir(exist_ok=True)
-        for idx, ts in enumerate([1.2, 13.5, 29.0, 36.5, 45.0, max(1.0, dur - 1.5)], 1):
+        audit_times = [
+            ("sync_kf1_intro", 2.00),
+            ("sync_kf2_pet_waltz", 6.35),
+            ("sync_kf3_skin6_amethyst", 20.65),
+            ("sync_kf4_full_window_hit", 28.10),
+            ("sync_kf5_team_horizon", 42.80),
+            ("sync_kf6_outro_coda", 50.50),
+        ]
+        for stem_name, ts in audit_times:
             subprocess.run(
-                ["ffmpeg", "-y", "-ss", f"{ts:.2f}", "-i", str(OUT_MP4), "-frames:v", "1", str(kf_dir / f"v3_kf_{idx}.png")],
+                [
+                    "ffmpeg", "-y", "-ss", f"{ts:.2f}", "-i", str(OUT_MP4),
+                    "-frames:v", "1", str(kf_dir / f"{stem_name}.png"),
+                ],
                 check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
         return OUT_MP4

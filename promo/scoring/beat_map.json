@@ -1,0 +1,56 @@
+{
+  "title": "《灵窗 · LingChuang》— Chamber Score in D Major",
+  "key": "D Major",
+  "leitmotif": [
+    "A4",
+    "B4",
+    "F#5"
+  ],
+  "part_1": {
+    "bars": "1-22",
+    "meter": "3/4",
+    "bpm_quarter": 150,
+    "bar_sec": 1.2000000000000002
+  },
+  "part_2": {
+    "bars": "23-31",
+    "meter": "4/4",
+    "bpm_quarter": 80,
+    "bar_sec": 3.0,
+    "start_sec": 27.2
+  },
+  "total_duration": 54.8,
+  "cues": {
+    "intro_start": 0.0,
+    "act1_1_enter": 4.8,
+    "pet_click_1": 6.0,
+    "pet_click_2": 8.4,
+    "act1_2_copy": 9.6,
+    "pet_right_click": 10.8,
+    "pet_open_settings": 12.0,
+    "skin_clicks": [
+      14.4,
+      15.6,
+      16.8,
+      18.0,
+      19.2,
+      20.4
+    ],
+    "pet_close_settings": 21.6,
+    "act1_3_copy": 22.8,
+    "pet_open_mini": 24.0,
+    "open_full_window": 27.2,
+    "dash_scope_today": 30.2,
+    "dash_scope_7d": 31.7,
+    "act2_2_copy": 33.2,
+    "dash_day_1": 34.7,
+    "dash_day_2": 36.2,
+    "dash_day_3": 37.7,
+    "act2_3_team_enter": 39.2,
+    "dash_expand_member": 42.2,
+    "dash_sort_usage": 45.2,
+    "dash_sort_active": 46.7,
+    "outro_enter": 48.2,
+    "total_duration": 54.8
+  }
+}

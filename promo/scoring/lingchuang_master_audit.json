@@ -1,0 +1,15 @@
+{
+  "file": "/Users/boyuan/tashan-quota-monitor/promo/scoring/stems/lingchuang_master.wav",
+  "integrated_lufs": -13.78,
+  "true_peak_dbtp": -1.11,
+  "lra_lu": 6.6,
+  "section_rms_dbfs": {
+    "Bars 1-4 (0.0-4.8s Unaccompanied Solo Piano Intro)": -19.58,
+    "Bars 5-22 (4.8-27.2s 3/4 Chamber Waltz Pet Showcase)": -18.07,
+    "Bars 23-26 (27.2-39.2s 4/4 Personal & Piano-Cello Counterpoint)": -14.94,
+    "Bars 27-29 (39.2-48.2s Divisi Strings Horizon Peak)": -13.66,
+    "Bars 30-31 (48.2-54.8s Circular Solo Piano Coda Decay)": -26.81
+  },
+  "final_250ms_rms_dbfs": -90.58,
+  "checks_passed": true
+}
