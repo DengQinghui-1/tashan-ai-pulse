@@ -144,6 +144,7 @@ tashan-ai-pulse/
 ├── agent.py          # 本地多 AI 工具增量采集器（支持 --dry-run 隐私自检）
 ├── index.html        # 单文件响应式前端（他山 T1 原色系）
 ├── pet/              # 小玉（桌宠）：macOS 原生 + Windows WPF、共享协议 PROTOCOL.md 与 manifest.json
+├── plugins/          # 灵窗小程序 / 插件生态（v1 规范 + 首批示范：tashancli、classical-radio 古典专注曲库）
 ├── promo/            # 宣传片：舞台、录制脚本、原创配乐与总谱、历代版本归档
 ├── docs/
 │   ├── assets/       # Logo、宣传片、封面
@@ -232,7 +233,8 @@ python3 agent.py --dry-run
 
 计划中：
 
-- [ ] **`tashancli` 平级薄桥联动（方案 A + B）**：官方引导 Skill 已就绪（[skills/tashan-lingchuang/SKILL.md](skills/tashan-lingchuang/SKILL.md)），下一步推进可选的统一身份免邀请码接入与小玉只读组织待办轻提醒（详见 [联动规划](docs/TASHANCLI_INTEGRATION_PLAN.md)）
+- [x] **灵窗小程序 / 插件生态 v1**：确立「极简宿主内核 + 按需开关插件」架构（[plugins/README.md](plugins/README.md)），首批挂入 `tashancli` 与 `classical-radio`（古典专注曲库）两款示范插件
+- [ ] **`tashancli` 深度联动（方案 B）**：可选的统一身份免邀请码接入与小玉只读组织待办轻提醒（详见 [联动规划](docs/TASHANCLI_INTEGRATION_PLAN.md)）
 - [ ] **人文关怀提醒**：基于人 / AI 分开统计，在深夜或长时间连续协作时轻声提醒休息（只对自己，不做排行）
 - [ ] 将灵窗作为「把自己的智能体接入微信、管理多个 Agent / sub-agent」的入口（来自社区建议）
 - [ ] 更多采集器（Cursor、Ollama、OpenCode、Gemini CLI 等）
