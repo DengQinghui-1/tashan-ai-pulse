@@ -631,6 +631,15 @@
               本页可唤回已隐藏的桌宠。首次启动或彻底退出后，Windows 请双击已下载的 <code class="mono">TashanPet.exe</code>，macOS 请运行 <code class="mono">bash pet/run_mac.sh</code>。浏览器如询问本地网络权限，允许后可立即同步。
             </div>
           </section>
+
+          <section class="card hidden" id="pluginsCard" data-section="overview">
+            <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
+              <h2 class="card-title">灵窗小程序 <span class="pill" style="font-size:10.5px;">按需开关</span></h2>
+              <a href="plugins/README.md" target="_blank" rel="noopener" style="font-size:11.5px; color:var(--t1-primary-deep); text-decoration:none;">插件规范 v1 ↗</a>
+            </div>
+            <div id="pluginsList" style="display:flex; flex-direction:column; gap:8px;"></div>
+            <div id="pluginSlotsHost" style="display:flex; flex-direction:column; gap:10px; margin-top:10px;"></div>
+          </section>
         </div>
       </div>
 
@@ -1250,8 +1259,132 @@
       } catch {}
     }
 
+    let radioAudio = null;
+    let radioTracksCache = null;
+
+    async function loadPlugins(showCard) {
+      const card = $("pluginsCard");
+      if (!showCard) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      try {
+        const r = await fetch("api/plugins", { credentials: "same-origin" });
+        if (!r.ok) return;
+        const d = await r.json();
+        const plugins = d.plugins || [];
+        const list = $("pluginsList");
+        const host = $("pluginSlotsHost");
+        list.innerHTML = plugins.map(p => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 9px; border:1px solid ${p.enabled ? "var(--t1-primary)" : "var(--border)"}; border-radius:9px; background:${p.enabled ? "rgba(79,168,170,0.06)" : "var(--surface-muted)"};">
+            <div style="min-width:0;">
+              <div style="font-size:12.5px; font-weight:600; color:var(--ink-1);">${esc(p.icon)} ${esc(p.name)} <span class="mono" style="font-size:10.5px; font-weight:400; color:var(--ink-3);">v${esc(p.version)}</span></div>
+              <div style="font-size:11px; color:var(--ink-3); margin-top:2px; line-height:1.4;">${esc(p.description)}</div>
+            </div>
+            <button type="button" class="chip-btn" data-toggle-plugin="${esc(p.id)}" data-next-on="${p.enabled ? "0" : "1"}" style="height:26px; padding:0 10px; font-size:11.5px; flex-shrink:0; ${p.enabled ? "border-color:var(--t1-primary); color:var(--t1-primary-deep);" : ""}">${p.enabled ? "已开启" : "开启"}</button>
+          </div>
+        `).join("");
+        list.querySelectorAll("[data-toggle-plugin]").forEach(btn => {
+          btn.onclick = async () => {
+            const pid = btn.dataset.togglePlugin;
+            const enabled = btn.dataset.nextOn === "1";
+            await fetch("api/my/plugins", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ plugin_id: pid, enabled }),
+            });
+            loadPlugins(true);
+          };
+        });
+
+        host.innerHTML = "";
+        for (const p of plugins) {
+          if (!p.enabled) continue;
+          if (p.renderer === "tashancli") {
+            const box = document.createElement("div");
+            box.style.cssText = "border:1px solid var(--border); border-radius:10px; padding:10px; background:#fff;";
+            const cmds = (p.commands || []).map((c, idx) =>
+              `<button type="button" class="chip-btn" data-copy-cli="${idx}" style="height:26px; padding:0 8px; font-size:11px;">${esc(c.label)}</button>`
+            ).join("");
+            box.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <strong style="font-size:12.5px;">🧭 他山组织 CLI 插件</strong>
+                <a href="${esc(p.repo)}" target="_blank" rel="noopener" style="font-size:11px; color:var(--t1-primary-deep);">仓库 ↗</a>
+              </div>
+              <div style="font-size:11.5px; color:var(--ink-3); margin-bottom:7px;">点击一键复制命令到终端或发给本地 AI（组织密钥保留在云端，绝不落盘灵窗）：</div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px;">${cmds}</div>
+              <div class="mono" data-cli-fb style="font-size:11px; color:var(--t1-primary-deep); margin-top:6px;"></div>
+            `;
+            box.querySelectorAll("[data-copy-cli]").forEach(btn => {
+              btn.onclick = async () => {
+                const c = (p.commands || [])[Number(btn.dataset.copyCli)];
+                if (!c) return;
+                try { await navigator.clipboard.writeText(c.cmd); } catch {}
+                box.querySelector("[data-cli-fb]").textContent = `✓ 已复制：${c.cmd}`;
+              };
+            });
+            host.appendChild(box);
+          } else if (p.renderer === "classical-radio") {
+            if (!radioTracksCache && p.tracks_file) {
+              try {
+                const tr = await fetch(p.tracks_file, { credentials: "same-origin" });
+                if (tr.ok) radioTracksCache = await tr.json();
+              } catch {}
+            }
+            const data = radioTracksCache || { scenes: [], tracks: [] };
+            const box = document.createElement("div");
+            box.style.cssText = "border:1px solid var(--border); border-radius:10px; padding:10px; background:#fff;";
+            const sceneOpts = (data.scenes || []).map(s => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join("");
+            const playable = (data.tracks || []).filter(t => t.src);
+            const cur = playable[0] || (data.tracks || [])[0];
+            box.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                <strong style="font-size:12.5px;">🎻 古典专注曲库</strong>
+                <select data-radio-scene style="border:1px solid var(--border); border-radius:6px; padding:2px 6px; font-size:11px; background:var(--surface-muted); color:var(--ink-2);">${sceneOpts}</select>
+              </div>
+              <div data-radio-title style="font-size:12px; font-weight:600; color:var(--ink-1);">${esc(cur ? cur.title : "暂无曲目")}</div>
+              <div data-radio-mood style="font-size:11px; color:var(--ink-3); margin:3px 0 8px;">${esc(cur ? cur.mood : "")}</div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" class="chip-btn" data-radio-play style="height:26px; padding:0 10px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">▶ 播放 / 暂停</button>
+                <button type="button" class="chip-btn" data-radio-next style="height:26px; padding:0 10px; font-size:11.5px;">🎲 随机一首</button>
+                <span style="font-size:10.5px; color:var(--ink-3); margin-left:auto;">共 ${(data.tracks || []).length} 首（欢迎 PR 添曲）</span>
+              </div>
+            `;
+            let currentTrack = cur;
+            const pickTrack = () => {
+              const sc = box.querySelector("[data-radio-scene]").value;
+              const pool = (data.tracks || []).filter(t => sc === "all" || t.scene === sc);
+              if (!pool.length) return;
+              currentTrack = pool[Math.floor(Math.random() * pool.length)];
+              box.querySelector("[data-radio-title]").textContent = currentTrack.title;
+              box.querySelector("[data-radio-mood]").textContent = currentTrack.mood + (currentTrack.src ? "" : "（音频制作入库中）");
+            };
+            box.querySelector("[data-radio-scene]").onchange = pickTrack;
+            box.querySelector("[data-radio-next]").onclick = () => {
+              pickTrack();
+              if (radioAudio) { radioAudio.pause(); radioAudio = null; }
+            };
+            box.querySelector("[data-radio-play]").onclick = () => {
+              if (!currentTrack || !currentTrack.src) {
+                box.querySelector("[data-radio-mood]").textContent = "该乐章正在由社区音乐 Agent 共创制作中，欢迎 PR 添加音频～";
+                return;
+              }
+              if (radioAudio && !radioAudio.paused) { radioAudio.pause(); return; }
+              if (!radioAudio || radioAudio.dataset.tid !== currentTrack.id) {
+                radioAudio = new Audio(currentTrack.src);
+                radioAudio.dataset.tid = currentTrack.id;
+                radioAudio.loop = true;
+                radioAudio.volume = 0.55;
+              }
+              radioAudio.play().catch(() => {});
+            };
+            host.appendChild(box);
+          }
+        }
+      } catch {}
+    }
+
     function renderPetControlCard(acct) {
       loadInbox(Boolean(acct));
+      loadPlugins(Boolean(acct));
       const card = $("petControlCard");
       if (!acct) { card.classList.add("hidden"); return; }
       card.classList.remove("hidden");

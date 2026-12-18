@@ -705,6 +705,56 @@ curl -sS -X POST "{b}/api/messages/read" \\
 """
 
 
+_SAFE_PLUGIN_EXTS = {
+    ".json": "application/json; charset=utf-8",
+    ".md": "text/markdown; charset=utf-8",
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
+    ".wav": "audio/wav",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+}
+
+
+def discover_plugins(plugins_dir: Path) -> list[dict[str, Any]]:
+    """Read-only scan of plugins/*/plugin.json manifests. Never executes plugin code."""
+    if not plugins_dir.is_dir():
+        return []
+    found: list[dict[str, Any]] = []
+    for pdir in sorted(plugins_dir.iterdir()):
+        if not pdir.is_dir() or pdir.name.startswith("."):
+            continue
+        mf = pdir / "plugin.json"
+        if not mf.is_file():
+            continue
+        try:
+            meta = json.loads(mf.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(meta, dict):
+            continue
+        pid = str(meta.get("id") or "").strip()
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", pid) or pid != pdir.name:
+            continue
+        found.append({
+            "id": pid,
+            "name": str(meta.get("name") or pid)[:40],
+            "version": str(meta.get("version") or "0.1.0")[:20],
+            "author": str(meta.get("author") or "")[:40],
+            "icon": str(meta.get("icon") or "🧩")[:8],
+            "description": str(meta.get("description") or "")[:200],
+            "slots": [s for s in (meta.get("slots") or []) if s in {"web_card", "pet_bubble", "cli_bridge"}],
+            "permissions": [str(p)[:32] for p in (meta.get("permissions") or [])[:8]],
+            "default_enabled": bool(meta.get("default_enabled", False)),
+            "renderer": str(meta.get("renderer") or pid)[:40],
+            "repo": str(meta.get("repo") or "")[:200],
+            "readme": str(meta.get("readme") or "")[:120],
+            "tracks_file": str(meta.get("tracks_file") or "")[:120],
+            "commands": meta.get("commands") if isinstance(meta.get("commands"), list) else [],
+        })
+    return found
+
+
 def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
     users_file = data_dir / "users.json"
     registry_file = data_dir / "registry.json"
@@ -977,6 +1027,45 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "five_hour_remaining_pct": m_quota.get("five_hour_remaining_pct"),
                     },
                 })
+                return
+            if path == "/api/plugins":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id = ident[0]
+                profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
+                enabled_map = (profiles.get(my_acct_id) or {}).get("enabled_plugins") or {}
+                items = []
+                for p in discover_plugins(APP_DIR / "plugins"):
+                    row = dict(p)
+                    row["enabled"] = bool(enabled_map.get(p["id"], p["default_enabled"]))
+                    items.append(row)
+                self.send_json(200, {"ok": True, "plugins": items})
+                return
+            if path.startswith("/plugins/"):
+                rel = path[len("/plugins/"):]
+                plugins_root = (APP_DIR / "plugins").resolve()
+                try:
+                    target = (plugins_root / rel).resolve()
+                except Exception:
+                    self.send_json(400, {"error": "invalid_path"})
+                    return
+                if os.path.commonpath([str(plugins_root), str(target)]) != str(plugins_root) or not target.is_file():
+                    self.send_json(404, {"error": "not_found"})
+                    return
+                ctype = _SAFE_PLUGIN_EXTS.get(target.suffix.lower())
+                if not ctype:
+                    self.send_json(403, {"error": "forbidden_file_type"})
+                    return
+                body = target.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", ctype)
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
             if path == "/api/messages":
                 ident = self.resolve_auth_account()
@@ -1428,6 +1517,35 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "device_id": dev_id, "rotated": True, "ingest_token": new_token})
                 return
 
+            if path == "/api/my/plugins":
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                pid = str(body.get("plugin_id") or "").strip()
+                enabled = body.get("enabled")
+                known_ids = {p["id"] for p in discover_plugins(APP_DIR / "plugins")}
+                if pid not in known_ids or not isinstance(enabled, bool):
+                    self.send_json(400, {"error": "无效的 plugin_id 或 enabled 参数"})
+                    return
+                uname = str(user.get("u") or "").lower()
+                with _STORE_LOCK:
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    my_acct = str((ureg.get(uname) or {}).get("account_id") or "")
+                    if not my_acct:
+                        self.send_json(400, {"error": "当前账号尚未关联成员"})
+                        return
+                    pf_file = data_dir / "profiles.json"
+                    pf = read_json(pf_file, {"profiles": {}})
+                    cur_p = pf.setdefault("profiles", {}).setdefault(my_acct, {})
+                    ep = dict(cur_p.get("enabled_plugins") or {})
+                    ep[pid] = enabled
+                    cur_p["enabled_plugins"] = ep
+                    cur_p["updated_at"] = now_iso()
+                    atomic_write_json(pf_file, pf)
+                self.send_json(200, {"ok": True, "plugin_id": pid, "enabled": enabled})
+                return
+
             if path == "/api/my/inbox-policy":
                 user = self.get_current_user()
                 if not user:
@@ -1601,6 +1719,45 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "account_id": my_acct, "pet_prefs": prefs})
                 return
 
+            if path == "/api/plugins":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id = ident[0]
+                profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
+                enabled_map = (profiles.get(my_acct_id) or {}).get("enabled_plugins") or {}
+                items = []
+                for p in discover_plugins(APP_DIR / "plugins"):
+                    row = dict(p)
+                    row["enabled"] = bool(enabled_map.get(p["id"], p["default_enabled"]))
+                    items.append(row)
+                self.send_json(200, {"ok": True, "plugins": items})
+                return
+            if path.startswith("/plugins/"):
+                rel = path[len("/plugins/"):]
+                plugins_root = (APP_DIR / "plugins").resolve()
+                try:
+                    target = (plugins_root / rel).resolve()
+                except Exception:
+                    self.send_json(400, {"error": "invalid_path"})
+                    return
+                if os.path.commonpath([str(plugins_root), str(target)]) != str(plugins_root) or not target.is_file():
+                    self.send_json(404, {"error": "not_found"})
+                    return
+                ctype = _SAFE_PLUGIN_EXTS.get(target.suffix.lower())
+                if not ctype:
+                    self.send_json(403, {"error": "forbidden_file_type"})
+                    return
+                body = target.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", ctype)
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if path == "/api/messages":
                 ident = self.resolve_auth_account()
                 if not ident:
