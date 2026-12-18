@@ -469,6 +469,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
     reports_dir = data_dir / "reports"
     index_path = APP_DIR / "index.html"
     agent_path = APP_DIR / "agent.py"
+    changelog_path = APP_DIR / "CHANGELOG.md"
 
     class QuotaHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -522,6 +523,19 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_response(200)
                 self.send_common_headers()
                 self.send_header("Content-Type", "text/x-python; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if path in ("/changelog.md", "/CHANGELOG.md", "/notice.md"):
+                if not changelog_path.exists():
+                    self.send_json(404, {"error": "changelog.md missing"})
+                    return
+                body = changelog_path.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", "text/markdown; charset=utf-8")
                 self.send_header("Cache-Control", "no-cache")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
