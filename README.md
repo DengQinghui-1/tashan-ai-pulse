@@ -13,6 +13,7 @@
 
 <!-- 快速导航 -->
 <p align="center">
+  <a href="#产品演示">产品演示</a> •
   <a href="#项目简介">项目简介</a> •
   <a href="#核心特性">核心特性</a> •
   <a href="#架构与协议">架构与协议</a> •
@@ -29,6 +30,21 @@
 </p>
 
 > **核心定位**：让团队里的每个人用**硬核、可量化**的方式看见自己的 AI 协作全景（`Tokens / Input / Output / Cache Read / Calls / Model`），同时通过轻量、低压力的团队看板建立归属感。**零第三方依赖**（纯 Python 标准库 + 单文件前端），支持**一句话把接入协议交给本地 AI 自动完成配置**。
+
+---
+
+## 产品演示
+
+<p align="center">
+  <a href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4" title="点击观看 1080p 高清产品演示视频">
+    <img src="docs/assets/promo_cover.png" alt="他山 AI 协作看板与他山之石桌宠 16:9 演示视频封面" width="880" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4"><strong>▶ 点击播放 / 下载 1080p 60fps 完整宣传片（52s · 7.2 MB）</strong></a><br>
+  <sub>「他山之石」桌宠 6 学科换肤 → 个人 AI 使用习惯与风格 → 人交互 vs AI 执行双轨时段 → 团队并肩探索（编排源码见 <a href="promo/render_promo.py"><code>promo/</code></a>）</sub>
+</p>
 
 ---
 

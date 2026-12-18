@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>他山 AI 协作看板 · 16:9 宣传片影棚舞台 v2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1920px; height: 990px;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Noto Sans SC", sans-serif;
+    background: #FFFFFF;
+    color: #13222A;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Studio Backdrop — pure minimalist light with soft Tashan T1 aura */
+  .studio {
+    position: relative;
+    width: 1920px; height: 990px;
+    background:
+      radial-gradient(900px 600px at 72% 52%, rgba(79, 168, 170, 0.14), transparent 66%),
+      radial-gradient(760px 520px at 22% 28%, rgba(229, 154, 56, 0.08), transparent 66%),
+      linear-gradient(180deg, #FFFFFF 0%, #F7FAFA 52%, #FFFFFF 100%);
+    overflow: hidden;
+  }
+
+  /* Subtle dot matrix */
+  .studio::before {
+    content: "";
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(46, 125, 127, 0.09) 1px, transparent 1px);
+    background-size: 34px 34px;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  /* ============ ACT 1: LEFT KINETIC TYPOGRAPHY (Apple Keynote Split) ============ */
+  .hero-copy {
+    position: absolute;
+    left: 150px; top: 300px;
+    width: 800px;
+    z-index: 30;
+    pointer-events: none;
+    transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hero-copy.hidden-left {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+  .copy-eyebrow {
+    font-size: 16px; font-weight: 700; letter-spacing: 0.18em;
+    color: #4FA8AA; text-transform: uppercase;
+    margin-bottom: 18px;
+    opacity: 0; transform: translateY(16px);
+    transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .copy-title {
+    font-size: 54px; font-weight: 700; line-height: 1.2; letter-spacing: 0.02em;
+    color: #13222A;
+    margin-bottom: 22px;
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.6s ease 0.08s, transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+  }
+  .copy-title .hl {
+    color: #2E7D7F;
+  }
+  .copy-rule {
+    width: 0px; height: 3px; border-radius: 99px;
+    background: linear-gradient(90deg, #4FA8AA 0%, #E59A38 100%);
+    margin-bottom: 22px;
+    transition: width 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
+  }
+  .copy-sub {
+    font-size: 24px; font-weight: 400; line-height: 1.55; letter-spacing: 0.02em;
+    color: #526770;
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.6s ease 0.18s, transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+  }
+  .hero-copy.active .copy-eyebrow,
+  .hero-copy.active .copy-title,
+  .hero-copy.active .copy-sub {
+    opacity: 1; transform: translateY(0);
+  }
+  .hero-copy.active .copy-rule {
+    width: 72px;
+  }
+
+  /* ============ RIGHT-SIDE PET SHOWCASE STAGE (Fixed Steady Scale, NO zoom jumps) ============ */
+  .pet-shell {
+    position: absolute;
+    /* In Act 1 (showcase mode): centered cleanly on the right half at crisp 1.42x scale */
+    left: 1185px; top: 120px;
+    width: 316px; height: 530px;
+    transform-origin: center center;
+    transform: scale(1.42) translateY(18px);
+    opacity: 0;
+    z-index: 45;
+    transition:
+      left 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.65s ease;
+  }
+  .pet-shell.showcase {
+    opacity: 1;
+    left: 1185px; top: 190px;
+    transform: scale(1.42);
+  }
+  /* In Act 2 (docked bottom-right alongside the full web dashboard) */
+  .pet-shell.docked {
+    opacity: 1;
+    left: 1580px; top: 448px;
+    transform: scale(0.92);
+  }
+  #petFrame {
+    width: 100%; height: 100%; border: none; background: transparent;
+  }
+
+  /* ============ ACT 2: TOP KINETIC CAPTION BAR (Fixed Dashboard Frame) ============ */
+  .top-copy {
+    position: absolute;
+    top: 24px; left: 0; right: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .top-copy-h {
+    font-size: 30px; font-weight: 700; letter-spacing: 0.03em; color: #13222A;
+    opacity: 0; transform: translateY(14px);
+    transition: opacity 0.55s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .top-copy-h .hl { color: #2E7D7F; }
+  .top-copy-sub {
+    font-size: 16px; font-weight: 400; letter-spacing: 0.03em; color: #5B707A;
+    opacity: 0; transform: translateY(10px);
+    transition: opacity 0.55s ease 0.1s, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+  }
+  .top-copy.active .top-copy-h,
+  .top-copy.active .top-copy-sub {
+    opacity: 1; transform: translateY(0);
+  }
+
+  /* ============ ACT 2: FULL MACOS BROWSER SHELL (Rock-Solid Fixed Frame) ============ */
+  .browser-shell {
+    position: absolute;
+    left: 170px; top: 112px;
+    width: 1460px; height: 836px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.98);
+    border: 1px solid rgba(79, 168, 170, 0.24);
+    box-shadow:
+      0 32px 84px rgba(15, 23, 42, 0.12),
+      0 8px 22px rgba(15, 23, 42, 0.05),
+      0 0 0 1px rgba(255, 255, 255, 0.85) inset;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    opacity: 0;
+    transform: translateY(36px) scale(0.96);
+    pointer-events: none;
+    z-index: 20;
+    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .browser-shell.visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .browser-bar {
+    height: 40px; flex-shrink: 0;
+    background: linear-gradient(180deg, #FBFDFD 0%, #F2F6F6 100%);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.20);
+    display: flex; align-items: center; padding: 0 16px; gap: 14px;
+  }
+  .dots { display: flex; gap: 7px; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .dot.r { background: #FF5F57; }
+  .dot.y { background: #FEBC2E; }
+  .dot.g { background: #28C840; }
+  .url-pill {
+    margin: 0 auto;
+    padding: 4px 22px; border-radius: 8px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    font-size: 12.5px; color: #475569;
+    font-family: "SF Mono", Menlo, monospace;
+    transform: translateX(-24px);
+  }
+  #dashFrame {
+    flex: 1; width: 100%; border: none; background: #fff;
+  }
+
+  /* ============ INTRO & OUTRO FULL-SCREEN CARDS ============ */
+  .title-card {
+    position: fixed; left: 0; top: 0; width: 1920px; height: 990px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 20px;
+    background:
+      radial-gradient(860px 540px at 50% 45%, rgba(79, 168, 170, 0.13), transparent 68%),
+      linear-gradient(180deg, #FFFFFF 0%, #F4FAFA 50%, #FFFFFF 100%);
+    z-index: 90;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .title-card.show { opacity: 1; }
+  .title-logo {
+    width: 240px; height: auto;
+    mix-blend-mode: multiply;
+  }
+  .title-h1 {
+    font-size: 60px; font-weight: 700; letter-spacing: 0.05em; color: #13222A;
+  }
+  .title-sub {
+    font-size: 25px; font-weight: 400; letter-spacing: 0.10em; color: #4A6368;
+  }
+  .outro-pills { display: flex; gap: 14px; margin-top: 4px; }
+  .outro-pill {
+    padding: 8px 20px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(79, 168, 170, 0.30);
+    color: #2E7D7F; font-size: 17px; font-weight: 600; letter-spacing: 0.04em;
+  }
+  .outro-repo {
+    margin-top: 6px;
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 21px; color: #2E7D7F;
+    padding: 10px 26px; border-radius: 12px;
+    background: rgba(79, 168, 170, 0.10);
+    border: 1px solid rgba(79, 168, 170, 0.25);
+  }
+
+  /* ============ SILKY VECTOR CURSOR + CLICK RIPPLE ============ */
+  #cursor {
+    position: absolute;
+    left: 1340px; top: 520px;
+    width: 30px; height: 30px;
+    z-index: 200;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-3px, -2px);
+    transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1), top 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.28));
+  }
+  #cursor.show { opacity: 1; }
+  #cursor.clicking svg { transform: scale(0.85); }
+  #cursor svg { transition: transform 0.12s ease; }
+
+  .ripple {
+    position: absolute;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(79, 168, 170, 0.85);
+    background: rgba(79, 168, 170, 0.18);
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+    pointer-events: none;
+    z-index: 190;
+    animation: rippleOut 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes rippleOut {
+    to { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <!-- Act 1 Left Kinetic Copy -->
+  <div class="hero-copy" id="heroCopy">
+    <div class="copy-eyebrow" id="copyEyebrow"></div>
+    <div class="copy-title" id="copyTitle"></div>
+    <div class="copy-rule"></div>
+    <div class="copy-sub" id="copySub"></div>
+  </div>
+
+  <!-- Act 2 Top Kinetic Copy -->
+  <div class="top-copy" id="topCopy">
+    <div class="top-copy-h" id="topCopyH"></div>
+    <div class="top-copy-sub" id="topCopySub"></div>
+  </div>
+
+  <!-- Act 2 Full Web Dashboard (Steady Fixed Frame) -->
+  <div class="browser-shell" id="browserShell">
+    <div class="browser-bar">
+      <div class="dots"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span></div>
+      <div class="url-pill">https://preview.tashan.ac.cn/quota/</div>
+    </div>
+    <iframe id="dashFrame" src="/dashboard"></iframe>
+  </div>
+
+  <!-- Floating Desktop Pet (Starts right-side showcase, docks bottom-right in Act 2) -->
+  <div class="pet-shell" id="petShell">
+    <iframe id="petFrame" src="/pet/ui/index.html" allowtransparency="true"></iframe>
+  </div>
+
+  <!-- Silky Vector Cursor -->
+  <div id="cursor">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+      <path d="M5 3L22 14.5L13.8 16.2L10.5 24L5 3Z" fill="#111827" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+  </div>
+
+  <!-- Intro Card -->
+  <div class="title-card show" id="introCard">
+    <img class="title-logo" src="/docs/assets/tashan.svg" alt="他山 Logo" />
+    <div class="title-h1">他山 AI 协作看板</div>
+    <div class="title-sub">看见自己的 AI 协作，与团队并肩探索</div>
+  </div>
+
+  <!-- Outro Card -->
+  <div class="title-card" id="outroCard">
+    <img class="title-logo" src="/docs/assets/tashan.svg" alt="他山 Logo" />
+    <div class="title-h1" style="font-size:50px;">开源共建 · 与科学探索者同行</div>
+    <div class="outro-pills">
+      <span class="outro-pill">零依赖部署</span>
+      <span class="outro-pill">仅传数字不碰隐私</span>
+      <span class="outro-pill">人人可魔改共建</span>
+    </div>
+    <div class="outro-repo">github.com/TashanGKD/tashan-ai-pulse</div>
+  </div>
+</div>
+
+<script>
+window.Stage = {
+  setHeroCopy(eyebrow, titleHtml, sub) {
+    const box = document.getElementById("heroCopy");
+    box.classList.remove("active");
+    setTimeout(() => {
+      document.getElementById("copyEyebrow").textContent = eyebrow || "";
+      document.getElementById("copyTitle").innerHTML = titleHtml || "";
+      document.getElementById("copySub").textContent = sub || "";
+      if (titleHtml) box.classList.add("active");
+    }, 180);
+  },
+  hideHeroCopy() {
+    const box = document.getElementById("heroCopy");
+    box.classList.add("hidden-left");
+    box.classList.remove("active");
+  },
+  setTopCopy(titleHtml, sub) {
+    const box = document.getElementById("topCopy");
+    box.classList.remove("active");
+    setTimeout(() => {
+      document.getElementById("topCopyH").innerHTML = titleHtml || "";
+      document.getElementById("topCopySub").textContent = sub || "";
+      if (titleHtml) box.classList.add("active");
+    }, 180);
+  },
+  hideTopCopy() {
+    document.getElementById("topCopy").classList.remove("active");
+  },
+  setPetMode(mode) {
+    const el = document.getElementById("petShell");
+    el.classList.remove("showcase", "docked");
+    if (mode) el.classList.add(mode);
+  },
+  showBrowser(on) { document.getElementById("browserShell").classList.toggle("visible", on); },
+  showIntro(on) { document.getElementById("introCard").classList.toggle("show", on); },
+  showOutro(on) { document.getElementById("outroCard").classList.toggle("show", on); },
+  moveCursor(x, y, durMs = 620) {
+    const c = document.getElementById("cursor");
+    c.style.transitionDuration = durMs + "ms";
+    c.classList.add("show");
+    c.style.left = x + "px";
+    c.style.top = y + "px";
+  },
+  hideCursor() { document.getElementById("cursor").classList.remove("show"); },
+  clickEffect(x, y) {
+    const c = document.getElementById("cursor");
+    c.classList.add("clicking");
+    setTimeout(() => c.classList.remove("clicking"), 140);
+    const r = document.createElement("div");
+    r.className = "ripple";
+    r.style.left = x + "px";
+    r.style.top = y + "px";
+    document.querySelector(".studio").appendChild(r);
+    setTimeout(() => r.remove(), 580);
+  },
+};
+
+window.addEventListener("load", () => {
+  const petFrame = document.getElementById("petFrame");
+  function wirePetBridge() {
+    try {
+      const pw = petFrame.contentWindow;
+      pw.webkit = {
+        messageHandlers: {
+          pet: {
+            postMessage(msg) {
+              if (!msg || !msg.type) return;
+              if (msg.type === "refresh") {
+                fetch("/api/pet-summary").then(r => r.json()).then(d => pw.onPetData && pw.onPetData(d));
+              } else if (msg.type === "savePrefs") {
+                fetch("/api/my/pet-prefs", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(msg) });
+              }
+            }
+          }
+        }
+      };
+      fetch("/api/pet-summary").then(r => r.json()).then(d => pw.onPetData && pw.onPetData(d));
+    } catch (e) {}
+  }
+  petFrame.addEventListener("load", wirePetBridge);
+  setTimeout(wirePetBridge, 400);
+});
+</script>
+</body>
+</html>
