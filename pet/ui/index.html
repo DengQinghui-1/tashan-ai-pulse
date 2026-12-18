@@ -203,7 +203,26 @@
     filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16));
     animation: floatBreath 3.2s ease-in-out infinite;
     transition: transform 0.18s ease;
+    transform-origin: 50% 82%;
     pointer-events: none;
+    will-change: transform, filter;
+  }
+  .pet-img.music-live {
+    animation: none;
+    transition: none;
+  }
+  .music-note-float {
+    position: absolute;
+    pointer-events: none;
+    color: var(--teal-dark);
+    opacity: 0;
+    z-index: 5;
+    animation: noteRise 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes noteRise {
+    0%   { opacity: 0; transform: translate(0, 6px) scale(0.75) rotate(-8deg); }
+    20%  { opacity: 0.78; }
+    100% { opacity: 0; transform: translate(var(--nx, 14px), -34px) scale(1.06) rotate(10deg); }
   }
   .pet-wrap:hover .pet-img { transform: scale(1.06); }
   .pet-img.boing { animation: boing 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -886,6 +905,133 @@ window.onTrackCacheResult = function(reqId, result) {
   if (fn) { delete trackCachePending[reqId]; fn(result); }
 };
 
+const audioMapPending = {};
+let audioMapSeq = 0;
+
+window.onTrackAudioMapResult = function(reqId, result) {
+  const fn = audioMapPending[reqId];
+  if (fn) { delete audioMapPending[reqId]; fn(result); }
+};
+
+// 2nd-Order Spring-Damper Audio-Reactive Choreography Engine for 小玉
+const musicEngine = {
+  active: false,
+  rafId: null,
+  lastTs: 0,
+  frame: { bass: 0, mid: 0, high: 0, beat: 0, energy: 0, regime: 0 },
+  y: 0, vy: 0,
+  rot: 0, vrot: 0,
+  sq: 0, vsq: 0,
+  glow: 0,
+  swayPhase: 0,
+  marchSign: 1,
+  lastBeatAt: 0,
+  lastNoteAt: 0,
+};
+
+function spawnMusicNote() {
+  const wrap = document.getElementById("petWrap");
+  if (!wrap) return;
+  const el = document.createElement("span");
+  el.className = "music-note-float";
+  const side = Math.random() > 0.5 ? 1 : -1;
+  el.style.left = (side > 0 ? 74 : 26) + "px";
+  el.style.top = "14px";
+  el.style.setProperty("--nx", (side * (10 + Math.random() * 14)).toFixed(1) + "px");
+  el.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+function stepMusicPhysics(ts) {
+  const img = document.getElementById("petImg");
+  if (!img) { musicEngine.rafId = null; return; }
+  const dt = Math.min(0.05, musicEngine.lastTs ? (ts - musicEngine.lastTs) / 1000 : 0.016);
+  musicEngine.lastTs = ts;
+
+  const f = musicEngine.active ? musicEngine.frame : { bass: 0, mid: 0, high: 0, beat: 0, energy: 0, regime: 0 };
+  const regime = Math.max(0, Math.min(2, f.regime || 0)); // 0=chamber, 1=upbeat, 2=symphony march
+  const silent = !musicEngine.active || f.energy < 0.035;
+
+  // Beat impulse trigger (alternates march lean on strong beats)
+  if (!silent && f.beat > 0.42 && (ts - musicEngine.lastBeatAt) > 210) {
+    musicEngine.lastBeatAt = ts;
+    musicEngine.marchSign *= -1;
+    const punch = f.beat * (0.65 + 0.45 * regime);
+    musicEngine.vy -= 130 * punch;
+    musicEngine.vsq += 1.65 * punch;
+    if (regime > 0.7) {
+      musicEngine.vrot += musicEngine.marchSign * (28 + 26 * regime) * f.beat;
+    }
+    if (f.beat > 0.74 && f.energy > 0.42 && (ts - musicEngine.lastNoteAt) > 1900) {
+      musicEngine.lastNoteAt = ts;
+      spawnMusicNote();
+    }
+  }
+
+  // Advance smooth melodic sway phase (slower for lyrical chamber, brisker for upbeat/march)
+  const swaySpeed = 1.65 + regime * 0.75 + f.mid * 0.6;
+  if (!silent) musicEngine.swayPhase += dt * swaySpeed;
+
+  // Target equilibrium modulated by continuous musical phrasing
+  const swayAmp = silent ? 0 : (3.8 + f.mid * (3.2 + regime * 1.4));
+  const targetRot = silent ? 0 : (Math.sin(musicEngine.swayPhase) * swayAmp + (regime > 1.1 ? musicEngine.marchSign * f.bass * 2.4 : 0));
+  const targetY   = silent ? 0 : -(f.energy * (3.8 + regime * 1.8) + Math.abs(Math.sin(musicEngine.swayPhase)) * 1.8);
+  const targetSq  = silent ? 0 : (f.bass * 0.045 * (0.7 + regime * 0.35));
+
+  // 2nd-order spring-damper ODE integration
+  const kY = 170, cY = 17.5;
+  const kR = 110, cR = 13.5;
+  const kS = 210, cS = 19.0;
+
+  musicEngine.vy   += (kY * (targetY - musicEngine.y) - cY * musicEngine.vy) * dt;
+  musicEngine.y    += musicEngine.vy * dt;
+  musicEngine.vrot += (kR * (targetRot - musicEngine.rot) - cR * musicEngine.vrot) * dt;
+  musicEngine.rot  += musicEngine.vrot * dt;
+  musicEngine.vsq  += (kS * (targetSq - musicEngine.sq) - cS * musicEngine.vsq) * dt;
+  musicEngine.sq   += musicEngine.vsq * dt;
+
+  const targetGlow = silent ? 0 : Math.min(1, f.high * 0.55 + f.energy * 0.55);
+  musicEngine.glow += (targetGlow - musicEngine.glow) * Math.min(1, dt * 8);
+
+  const yClamped   = Math.max(-14, Math.min(5, musicEngine.y));
+  const rotClamped = Math.max(-11, Math.min(11, musicEngine.rot));
+  const sqClamped  = Math.max(-0.08, Math.min(0.10, musicEngine.sq));
+  const sx = 1 + sqClamped;
+  const sy = 1 - sqClamped * 0.85;
+
+  img.classList.add("music-live");
+  img.style.transform = `translate3d(0, ${yClamped.toFixed(2)}px, 0) rotate(${rotClamped.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+  const glowAlpha = (0.12 + musicEngine.glow * 0.34).toFixed(2);
+  const glowRad = (10 + musicEngine.glow * 12).toFixed(1);
+  img.style.filter = `drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16)) drop-shadow(0 0 ${glowRad}px rgba(79, 166, 157, ${glowAlpha}))`;
+
+  // Smooth settle & release back to idle floatBreath when music stops
+  const settled = !musicEngine.active && Math.abs(musicEngine.y) < 0.08 && Math.abs(musicEngine.rot) < 0.08 && Math.abs(musicEngine.sq) < 0.002 && musicEngine.glow < 0.02;
+  if (settled) {
+    img.classList.remove("music-live");
+    img.style.transform = "";
+    img.style.filter = "";
+    musicEngine.rafId = null;
+    musicEngine.lastTs = 0;
+    return;
+  }
+  musicEngine.rafId = requestAnimationFrame(stepMusicPhysics);
+}
+
+function updateMusicMotion(frame) {
+  if (!frame || !frame.playing) {
+    musicEngine.active = false;
+    return;
+  }
+  musicEngine.active = true;
+  musicEngine.frame = frame;
+  if (!musicEngine.rafId) {
+    musicEngine.lastTs = 0;
+    musicEngine.rafId = requestAnimationFrame(stepMusicPhysics);
+  }
+}
+
 function makePluginBridge(pluginId) {
   return {
     getPluginData() {
@@ -902,6 +1048,19 @@ function makePluginBridge(pluginId) {
           if (trackCachePending[reqId]) { delete trackCachePending[reqId]; resolve({ ok: false, reason: "timeout" }); }
         }, 46000);
       });
+    },
+    analyzeTrackAudio(relSrc) {
+      return new Promise(resolve => {
+        const reqId = "amp_" + (++audioMapSeq);
+        audioMapPending[reqId] = resolve;
+        postNative({ type: "analyzeTrackAudio", reqId, relSrc: String(relSrc || "") });
+        setTimeout(() => {
+          if (audioMapPending[reqId]) { delete audioMapPending[reqId]; resolve({ ok: false, reason: "timeout" }); }
+        }, 8000);
+      });
+    },
+    setMusicMotion(frame) {
+      updateMusicMotion(frame);
     },
     setBubble(title, sub) {
       if (title) {

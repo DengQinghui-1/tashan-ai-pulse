@@ -2,6 +2,8 @@ import Cocoa
 import WebKit
 import Network
 import Darwin
+import AVFoundation
+import Accelerate
 
 class PetPanel: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -22,6 +24,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var revision: UInt = 0
     var pendingReadID: String?
     var displayedMessageID: String?
+    var audioMapCache = [String: String]()
     let session = URLSession(configuration: .ephemeral, delegate: PetSessionDelegate(), delegateQueue: nil)
 
     let collapsedSize = NSSize(width: 284, height: 228)
@@ -247,6 +250,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                let remoteUrl = body["remoteUrl"] as? String {
                 ensureTrackCached(reqId: reqId, trackId: trackId, remoteUrl: remoteUrl)
             }
+        case "analyzeTrackAudio":
+            if let reqId = body["reqId"] as? String,
+               let relSrc = body["relSrc"] as? String {
+                analyzeTrackAudio(reqId: reqId, relSrc: relSrc)
+            }
         case "quit":
             NSApp.terminate(nil)
         default:
@@ -384,6 +392,193 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 }
             } catch {
                 sendBack(["ok": false, "reason": "yt_dlp_missing"])
+            }
+        }
+    }
+
+    // Native vDSP 3-band FFT + Onset Analyzer for real-time audio-reactive pet choreography
+    func analyzeTrackAudio(reqId: String, relSrc: String) {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            let sendRaw: (String) -> Void = { jsonStr in
+                if let idData = try? JSONSerialization.data(withJSONObject: [reqId]),
+                   let idArr = String(data: idData, encoding: .utf8) {
+                    DispatchQueue.main.async {
+                        self.webView.evaluateJavaScript(
+                            "window.onTrackAudioMapResult && window.onTrackAudioMapResult((\(idArr))[0], \(jsonStr));",
+                            completionHandler: nil
+                        )
+                    }
+                }
+            }
+            let decodedRel = relSrc.removingPercentEncoding ?? relSrc
+            let cleanRel = decodedRel.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            if let cached = self.audioMapCache[cleanRel] {
+                sendRaw(cached)
+                return
+            }
+            let repoRoot = self.resolvePetDir().deletingLastPathComponent().standardizedFileURL
+            let allowedDir = repoRoot.appendingPathComponent("plugins/classical-radio").standardizedFileURL
+            let fileURL = repoRoot.appendingPathComponent(cleanRel).standardizedFileURL
+            guard fileURL.path.hasPrefix(allowedDir.path + "/"),
+                  FileManager.default.fileExists(atPath: fileURL.path) else {
+                sendRaw("{\"ok\":false,\"reason\":\"not_found\"}")
+                return
+            }
+            do {
+                let af = try AVAudioFile(forReading: fileURL)
+                let sr = af.processingFormat.sampleRate
+                let totalFrames = AVAudioFrameCount(min(af.length, AVAudioFramePosition(sr * 420)))
+                guard totalFrames > 1024,
+                      let buf = AVAudioPCMBuffer(pcmFormat: af.processingFormat, frameCapacity: totalFrames) else {
+                    sendRaw("{\"ok\":false,\"reason\":\"empty\"}")
+                    return
+                }
+                try af.read(into: buf, frameCount: totalFrames)
+                let nSamples = Int(buf.frameLength)
+                let chCount = Int(af.processingFormat.channelCount)
+                guard let chData = buf.floatChannelData, chCount > 0 else {
+                    sendRaw("{\"ok\":false,\"reason\":\"no_pcm\"}")
+                    return
+                }
+                var mono = [Float](repeating: 0, count: nSamples)
+                if chCount == 1 {
+                    mono.withUnsafeMutableBufferPointer { dst in
+                        dst.baseAddress?.update(from: chData[0], count: nSamples)
+                    }
+                } else {
+                    let scale = 1.0 / Float(chCount)
+                    for c in 0..<chCount {
+                        let ptr = chData[c]
+                        for i in 0..<nSamples { mono[i] += ptr[i] * scale }
+                    }
+                }
+
+                let fps = 25
+                let hop = max(1, Int(sr / Double(fps)))
+                let fftSize = 1024
+                let log2n = vDSP_Length(10)
+                guard let fftSetup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2)) else {
+                    sendRaw("{\"ok\":false,\"reason\":\"fft_init\"}")
+                    return
+                }
+                defer { vDSP_destroy_fftsetup(fftSetup) }
+
+                var window = [Float](repeating: 0, count: fftSize)
+                vDSP_hann_window(&window, vDSP_Length(fftSize), Int32(vDSP_HANN_NORM))
+
+                let halfN = fftSize / 2
+                let binHz = Float(sr) / Float(fftSize)
+                let bLowStart = max(1, Int(20.0 / binHz))
+                let bLowEnd   = min(halfN - 1, Int(160.0 / binHz))
+                let bMidEnd   = min(halfN - 1, Int(2000.0 / binHz))
+                let bHighEnd  = min(halfN - 1, Int(8000.0 / binHz))
+
+                var rawBass = [Float]()
+                var rawMid  = [Float]()
+                var rawHigh = [Float]()
+                var frameBuf = [Float](repeating: 0, count: fftSize)
+                var realp = [Float](repeating: 0, count: halfN)
+                var imagp = [Float](repeating: 0, count: halfN)
+                var mags  = [Float](repeating: 0, count: halfN)
+
+                var pos = 0
+                while pos + fftSize <= nSamples {
+                    for i in 0..<fftSize { frameBuf[i] = mono[pos + i] * window[i] }
+                    realp.withUnsafeMutableBufferPointer { rBuf in
+                        imagp.withUnsafeMutableBufferPointer { iBuf in
+                            var split = DSPSplitComplex(realp: rBuf.baseAddress!, imagp: iBuf.baseAddress!)
+                            frameBuf.withUnsafeBytes { rawPtr in
+                                let cPtr = rawPtr.bindMemory(to: DSPComplex.self)
+                                vDSP_ctoz(cPtr.baseAddress!, 2, &split, 1, vDSP_Length(halfN))
+                            }
+                            vDSP_fft_zrip(fftSetup, &split, 1, log2n, FFTDirection(FFT_FORWARD))
+                            vDSP_zvabs(&split, 1, &mags, 1, vDSP_Length(halfN))
+                        }
+                    }
+                    var eBass: Float = 0, eMid: Float = 0, eHigh: Float = 0
+                    for k in bLowStart...bLowEnd { eBass += mags[k] }
+                    for k in (bLowEnd + 1)...bMidEnd { eMid += mags[k] }
+                    for k in (bMidEnd + 1)...bHighEnd { eHigh += mags[k] }
+                    rawBass.append(eBass / Float(max(1, bLowEnd - bLowStart + 1)))
+                    rawMid.append(eMid / Float(max(1, bMidEnd - bLowEnd)))
+                    rawHigh.append(eHigh / Float(max(1, bHighEnd - bMidEnd)))
+                    pos += hop
+                }
+
+                let count = rawBass.count
+                guard count > 4 else {
+                    sendRaw("{\"ok\":false,\"reason\":\"too_short\"}")
+                    return
+                }
+
+                func percentile92(_ arr: [Float]) -> Float {
+                    let s = arr.sorted()
+                    return max(1e-5, s[min(s.count - 1, Int(Float(s.count) * 0.92))])
+                }
+                let pBass = percentile92(rawBass)
+                let pMid  = percentile92(rawMid)
+                let pHigh = percentile92(rawHigh)
+
+                var bassQ = [Int](repeating: 0, count: count)
+                var midQ  = [Int](repeating: 0, count: count)
+                var highQ = [Int](repeating: 0, count: count)
+                var flux  = [Float](repeating: 0, count: count)
+
+                for i in 0..<count {
+                    let b = min(1.0, rawBass[i] / pBass)
+                    let m = min(1.0, rawMid[i]  / pMid)
+                    let h = min(1.0, rawHigh[i] / pHigh)
+                    bassQ[i] = Int(b * 100.0)
+                    midQ[i]  = Int(m * 100.0)
+                    highQ[i] = Int(h * 100.0)
+                    if i > 0 {
+                        let db = max(0, (rawBass[i] - rawBass[i - 1]) / pBass)
+                        let dm = max(0, (rawMid[i]  - rawMid[i - 1])  / pMid)
+                        flux[i] = 0.68 * db + 0.32 * dm
+                    }
+                }
+
+                // Adaptive onset detection over local 0.6s window
+                var beatQ = [Int](repeating: 0, count: count)
+                var strongBeats = 0
+                let win = 15
+                for i in 0..<count {
+                    let lo = max(0, i - win)
+                    let hi = min(count - 1, i + win)
+                    var sum: Float = 0
+                    for j in lo...hi { sum += flux[j] }
+                    let localAvg = sum / Float(hi - lo + 1)
+                    let excess = flux[i] - max(0.055, localAvg * 1.45)
+                    if excess > 0 {
+                        let val = min(1.0, excess * 3.8)
+                        beatQ[i] = Int(val * 100.0)
+                        if val > 0.45 { strongBeats += 1 }
+                    }
+                }
+
+                // Auto-classify musical regime (0.0 lyrical chamber -> 1.0 upbeat -> 2.0 grand symphonic march)
+                let durSec = Float(count) / Float(fps)
+                let beatsPerSec = Float(strongBeats) / max(1.0, durSec)
+                let bassRatio = pBass / max(1e-5, pBass + pMid * 0.85)
+                let regimeScore = min(2.0, max(0.0, (beatsPerSec - 0.55) * 0.95 + (bassRatio - 0.45) * 2.2))
+
+                let payload: [String: Any] = [
+                    "ok": true,
+                    "fps": fps,
+                    "regime": Double(round(regimeScore * 100) / 100),
+                    "bass": bassQ,
+                    "mid": midQ,
+                    "high": highQ,
+                    "beat": beatQ
+                ]
+                if let jData = try? JSONSerialization.data(withJSONObject: payload),
+                   let jStr = String(data: jData, encoding: .utf8) {
+                    self.audioMapCache[cleanRel] = jStr
+                    sendRaw(jStr)
+                }
+            } catch {
+                sendRaw("{\"ok\":false,\"reason\":\"decode_error\"}")
             }
         }
     }

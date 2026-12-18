@@ -844,6 +844,58 @@ function renderSheet() {
 }
 
 let playReqSeq = 0;
+let motionRafId = null;
+
+function stopMotionLoop() {
+  if (motionRafId) { cancelAnimationFrame(motionRafId); motionRafId = null; }
+  if (bridge && bridge.setMusicMotion) bridge.setMusicMotion({ playing: false });
+}
+
+function startMotionLoop(track) {
+  stopMotionLoop();
+  if (!bridge || !bridge.setMusicMotion) return;
+  const tick = () => {
+    if (!audio || audio.paused || audio.ended) {
+      stopMotionLoop();
+      return;
+    }
+    const map = track && track._audioMap;
+    if (map && map.ok && map.bass && map.bass.length) {
+      const fIdx = audio.currentTime * (map.fps || 25);
+      const i0 = Math.max(0, Math.min(map.bass.length - 1, Math.floor(fIdx)));
+      const i1 = Math.min(map.bass.length - 1, i0 + 1);
+      const frac = fIdx - i0;
+      const lerp = arr => ((arr[i0] * (1 - frac) + arr[i1] * frac) / 100);
+      const bass = lerp(map.bass);
+      const mid  = lerp(map.mid);
+      const high = lerp(map.high);
+      const beat = Math.max(map.beat[i0], map.beat[i1]) / 100;
+      const energy = Math.min(1, 0.45 * bass + 0.40 * mid + 0.15 * high);
+      bridge.setMusicMotion({
+        playing: true,
+        bass, mid, high, beat, energy,
+        regime: map.regime || 0,
+      });
+    } else {
+      // Graceful fallback while FFT map finishes (~30ms)
+      const t = audio.currentTime || 0;
+      const pulse = 0.25 + 0.2 * Math.sin(t * 2.4);
+      bridge.setMusicMotion({
+        playing: true,
+        bass: pulse, mid: pulse, high: pulse * 0.6, beat: 0, energy: pulse,
+        regime: track && track.scene === "symphony" ? 1.5 : 0.3,
+      });
+    }
+    motionRafId = requestAnimationFrame(tick);
+  };
+  motionRafId = requestAnimationFrame(tick);
+}
+
+async function ensureAudioMap(track, audioSrc) {
+  if (!track || track._audioMap || !bridge || !bridge.analyzeTrackAudio) return;
+  const res = await bridge.analyzeTrackAudio(audioSrc);
+  if (res && res.ok) track._audioMap = res;
+}
 
 async function playTrack(track) {
   if (!track || (!track.src && !track.remote_url)) return;
@@ -851,6 +903,7 @@ async function playTrack(track) {
   current = track;
   updateCard(track);
   if (audio) { audio.pause(); audio = null; }
+  stopMotionLoop();
   setPlayingUI(false);
 
   let audioSrc = track.src;
@@ -871,6 +924,8 @@ async function playTrack(track) {
     applyPlayModeUI();
   }
 
+  ensureAudioMap(track, audioSrc);
+
   audio = new Audio(resolveAudioSrc(audioSrc));
   audio.volume = Math.max(0, Math.min(1, Number(document.getElementById("volSlider").value) / 100));
   audio.ontimeupdate = () => {
@@ -880,9 +935,10 @@ async function playTrack(track) {
     document.getElementById("timeCur").textContent = fmtSec(audio.currentTime);
     document.getElementById("timeTot").textContent = fmtSec(audio.duration);
   };
-  audio.onplay = () => setPlayingUI(true);
-  audio.onpause = () => setPlayingUI(false);
+  audio.onplay = () => { setPlayingUI(true); startMotionLoop(track); };
+  audio.onpause = () => { setPlayingUI(false); stopMotionLoop(); };
   audio.onended = () => {
+    stopMotionLoop();
     if (playMode === "single") {
       audio.currentTime = 0;
       audio.play().catch(() => {});
@@ -892,9 +948,10 @@ async function playTrack(track) {
   };
   audio.onerror = () => {
     setPlayingUI(false);
+    stopMotionLoop();
     showStatus("音频加载失败");
   };
-  audio.play().catch(() => setPlayingUI(false));
+  audio.play().catch(() => { setPlayingUI(false); stopMotionLoop(); });
 }
 
 function stepTrack(dir, forceRandom) {
