@@ -230,7 +230,6 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             "account_id": acct_id,
             "account_name": acct_name,
             "account_type": acct_type,
-            "hostname": str(report.get("hostname") or meta.get("hostname") or ""),
             "platform": str(report.get("platform") or meta.get("platform") or ""),
             "source_kind": str(report.get("source_kind") or meta.get("source_kind") or "antigravity"),
             "updated_at": updated_at,
@@ -322,62 +321,64 @@ def reset_invite(data_dir: Path) -> str:
 
 
 def render_join_markdown(base_url: str) -> str:
-    return f"""# 他山 AI 额度监控 · 智能体一键接入指南
+    return f"""# 他山 AI 额度监控 · 智能体交互式接入协议
 
-你是用户本机的 AI 智能体。请按以下步骤全自动完成本机接入，无需让用户手工敲命令。
+你是用户本机的 AI 智能体。**重要原则：不要在未经用户确认前直接上传任何数据！**
+请严格按以下「两轮轻量交互」流程陪用户完成设置，让用户全程知情、安心且有参与感。
 
-## 隐私边界（向用户说明）
-- 本机脚本 `{base_url}agent.py` 纯 Python 标准库、零依赖、完全透明可读，自动汇总本机 **Antigravity / Codex / Claude Code** 三个工具的 Token 消耗（带本地增量指纹缓存，不卡电脑）。
-- **只统计并上传数字指标**（`input_tokens`、`output_tokens`、`cache_read_tokens`、模型名、调用次数、以及可选 `agy usage` 剩余百分比）。
-- **绝不读取或上传任何对话正文、提示词、代码或文件内容**。
+---
 
-## 执行步骤
+## 第一轮：先审代码 + 主动透明说明 + 一次性确认设置（本轮禁止上传！）
 
-### 第 1 步：收集本机基本信息
-- 获取本机主机名（`hostname`）与操作系统（`darwin` / `win32` / `linux`）。
-- 确定 `member_name`（成员姓名，若用户消息里未说明，可从系统用户名推断或礼貌确认一句）、`device_name`（如 `MacBook` / `Windows 笔记本` / `Linux 主机`）、`account_type`（若使用主号填 `owner`，否则填 `family`）、`account_email`（可选）。
+1. **下载并阅读脚本源码**：
+   - 下载 `{base_url}agent.py` 到 `~/.tashan-quota/agent.py`（Windows 放到 `$HOME\\.tashan-quota\\agent.py`）。
+   - 亲自阅读一遍该脚本源码，确认其行为。
+2. **本地试跑 `--dry-run`（不发网络请求）**：
+   - macOS / Linux：`python3 ~/.tashan-quota/agent.py --server "{base_url}api/ingest" --token "dry-run" --dry-run`
+   - Windows PowerShell：`python "$HOME\\.tashan-quota\\agent.py" --server "{base_url}api/ingest" --token "dry-run" --dry-run`
+3. **在聊天框里主动向用户汇报，并一次性询问 4 个设置项（等用户回复后再继续！）**：
+   - **主动说明隐私边界**（自然、清晰地告诉用户）：
+     - 这个脚本是纯 Python 明文开源的，你已经亲自读过并跑了 `--dry-run`；
+     - **只统计并上传什么**：本机 Antigravity / Codex / Claude Code 的纯数字 Token 计数（`input` / `output` / `cache_read`）、模型名、日期（`YYYY-MM-DD`）、系统类型及可选 `agy usage` 剩余百分比（顺手把刚才 `--dry-run` 看到的近 7 天纯数字概览展示给用户看）；
+     - **绝不读取、绝不上传什么**：**不会**上传任何聊天记录、提示词、代码、文件路径、项目名，也**不会**上传你的真实电脑主机名。
+   - **主动在聊天框里请用户确认/自定义以下信息**（一次问齐，用户也可以直接说“默认/随机”）：
+     1. **展示昵称/代号**：你在面板里想叫什么名字？（可用昵称，不强求真名）
+     2. **设备自定义代号**：想给当前这台电脑起个什么好玩的代号？（例如「炼丹炉」「主力 Mac」，绝不暴露真实主机名）
+     3. **监控台登录账号与密码**：想自己设置成什么账号和密码？（也可以直接回复「帮我随机生成」，之后随时都能在网页右上角改密）
+     4. **确认授权**：是否确认按以上配置完成接入并开启每 5 分钟静默同步？
 
-### 第 2 步：调用自助注册接口（使用用户消息里提供的邀请码）
-向 `{base_url}api/join` 发送 `POST` JSON：
+---
 
+## 第二轮：获得用户明确确认后，自动完成接入并汇报
+
+1. **调用自助注册接口** `POST {base_url}api/join`（使用用户确认的设置，**不要传真实主机名**）：
 ```json
 {{
   "invite_code": "<用户提供的邀请码>",
-  "member_name": "<成员姓名>",
-  "device_name": "<设备名称>",
-  "account_email": "<可选，成员 Google 邮箱>",
+  "member_name": "<用户自选的展示昵称>",
+  "device_name": "<用户自选的设备代号>",
+  "username": "<可选，用户自设的登录账号；留空则自动生成>",
+  "password": "<可选，用户自设的登录密码（>=6位）；留空则自动生成>",
   "account_type": "family",
-  "hostname": "<本机主机名>",
   "platform": "<darwin|win32|linux>"
 }}
 ```
+   - 若返回 `409`（账号名已被占用），告知用户换一个账号名再试；
+   - 成功返回 `device.ingest_token` 和 `viewer_account`（含最终生效的 `username`，若为自动生成还会返回初始 `password`）。
 
-接口返回 JSON 包含：
-- `device.ingest_token`：本设备专属上报令牌（`tq_...`）
-- `viewer_account`：自动为该成员开通的监控台查看账号（`username` 与初始 `password`，若已存在则提示复用原账号）
+2. **执行首次上报**（验证返回 `OK (200)`）：
+   - macOS / Linux：`python3 ~/.tashan-quota/agent.py --server "{base_url}api/ingest" --token "<ingest_token>" --fetch-quota`
+   - Windows PowerShell：`python "$HOME\\.tashan-quota\\agent.py" --server "{base_url}api/ingest" --token "<ingest_token>" --fetch-quota`
 
-### 第 3 步：下载 `agent.py` 并完成首次上报
-1. 下载 `{base_url}agent.py` 到 `~/.tashan-quota/agent.py`（Windows 放到 `$HOME\\.tashan-quota\\agent.py`）。
-2. 立即执行一次上报验证返回 `OK (200)`：
-   - macOS / Linux：
-     `python3 ~/.tashan-quota/agent.py --server "{base_url}api/ingest" --token "<ingest_token>" --fetch-quota`
-   - Windows PowerShell：
-     `python "$HOME\\.tashan-quota\\agent.py" --server "{base_url}api/ingest" --token "<ingest_token>" --fetch-quota`
+3. **配置每 5 分钟静默自动同步**：
+   - **macOS**：写入并加载 `~/Library/LaunchAgents/cn.ac.tashan.quota-sync.plist`（`StartInterval=300`，`RunAtLoad=true`）或 `crontab`（`*/5 * * * *`）；
+   - **Linux**：写入 `crontab`（`*/5 * * * *`）或 `systemd --user` timer；
+   - **Windows**：用 `schtasks /Create /F /SC MINUTE /MO 5 /TN "TashanQuotaSync" ...` 创建计划任务。
 
-### 第 4 步：配置每 5 分钟静默自动同步
-- **macOS**：创建并加载 `~/Library/LaunchAgents/cn.ac.tashan.quota-sync.plist`（`StartInterval=300`，`RunAtLoad=true`），或写入 `crontab`（`*/5 * * * *`）。
-- **Linux**：写入 `crontab`（`*/5 * * * *`）或 `systemd --user` timer。
-- **Windows**：用 `schtasks /Create /F /SC MINUTE /MO 5 /TN "TashanQuotaSync" ...` 创建每 5 分钟静默计划任务。
-
-### 第 5 步：向用户汇报并提示修改密码
-告知用户：
-1. 本机已完成接入并成功上报首次数据（附本次返回确认），覆盖本机 **Antigravity / Codex / Claude Code** 三个工具；
-2. **监控台登录信息**：
-   - 登录地址：`{base_url}`
-   - 自动注册的账号：`viewer_account.username`
-   - 自动生成的初始密码：`viewer_account.password`（若 `created=false` 则提示沿用原账号密码）
-3. **安全提示**：明确提醒用户**登录后请点击右上角「改密」按钮，将初始密码修改为自己的常用密码**；
-4. 重申已配置每 5 分钟静默同步，只统计并上传纯 Token 数字与剩余额度 %，绝不上传任何对话正文或代码。
+4. **向用户汇报完成结果**：
+   - 确认首次上报成功，已覆盖本机 Antigravity / Codex / Claude Code；
+   - 给出监控台地址 `{base_url}`、用户刚设好（或自动生成）的登录账号与密码（若是自动生成的密码，提醒登录后可点右上角「改密」修改）；
+   - 告知用户在网页上可以切换到 **「我的面板」** 查看个人各工具消耗占比，也能随时给设备改代号。
 """
 
 
@@ -476,13 +477,16 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 if not user:
                     self.send_json(401, {"authenticated": False})
                     return
+                ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                urec = ureg.get(str(user.get("u") or "").lower()) or {}
                 self.send_json(
                     200,
                     {
                         "authenticated": True,
                         "username": user.get("u"),
-                        "display_name": user.get("n"),
+                        "display_name": urec.get("display_name") or user.get("n"),
                         "role": user.get("r"),
+                        "account_id": urec.get("account_id") or "",
                     },
                 )
                 return
@@ -493,6 +497,9 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     return
                 is_admin = user.get("r") == "admin"
                 dash = build_dashboard(data_dir, include_tokens=is_admin)
+                ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                urec = ureg.get(str(user.get("u") or "").lower()) or {}
+                dash["my_account_id"] = urec.get("account_id") or ""
                 if is_admin:
                     invs = load_invites(data_dir)
                     dash["invite_code"] = invs[0]["code"]
@@ -534,7 +541,6 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     # Store sanitized numbers-only report
                     clean_report = {
                         "device_id": matched_id,
-                        "hostname": str(body.get("hostname") or "")[:80],
                         "platform": str(body.get("platform") or "")[:40],
                         "source_kind": str(body.get("source_kind") or "multi_ai")[:40],
                         "updated_at": now_iso(),
@@ -699,17 +705,35 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     atomic_write_json(data_dir / "invite.json", {"codes": invs_latest, "updated_at": now_iso()})
 
                 member_name = str(body.get("member_name") or body.get("account_name") or "").strip()
-                device_name = str(body.get("device_name") or body.get("hostname") or "").strip()
+                device_name = str(body.get("device_name") or "").strip()
                 if not member_name:
-                    member_name = str(body.get("hostname") or "家庭组成员").strip()
+                    member_name = "探索者-" + secrets.token_hex(2).upper()
                 if not device_name:
-                    device_name = "默认设备"
+                    device_name = "设备-" + secrets.token_hex(2).upper()
                 account_email = str(body.get("account_email") or "").strip()
                 account_type = "owner" if body.get("account_type") == "owner" else "family"
-                account_id = sanitize_id(str(body.get("account_id") or account_email.split("@")[0] or member_name))
+                custom_username = str(body.get("username") or "").strip()
+                custom_password = str(body.get("password") or "")
+                if custom_password and len(custom_password) < 6:
+                    self.send_json(400, {"error": "自定义密码至少需要 6 位"})
+                    return
+
+                uname_base = sanitize_id(custom_username) if custom_username else sanitize_id(
+                    str(body.get("account_id") or account_email.split("@")[0] or member_name)
+                )
+                if len(uname_base) < 2:
+                    uname_base = "user-" + secrets.token_hex(2)
+                account_id = sanitize_id(str(body.get("account_id") or uname_base))
                 device_id = sanitize_id(str(body.get("device_id") or f"{account_id}-{device_name}"))
 
                 with _STORE_LOCK:
+                    ureg = read_json(users_file, {"users": {}})
+                    users = ureg.setdefault("users", {})
+                    uname = uname_base[:24]
+                    if custom_username and uname in users:
+                        self.send_json(409, {"error": f"账号名 '{uname}' 已被使用，请换一个"})
+                        return
+
                     reg = read_json(registry_file, {"devices": {}})
                     devices = reg.setdefault("devices", {})
                     if device_id in devices:
@@ -722,34 +746,67 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "account_name": member_name[:40],
                         "account_email": account_email[:80],
                         "account_type": account_type,
-                        "hostname": str(body.get("hostname") or "")[:80],
                         "platform": str(body.get("platform") or "")[:40],
                         "ingest_token": ingest_token,
                         "created_at": now_iso(),
                     }
                     atomic_write_json(registry_file, reg)
 
-                    # Auto-provision a viewer login account if not yet created for this member
-                    ureg = read_json(users_file, {"users": {}})
-                    users = ureg.setdefault("users", {})
-                    uname = sanitize_id(account_id)[:24]
                     viewer_info: dict[str, Any]
                     if uname in users:
+                        if not users[uname].get("account_id"):
+                            users[uname]["account_id"] = account_id
+                            atomic_write_json(users_file, ureg)
                         viewer_info = {"username": uname, "created": False, "note": "账号已存在，沿用原密码"}
                     else:
-                        pw = "Tashan@" + secrets.token_hex(4)
+                        pw = custom_password or ("Tashan@" + secrets.token_hex(4))
                         salt, digest = hash_password(pw)
                         users[uname] = {
                             "display_name": member_name[:40],
                             "role": "viewer",
+                            "account_id": account_id,
                             "salt": salt,
                             "password_hash": digest,
                             "updated_at": now_iso(),
                         }
                         atomic_write_json(users_file, ureg)
-                        viewer_info = {"username": uname, "password": pw, "created": True}
+                        viewer_info = {
+                            "username": uname,
+                            "password": pw,
+                            "custom_password": bool(custom_password),
+                            "created": True,
+                        }
 
                 self.send_json(200, {"ok": True, "device": devices[device_id], "viewer_account": viewer_info})
+                return
+
+            if path == "/api/my/rename-device":
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                dev_id = str(body.get("device_id") or "").strip()
+                new_name = str(body.get("device_name") or "").strip()[:40]
+                if not dev_id or not new_name:
+                    self.send_json(400, {"error": "请填写新的设备代号"})
+                    return
+                is_admin = user.get("r") == "admin"
+                uname = str(user.get("u") or "").lower()
+                with _STORE_LOCK:
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    my_acct = str((ureg.get(uname) or {}).get("account_id") or "")
+                    reg = read_json(registry_file, {"devices": {}})
+                    devices = reg.get("devices") or {}
+                    dev = devices.get(dev_id)
+                    if not dev:
+                        self.send_json(404, {"error": "设备不存在"})
+                        return
+                    if not is_admin and dev.get("account_id") != my_acct:
+                        self.send_json(403, {"error": "只能修改自己名下的设备代号"})
+                        return
+                    dev["device_name"] = new_name
+                    atomic_write_json(registry_file, reg)
+                self.send_json(200, {"ok": True, "device_id": dev_id, "device_name": new_name})
                 return
 
             if path == "/api/admin/invite/reset":

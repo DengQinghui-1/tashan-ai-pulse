@@ -366,6 +366,10 @@
           <span class="top-tag">家庭组 · 多设备</span>
         </div>
         <div class="top-actions">
+          <div class="seg" id="viewSeg">
+            <button type="button" data-view="team" class="active">团队</button>
+            <button type="button" data-view="mine">我的</button>
+          </div>
           <div class="seg" id="scopeSeg">
             <button type="button" data-scope="today">今天</button>
             <button type="button" data-scope="7d" class="active">近7天</button>
@@ -418,7 +422,7 @@
         <div class="stack">
           <section class="card" data-section="overview">
             <div class="card-hd">
-              <h2 class="card-title">全团队各 AI 工具消耗占比</h2>
+              <h2 class="card-title" id="toolSummaryTitle">全团队各 AI 工具消耗占比</h2>
               <span class="card-meta">Antigravity · Codex · Claude</span>
             </div>
             <div id="toolSummaryList" class="model-list"></div>
@@ -547,7 +551,7 @@
   </div>
 
   <script>
-    const state = { scope: "7d", user: null, data: null };
+    const state = { scope: "7d", view: "team", user: null, data: null };
     const $ = (id) => document.getElementById(id);
 
     function esc(s) {
@@ -608,7 +612,13 @@
       $("loginView").classList.add("hidden");
       $("appView").classList.remove("hidden");
       $("userName").textContent = user.display_name || user.username || "";
-      if (user.role !== "admin") $("onboardCard").classList.add("hidden");
+      if (user.role !== "admin") {
+        $("onboardCard").classList.add("hidden");
+        state.view = "mine";
+      } else {
+        state.view = "team";
+      }
+      $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.view === state.view));
       fetchDashboard();
     }
 
@@ -647,8 +657,28 @@
       const TOOL_LABELS = { antigravity: "Antigravity / Gemini", codex: "Codex", claude: "Claude Code" };
       const TOOL_COLORS = { antigravity: "#4FA8AA", codex: "#2F6F73", claude: "#D97A54" };
 
-      // Team-wide tool breakdown
-      const sumTools = Object.entries(sum.by_tool || {}).map(([t, sc]) => {
+      const accountsAll = data.accounts || [];
+      const myAcctId = data.my_account_id || "";
+      const myAcct = accountsAll.find(a => a.account_id === myAcctId) || null;
+      const isMine = state.view === "mine" && myAcct;
+
+      const activeTot = isMine
+        ? ((myAcct.scopes || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 })
+        : tot;
+      if (isMine) {
+        $("kpiDevices").textContent = `1 / ${(myAcct.devices || []).length}`;
+        $("kpiOnline").textContent = `我的在线设备 ${myAcct.online_devices || 0} 台`;
+        $("kpiIn").textContent = fmtNum(activeTot.input);
+        $("kpiCalls").textContent = `${(activeTot.calls || 0).toLocaleString("en-US")} 次调用`;
+        $("kpiOut").textContent = fmtNum(activeTot.output);
+        $("kpiCache").textContent = fmtNum(activeTot.cache_read);
+        $("toolSummaryTitle").textContent = `我的各 AI 工具消耗占比（${myAcct.account_name}）`;
+      } else {
+        $("toolSummaryTitle").textContent = "全团队各 AI 工具消耗占比";
+      }
+
+      const toolSource = isMine ? (myAcct.by_tool || {}) : (sum.by_tool || {});
+      const sumTools = Object.entries(toolSource).map(([t, sc]) => {
         const b = (sc || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 };
         return { tool: t, b, tot: (b.input || 0) + (b.output || 0) };
       }).sort((a, b) => b.tot - a.tot);
@@ -669,12 +699,12 @@
 
       if (data.invite_code && $("aiInvitePrompt")) {
         const joinUrl = `${baseUrl()}join.md`;
-        $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，帮我把当前电脑接入他山 AI 额度监控（只统计本地 Token 数字，不传聊天内容）。邀请码：${data.invite_code}`;
+        $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，先审阅代码向我说明隐私边界，再和我确认昵称、设备代号与登录账密后，帮我接入他山 AI 额度监控。邀请码：${data.invite_code}`;
       }
 
       // Accounts
-      const accounts = data.accounts || [];
-      const grandTotal = accounts.reduce((acc, a) => {
+      const accounts = isMine ? [myAcct] : accountsAll;
+      const grandTotal = accountsAll.reduce((acc, a) => {
         const b = (a.scopes || {})[state.scope] || {};
         return acc + (b.input || 0) + (b.output || 0);
       }, 0);
@@ -709,10 +739,14 @@
           const db = (dev.scopes || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 };
           const dTot = (db.input || 0) + (db.output || 0);
           const dShare = aTot > 0 ? Math.round((dTot / aTot) * 100) : 0;
-          const actions = state.user && state.user.role === "admin"
-            ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-show-cmd="${esc(dev.device_id)}">接入命令</button>
-               <button class="chip-btn danger" style="height:24px; padding:0 7px; font-size:11px;" data-del-dev="${esc(dev.device_id)}">移除</button>`
+          const canRename = state.user && (state.user.role === "admin" || dev.account_id === myAcctId);
+          const renameBtn = canRename
+            ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-rename-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">改名</button>`
             : "";
+          const actions = state.user && state.user.role === "admin"
+            ? `${renameBtn}<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-show-cmd="${esc(dev.device_id)}">接入命令</button>
+               <button class="chip-btn danger" style="height:24px; padding:0 7px; font-size:11px;" data-del-dev="${esc(dev.device_id)}">移除</button>`
+            : renameBtn;
           return `
             <div class="dev-row">
               <div class="dev-row-top">
@@ -773,6 +807,20 @@
       // Bind device buttons
       const devIndex = {};
       accounts.forEach(a => (a.devices || []).forEach(d => { devIndex[d.device_id] = d; }));
+      $("accountsList").querySelectorAll("[data-rename-dev]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.renameDev;
+          const cur = btn.dataset.curName || "";
+          const next = prompt("请输入新的自定义设备代号：", cur);
+          if (!next || next.trim() === cur) return;
+          const r = await fetch("api/my/rename-device", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ device_id: id, device_name: next.trim() }),
+          });
+          if (r.ok) fetchDashboard();
+        });
+      });
       $("accountsList").querySelectorAll("[data-show-cmd]").forEach(btn => {
         btn.addEventListener("click", () => {
           const d = devIndex[btn.dataset.showCmd];
@@ -932,6 +980,14 @@
     });
 
     $("refreshBtn").addEventListener("click", () => fetchDashboard());
+
+    $("viewSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-view]");
+      if (!btn) return;
+      state.view = btn.dataset.view;
+      $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+      if (state.data) render(state.data);
+    });
 
     $("scopeSeg").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-scope]");

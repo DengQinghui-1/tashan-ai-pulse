@@ -401,7 +401,6 @@ def main() -> int:
         quota = data["fallback_quota"]
 
     payload = {
-        "hostname": socket.gethostname(),
         "platform": sys.platform,
         "source_kind": data["source_kind"],
         "scopes": data["scopes"],
