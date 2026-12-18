@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>他山 AI 使用全景</title>
+  <title>他山 AI 脉搏 · Tashan AI Pulse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
@@ -308,8 +308,8 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
         </div>
         <div>
-          <h1 class="login-title">他山 AI 使用全景</h1>
-          <p class="login-sub mono" id="loginHost">preview.tashan.ac.cn/quota</p>
+          <h1 class="login-title">他山 AI 脉搏</h1>
+          <p class="login-sub mono" id="loginHost">Tashan AI Pulse</p>
         </div>
       </div>
 
@@ -362,8 +362,8 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
           </div>
-          <span class="top-title">AI 使用全景</span>
-          <span class="top-tag">团队 · 多工具</span>
+          <span class="top-title">他山 AI 脉搏</span>
+          <span class="top-tag">AI-Native</span>
         </div>
         <div class="top-actions">
           <div class="seg" id="viewSeg">
@@ -384,36 +384,51 @@
     </header>
 
     <main class="container">
+      <!-- Milestone Banner -->
+      <div id="milestoneBar" class="card" data-section="overview" style="margin-bottom:14px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; background:linear-gradient(90deg, var(--t1-primary-soft) 0%, #FFFFFF 65%); border-color:rgba(79,168,170,0.3);">
+        <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink);">
+          <span class="dot on" style="width:8px; height:8px;"></span>
+          <span id="milestoneText">正在汇聚团队 AI 协作脉搏...</span>
+        </div>
+        <span class="mono" style="font-size:11.5px; color:var(--t1-primary-deep);" id="milestoneScopeTag">近 7 天</span>
+      </div>
+
       <!-- Top KPIs -->
       <section class="kpi-row" data-section="overview">
         <div class="card">
-          <div class="kpi-label">接入成员 / 设备</div>
+          <div class="kpi-label">成员 / 设备</div>
           <div class="kpi-val mono" id="kpiDevices">-- / --</div>
-          <div class="kpi-sub mono" id="kpiOnline">在线 -- 台</div>
+          <div class="kpi-sub mono" id="kpiOnline">活跃 -- 台</div>
         </div>
         <div class="card">
-          <div class="kpi-label" id="kpiInLabel">新输入 Input</div>
+          <div class="kpi-label" id="kpiInLabel">新输入 Input (Tokens)</div>
           <div class="kpi-val mono" id="kpiIn">--</div>
-          <div class="kpi-sub mono" id="kpiCalls">-- 次调用</div>
+          <div class="kpi-sub mono" id="kpiCalls">-- Calls</div>
         </div>
         <div class="card">
-          <div class="kpi-label" id="kpiOutLabel">输出 Output</div>
+          <div class="kpi-label" id="kpiOutLabel">输出 Output (Tokens)</div>
           <div class="kpi-val mono" id="kpiOut">--</div>
-          <div class="kpi-sub">含推理与回复生成</div>
+          <div class="kpi-sub" id="kpiOutNote">含推理与生成</div>
         </div>
         <div class="card">
-          <div class="kpi-label" id="kpiCacheLabel">缓存命中 Cache</div>
+          <div class="kpi-label" id="kpiCacheLabel">缓存命中 Cache Read</div>
           <div class="kpi-val mono" id="kpiCache">--</div>
-          <div class="kpi-sub">低权重历史上下文复用</div>
+          <div class="kpi-sub" id="kpiCacheNote">注：低权重历史上下文复用</div>
         </div>
       </section>
 
       <div class="main-grid">
         <!-- Left: Members & Devices -->
         <section class="card" data-section="accounts">
-          <div class="card-hd">
+          <div class="card-hd" style="flex-wrap:wrap;">
             <h2 class="card-title">成员与设备明细</h2>
-            <span class="card-meta mono" id="syncTime">--:--:--</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <div class="seg" id="sortSeg">
+                <button type="button" data-sort="active" class="active">近期活跃</button>
+                <button type="button" data-sort="usage">使用量</button>
+              </div>
+              <span class="card-meta mono" id="syncTime">--:--:--</span>
+            </div>
           </div>
           <div id="accountsList" class="acct-list"></div>
         </section>
@@ -430,16 +445,16 @@
 
           <section class="card" data-section="overview">
             <div class="card-hd">
-              <h2 class="card-title">全团队每日消耗趋势</h2>
-              <span class="card-meta">Input + Output</span>
+              <h2 class="card-title" id="dailyChartTitle">全团队每日消耗趋势</h2>
+              <span class="card-meta mono">Input + Output</span>
             </div>
             <svg id="dailyChart" class="chart-svg" viewBox="0 0 360 132" preserveAspectRatio="none"></svg>
           </section>
 
           <section class="card" data-section="overview">
             <div class="card-hd">
-              <h2 class="card-title">近 7 天按模型消耗分布</h2>
-              <span class="card-meta">全团队汇总</span>
+              <h2 class="card-title" id="modelListTitle">近 7 天按模型消耗分布</h2>
+              <span class="card-meta" id="modelListMeta">全团队汇总</span>
             </div>
             <div id="modelList" class="model-list"></div>
           </section>
@@ -559,7 +574,7 @@
   </div>
 
   <script>
-    const state = { scope: "7d", view: "team", user: null, data: null };
+    const state = { scope: "7d", view: "team", sort: "active", user: null, data: null };
     const $ = (id) => document.getElementById(id);
 
     function esc(s) {
@@ -571,6 +586,14 @@
       if (v >= 1_000_000) return (v / 1_000_000).toFixed(2) + "M";
       if (v >= 10_000) return (v / 1_000).toFixed(1) + "K";
       return v.toLocaleString("en-US");
+    }
+    function fmtWordNote(tokens) {
+      // Rough mixed CN/EN estimate (~1.5 tokens per Chinese char) purely as a secondary footnote
+      const chars = Math.round(Number(tokens || 0) / 1.5);
+      if (chars < 1000) return "";
+      if (chars >= 100_000_000) return `注：约 ${(chars / 100_000_000).toFixed(1)} 亿字量级`;
+      if (chars >= 10_000) return `注：约 ${Math.round(chars / 10_000)} 万字量级`;
+      return `注：约 ${(chars / 1000).toFixed(1)} 千字量级`;
     }
     function fmtIsoLocal(iso) {
       if (!iso) return "尚未同步";
@@ -673,17 +696,34 @@
       const activeTot = isMine
         ? ((myAcct.scopes || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 })
         : tot;
+      const scopeLabels = { today: "今天", "7d": "近 7 天", all: "累计" };
+      $("milestoneScopeTag").textContent = scopeLabels[state.scope] || "近 7 天";
+
       if (isMine) {
+        $("milestoneText").innerHTML = `<strong>${esc(myAcct.account_name)}</strong> 的个人 AI 协作画像 · ${scopeLabels[state.scope]}累计 <span class="mono"><strong>${(activeTot.calls || 0).toLocaleString("en-US")}</strong></span> Calls`;
         $("kpiDevices").textContent = `1 / ${(myAcct.devices || []).length}`;
         $("kpiOnline").textContent = `我的在线设备 ${myAcct.online_devices || 0} 台`;
-        $("kpiIn").textContent = fmtNum(activeTot.input);
-        $("kpiCalls").textContent = `${(activeTot.calls || 0).toLocaleString("en-US")} 次调用`;
-        $("kpiOut").textContent = fmtNum(activeTot.output);
-        $("kpiCache").textContent = fmtNum(activeTot.cache_read);
         $("toolSummaryTitle").textContent = `我的各 AI 工具消耗占比（${myAcct.account_name}）`;
+        $("dailyChartTitle").textContent = "我的每日消耗趋势";
+        $("modelListTitle").textContent = "我的近 7 天主力模型";
+        $("modelListMeta").textContent = "个人汇总";
       } else {
+        const hCnt = sum.humans_count != null ? sum.humans_count : (sum.accounts_count || 0);
+        const aCnt = sum.agents_count || 0;
+        const agentTxt = aCnt > 0 ? ` · ${aCnt} 位数字员工` : "";
+        $("milestoneText").innerHTML = `<strong>${hCnt} 位伙伴${agentTxt}</strong> 并肩探索 · ${scopeLabels[state.scope]}累计 <span class="mono"><strong>${(tot.calls || 0).toLocaleString("en-US")}</strong></span> Calls`;
         $("toolSummaryTitle").textContent = "全团队各 AI 工具消耗占比";
+        $("dailyChartTitle").textContent = "全团队每日消耗趋势";
+        $("modelListTitle").textContent = "近 7 天按模型消耗分布";
+        $("modelListMeta").textContent = "全团队汇总";
       }
+      $("kpiIn").textContent = fmtNum(activeTot.input);
+      const inNote = fmtWordNote(activeTot.input);
+      $("kpiCalls").textContent = `${(activeTot.calls || 0).toLocaleString("en-US")} Calls${inNote ? " · " + inNote : ""}`;
+      $("kpiOut").textContent = fmtNum(activeTot.output);
+      const outNote = fmtWordNote(activeTot.output);
+      $("kpiOutNote").textContent = outNote ? `含推理与生成 · ${outNote}` : "含推理与生成";
+      $("kpiCache").textContent = fmtNum(activeTot.cache_read);
 
       const toolSource = isMine ? (myAcct.by_tool || {}) : (sum.by_tool || {});
       const sumTools = Object.entries(toolSource).map(([t, sc]) => {
@@ -710,8 +750,15 @@
         $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入他山 AI 使用全景平台。邀请码：${data.invite_code}`;
       }
 
-      // Accounts
-      const accounts = isMine ? [myAcct] : accountsAll;
+      // Accounts (apply user-chosen sort: active | usage)
+      const accounts = isMine ? [myAcct] : [...accountsAll].sort((a, b) => {
+        if (state.sort === "usage") {
+          const at = ((a.scopes || {})[state.scope]?.input || 0) + ((a.scopes || {})[state.scope]?.output || 0);
+          const bt = ((b.scopes || {})[state.scope]?.input || 0) + ((b.scopes || {})[state.scope]?.output || 0);
+          return bt - at;
+        }
+        return String(b.last_active_at || "").localeCompare(String(a.last_active_at || ""));
+      });
       const grandTotal = accountsAll.reduce((acc, a) => {
         const b = (a.scopes || {})[state.scope] || {};
         return acc + (b.input || 0) + (b.output || 0);
@@ -807,6 +854,13 @@
         const roleTag = a.member_type === "agent"
           ? `<span class="pill t1">数字员工</span>`
           : "";
+        const isMyCard = Boolean(myAcctId && a.account_id === myAcctId);
+        const statusBtn = isMyCard
+          ? `<button class="chip-btn" style="height:22px; padding:0 7px; font-size:11px;" data-edit-status="${esc(a.status_text || '')}">${a.status_text ? '改状态' : '+ 近期在探索'}</button>`
+          : "";
+        const statusRow = a.status_text
+          ? `<div style="margin-top:5px; padding-left:8px; border-left:2px solid var(--t1-primary); font-size:12px; color:var(--ink-2);">${esc(a.status_text)}</div>`
+          : "";
 
         return `
           <div class="acct-card">
@@ -815,7 +869,9 @@
                 <div class="acct-name">
                   ${esc(a.account_name)}
                   ${roleTag}
+                  ${statusBtn}
                 </div>
+                ${statusRow}
               </div>
               <div class="acct-total">
                 <div class="acct-total-num mono">${fmtNum(aTot)}</div>
@@ -832,6 +888,19 @@
       // Bind device buttons
       const devIndex = {};
       accounts.forEach(a => (a.devices || []).forEach(d => { devIndex[d.device_id] = d; }));
+      $("accountsList").querySelectorAll("[data-edit-status]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const cur = btn.dataset.editStatus || "";
+          const next = prompt("写一句近期在探索什么（最多 30 字，留空则清空）：", cur);
+          if (next === null) return;
+          const r = await fetch("api/my/set-status", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ status_text: next.trim() }),
+          });
+          if (r.ok) fetchDashboard();
+        });
+      });
       $("accountsList").querySelectorAll("[data-rename-dev]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const id = btn.dataset.renameDev;
@@ -877,8 +946,8 @@
         });
       });
 
-      // Daily Chart
-      const days = (data.by_day || []).slice(-10);
+      // Daily Chart (switches cleanly to personal by_day in Mine view)
+      const days = ((isMine ? myAcct.by_day : data.by_day) || []).slice(-10);
       const svg = $("dailyChart");
       if (!days.length) {
         svg.innerHTML = `<text x="180" y="70" text-anchor="middle" fill="#7A8C8E" font-size="12">暂无趋势数据</text>`;
@@ -930,8 +999,8 @@
         $("quotaSourceCard").classList.add("hidden");
       }
 
-      // Models
-      const models = (data.by_model_7d || []).slice(0, 7);
+      // Models (switches cleanly to personal by_model_7d in Mine view)
+      const models = ((isMine ? myAcct.by_model_7d : data.by_model_7d) || []).slice(0, 7);
       const maxM = Math.max(1, ...models.map(m => (m.input || 0) + (m.output || 0)));
       $("modelList").innerHTML = models.length ? models.map(m => {
         const tot = (m.input || 0) + (m.output || 0);
@@ -1053,6 +1122,14 @@
       if (!btn) return;
       state.view = btn.dataset.view;
       $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+      if (state.data) render(state.data);
+    });
+
+    $("sortSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-sort]");
+      if (!btn) return;
+      state.sort = btn.dataset.sort;
+      $("sortSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
       if (state.data) render(state.data);
     });
 

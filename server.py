@@ -130,8 +130,10 @@ def add_bucket(dst: dict[str, int], src: dict[str, Any]) -> None:
 
 def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, Any]:
     registry_path = data_dir / "registry.json"
+    profiles_path = data_dir / "profiles.json"
     reports_dir = data_dir / "reports"
     registry = read_json(registry_path, {"devices": {}})
+    profiles = (read_json(profiles_path, {"profiles": {}}).get("profiles")) or {}
     reg_devices: dict[str, dict[str, Any]] = registry.get("devices") or {}
 
     now = datetime.now(CST)
@@ -199,8 +201,12 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
                 "account_name": acct_name,
                 "account_email": acct_email,
                 "member_type": member_type,
+                "status_text": str((profiles.get(acct_id) or {}).get("status_text") or ""),
+                "last_active_at": "",
                 "scopes": {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()},
                 "by_tool": {},
+                "_by_day": defaultdict(empty_bucket),
+                "_by_model_7d": defaultdict(empty_bucket),
                 "quota": {},
                 "quota_updated_at": "",
                 "online_devices": 0,
@@ -208,8 +214,17 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             }
 
         acct = accounts_map[acct_id]
+        if updated_at and (not acct["last_active_at"] or updated_at > acct["last_active_at"]):
+            acct["last_active_at"] = updated_at
         for sc in ("today", "7d", "all"):
             add_bucket(acct["scopes"][sc], scopes.get(sc) or {})
+        for drow in report.get("by_day") or []:
+            day = str(drow.get("date") or "")
+            if day and day != "unknown":
+                add_bucket(acct["_by_day"][day], drow)
+        for mrow in report.get("by_model_7d") or []:
+            mname = str(mrow.get("model") or "unknown")
+            add_bucket(acct["_by_model_7d"][mname], mrow)
         for tname, tscopes in rep_by_tool.items():
             if not isinstance(tscopes, dict):
                 continue
@@ -279,13 +294,28 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
     ]
 
     accounts_list = list(accounts_map.values())
+    humans_count = 0
+    agents_count = 0
     for a in accounts_list:
-        a["devices"].sort(key=lambda d: (d["scopes"].get("7d", {}).get("input", 0) + d["scopes"].get("7d", {}).get("output", 0)), reverse=True)
+        if a["member_type"] == "agent":
+            agents_count += 1
+        else:
+            humans_count += 1
+        a_days = a.pop("_by_day")
+        a_models = a.pop("_by_model_7d")
+        a["by_day"] = [{"date": k, **a_days[k]} for k in sorted(a_days.keys())[-14:]]
+        a["by_model_7d"] = [
+            {"model": k, **v}
+            for k, v in sorted(a_models.items(), key=lambda kv: kv[1]["input"] + kv[1]["output"], reverse=True)[:10]
+        ]
+        a["devices"].sort(key=lambda d: (d.get("updated_at") or "", d["scopes"].get("7d", {}).get("input", 0) + d["scopes"].get("7d", {}).get("output", 0)), reverse=True)
+    # Default server order: most recently active first
     accounts_list.sort(
         key=lambda a: (
-            1 if a["member_type"] == "agent" else 0,
-            -(a["scopes"]["7d"]["input"] + a["scopes"]["7d"]["output"]),
-        )
+            a.get("last_active_at") or "",
+            a["scopes"]["7d"]["input"] + a["scopes"]["7d"]["output"],
+        ),
+        reverse=True,
     )
 
     days_list = [{"date": k, **by_day[k]} for k in sorted(by_day.keys())[-14:]]
@@ -298,6 +328,8 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
         "server_time": now_iso(),
         "summary": {
             "accounts_count": len(accounts_list),
+            "humans_count": humans_count,
+            "agents_count": agents_count,
             "devices_count": len(all_devices_out),
             "online_devices": active_devices,
             "totals": totals,
@@ -356,12 +388,12 @@ def reset_invite(data_dir: Path) -> str:
 
 
 def render_join_markdown(base_url: str) -> str:
-    return f"""# 他山 AI 使用全景 · 智能体交互式接入协议
+    return f"""# 他山 AI 脉搏（Tashan AI Pulse）· 智能体交互式接入协议
 
 你是用户本机的 AI 智能体。
 **核心原则**：
 1. **先透明、再授权**：未经用户明确确认前，**禁止**向服务器发送任何注册或上报请求。
-2. **全程聊天框搞定**：所有设置（昵称、设备代号、各工具额度来源、登录账密）都在聊天框里一次性聊清并自动配好，**不要让用户自己去网页点按钮配置**。
+2. **全程聊天框搞定**：所有设置（昵称、设备代号、各工具额度来源、近期在探索什么、登录账密）都在聊天框里一次性聊清并自动配好，**不要让用户自己去网页点按钮配置**。
 3. **眼见为实截屏验收**：接入完成后，自主登录网页把「我的」和「团队」视图截屏展示给用户验收。
 
 ---
@@ -380,18 +412,19 @@ def render_join_markdown(base_url: str) -> str:
      - **只统计并上传**：本机各 AI 工具按天汇总后的纯数字（`input / output / cache_read` Token 数、调用次数、模型名、系统类型，以及可选 `agy usage` 剩余百分比）；
      - **绝对不读取、不上传**：任何聊天记录、提示词、代码、文件路径、项目名，也**绝不上传真实电脑主机名**。
    - **② 展示本机 `--dry-run` 侦测到的工具与近 7 天纯数字预览**（只列出本机实际检测到有数据的工具，例如 Antigravity / Codex / Claude Code）。
-   - **③ 一次性请用户确认或自定义 4 项设置（带默认值，用户一句话即可回复）**：
+   - **③ 一次性请用户确认或自定义以下设置（带默认值，用户一句话即可回复）**：
      1. **展示昵称**：在团队面板里想叫什么名字？（可用真名或昵称）
      2. **自定义设备代号**：给当前电脑起个什么代号？（例如「MacBook Air」「炼丹炉」，不暴露真实主机名）
      3. **各工具额度来源**（仅针对上面本机实际检测到的工具提问）：默认均按**本人自有额度**记录；如果其中有使用别人共享/家庭组额度的，请说明来源人名（例如「Antigravity 用的是郑博元额度」）。
      4. **平台登录账号与密码**：想自己设一组账号密码（密码 ≥ 6 位），还是让我帮你自动生成？
+     5. **（可选）近期在探索什么**：想在自己名片下留一句 24 字以内的状态吗？（例如「用本地小模型省 Token」「AI 科研写作」，不想填直接跳过）
      - 顺手给用户一句示范回复，例如：「叫小明，设备叫炼丹炉，Antigravity用的是郑博元的额度，账密帮我随机生成，确认接入」。
 
 ---
 
 ## 第二轮：收到用户确认后，全自动完成接入并截屏验收
 
-1. **调用自助注册接口** `POST {base_url}api/join`（**不要传真实主机名**，把用户确认的 `quota_sources` 和账密一次提交）：
+1. **调用自助注册接口** `POST {base_url}api/join`（**不要传真实主机名**，把用户确认的设置一次提交）：
 ```json
 {{
   "invite_code": "<用户提供的邀请码>",
@@ -400,10 +433,11 @@ def render_join_markdown(base_url: str) -> str:
   "username": "<可选，用户自设的登录账号；留空则自动生成>",
   "password": "<可选，用户自设的登录密码（>=6位）；留空则自动生成>",
   "quota_sources": {{"antigravity": "郑博元"}},
+  "status_text": "<可选，一句话近期在探索什么>",
   "platform": "<darwin|win32|linux>"
 }}
 ```
-   - `quota_sources` 只放**非本人**的共享额度来源（例如某工具用本人额度则省略该 key，全部用本人额度传 `{{}}`）。
+   - `quota_sources` 只放**非本人**的共享额度来源（全部用本人额度传 `{{}}`）。
    - 若返回 `409`（账号名已被占用），礼貌请用户换一个账号名。
    - 成功返回 `device.ingest_token` 和 `viewer_account`（含生效的 `username` 与 `password`）。
 
@@ -418,14 +452,14 @@ def render_join_markdown(base_url: str) -> str:
 
 4. **自主登录网页截屏验收（核心体验！）**：
    - 使用你本机可用的浏览器工具或无头 Playwright，打开 `{base_url}`，用刚刚注册生效的 `username` 和 `password` 自动登录：
-     - 截取 **「我的」个人视图** 截图（确认个人设备代号、各工具占比、额度来源标注与最新数据均已正确展示）；
+     - 截取 **「我的」个人视图** 截图（确认个人设备代号、个人趋势图、各工具占比与最新数据均已正确展示）；
      - 切换到 **「团队」全景视图** 再截一张图（确认已正确出现在团队成员列表中）；
    - 将截图直接展示/发给用户验收。（如果当前环境确实没有任何浏览器或截屏工具，则降级调用 `GET {base_url}api/dashboard` 核验在线状态与数据后如实说明，不要因此卡住流程。）
 
 5. **向用户做最终汇报**：
    - 附上验收截图，说明「成员名 · 设备代号 · 工具与额度来源标注 · 首次上报 `OK 200` · 每 5 分钟自动同步已开启」；
    - 给出查看地址 `{base_url}`、登录账号与密码（若是自动生成密码，提醒可在右上角「改密」）；
-   - 告知用户：**以后想改设备代号、调整某个工具的额度来源或暂停同步，不用去网页折腾，直接在这里跟你说一声就能改好**。
+   - 告知用户：**以后想改设备代号、更新「近期在探索」状态、调整额度来源或暂停同步，不用去网页折腾，直接在这里跟你说一声就能改好**。
 """
 
 
@@ -810,6 +844,16 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     }
                     atomic_write_json(registry_file, reg)
 
+                    status_text = str(body.get("status_text") or "").strip()[:30]
+                    if status_text:
+                        pf_file = data_dir / "profiles.json"
+                        pf = read_json(pf_file, {"profiles": {}})
+                        pf.setdefault("profiles", {})[account_id] = {
+                            "status_text": status_text,
+                            "updated_at": now_iso(),
+                        }
+                        atomic_write_json(pf_file, pf)
+
                     viewer_info: dict[str, Any]
                     if uname in users:
                         if not users[uname].get("account_id"):
@@ -898,6 +942,30 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         qs[tool] = source
                     atomic_write_json(registry_file, reg)
                 self.send_json(200, {"ok": True, "device_id": dev_id, "quota_sources": dev.get("quota_sources", {})})
+                return
+
+            if path == "/api/my/set-status":
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                status_text = str(body.get("status_text") or "").strip()[:30]
+                uname = str(user.get("u") or "").lower()
+                with _STORE_LOCK:
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    my_acct = str((ureg.get(uname) or {}).get("account_id") or "")
+                    if not my_acct:
+                        self.send_json(400, {"error": "当前账号尚未关联成员设备"})
+                        return
+                    pf_file = data_dir / "profiles.json"
+                    pf = read_json(pf_file, {"profiles": {}})
+                    p_map = pf.setdefault("profiles", {})
+                    if not status_text:
+                        p_map.pop(my_acct, None)
+                    else:
+                        p_map[my_acct] = {"status_text": status_text, "updated_at": now_iso()}
+                    atomic_write_json(pf_file, pf)
+                self.send_json(200, {"ok": True, "account_id": my_acct, "status_text": status_text})
                 return
 
             if path == "/api/admin/invite/reset":
