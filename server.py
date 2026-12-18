@@ -1,0 +1,601 @@
+#!/usr/bin/env python3
+"""Standalone AI Quota & Multi-Device Token Monitor Server (Tashan).
+
+Decoupled from any individual digital employee. Tracks token consumption and
+remaining account quotas across a Google Family Group / multi-device pool:
+  Account (Member) -> Device (Mac / Windows / Linux / AUP) -> Model
+
+Zero external dependencies (Python 3 standard library only).
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+import hashlib
+import hmac
+from http import cookies
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import sys
+import threading
+import time
+from typing import Any
+from urllib.parse import urlparse
+
+
+CST = timezone(timedelta(hours=8))
+APP_DIR = Path(__file__).resolve().parent
+DEFAULT_DATA_DIR = Path(os.environ.get("QUOTA_MONITOR_DATA_DIR", str(Path.home() / "quota-monitor-data")))
+SESSION_COOKIE = "tashan_quota_session"
+SESSION_TTL_SECONDS = 7 * 86400
+
+_LOGIN_FAILS: dict[str, list[float]] = defaultdict(list)
+_LOGIN_LOCK = threading.Lock()
+_STORE_LOCK = threading.Lock()
+
+
+def now_iso() -> str:
+    return datetime.now(CST).isoformat(timespec="seconds")
+
+
+def load_or_create_secret(path: Path) -> bytes:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        raw = path.read_text(encoding="utf-8").strip()
+        if len(raw) >= 32:
+            return raw.encode("utf-8")
+    key = secrets.token_hex(32)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(key + "\n")
+    return key.encode("utf-8")
+
+
+def hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
+    s = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), s.encode("utf-8"), 200_000)
+    return s, dk.hex()
+
+
+def verify_password(password: str, salt: str, expected_hex: str) -> bool:
+    _, actual = hash_password(password, salt)
+    return hmac.compare_digest(actual, expected_hex)
+
+
+def atomic_write_json(path: Path, data: Any, mode: int = 0o600) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, path)
+
+
+def read_json(path: Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def sign_session(secret: bytes, username: str, display_name: str, role: str) -> str:
+    payload = {"u": username, "n": display_name, "r": role, "exp": int(time.time()) + SESSION_TTL_SECONDS}
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    b64 = base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+    sig = hmac.new(secret, b64.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{b64}.{sig}"
+
+
+def verify_session(secret: bytes, token: str) -> dict[str, Any] | None:
+    if not token or "." not in token:
+        return None
+    b64, sig = token.rsplit(".", 1)
+    expected = hmac.new(secret, b64.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        return None
+    pad = "=" * (-len(b64) % 4)
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(b64 + pad).decode("utf-8"))
+    except Exception:
+        return None
+    if int(payload.get("exp", 0)) < int(time.time()):
+        return None
+    return payload
+
+
+def sanitize_id(raw: str) -> str:
+    s = re.sub(r"[^a-zA-Z0-9_-]+", "-", raw.strip().lower()).strip("-")
+    return s[:48] or f"dev-{secrets.token_hex(3)}"
+
+
+def empty_bucket() -> dict[str, int]:
+    return {"calls": 0, "input": 0, "output": 0, "thinking": 0, "cache_read": 0}
+
+
+def add_bucket(dst: dict[str, int], src: dict[str, Any]) -> None:
+    dst["calls"] += int(src.get("calls") or src.get("runs") or 0)
+    dst["input"] += int(src.get("input") or 0)
+    dst["output"] += int(src.get("output") or 0)
+    dst["thinking"] += int(src.get("thinking") or 0)
+    dst["cache_read"] += int(src.get("cache_read") or 0)
+
+
+def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, Any]:
+    registry_path = data_dir / "registry.json"
+    reports_dir = data_dir / "reports"
+    registry = read_json(registry_path, {"devices": {}})
+    reg_devices: dict[str, dict[str, Any]] = registry.get("devices") or {}
+
+    now = datetime.now(CST)
+    totals = {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()}
+    by_day: dict[str, dict[str, int]] = defaultdict(empty_bucket)
+    by_model_7d: dict[str, dict[str, int]] = defaultdict(empty_bucket)
+    accounts_map: dict[str, dict[str, Any]] = {}
+    all_devices_out: list[dict[str, Any]] = []
+
+    active_devices = 0
+
+    for dev_id, meta in reg_devices.items():
+        report = read_json(reports_dir / f"{dev_id}.json", {})
+        scopes = report.get("scopes") or {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()}
+        updated_at = str(report.get("updated_at") or "")
+        online = False
+        stale_minutes = None
+        if updated_at:
+            try:
+                dt = datetime.fromisoformat(updated_at)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=CST)
+                diff = (now - dt).total_seconds()
+                stale_minutes = max(0, int(diff // 60))
+                online = diff <= 1200  # active if synced within 20 min
+            except Exception:
+                pass
+        if online:
+            active_devices += 1
+
+        for sc in ("today", "7d", "all"):
+            add_bucket(totals[sc], scopes.get(sc) or {})
+
+        for drow in report.get("by_day") or []:
+            day = str(drow.get("date") or "")
+            if day and day != "unknown":
+                add_bucket(by_day[day], drow)
+
+        for mrow in report.get("by_model_7d") or []:
+            mname = str(mrow.get("model") or "unknown")
+            add_bucket(by_model_7d[mname], mrow)
+
+        acct_id = str(meta.get("account_id") or "default")
+        acct_name = str(meta.get("account_name") or acct_id)
+        acct_email = str(meta.get("account_email") or "")
+        acct_type = str(meta.get("account_type") or "family")  # owner | family
+
+        if acct_id not in accounts_map:
+            accounts_map[acct_id] = {
+                "account_id": acct_id,
+                "account_name": acct_name,
+                "account_email": acct_email,
+                "account_type": acct_type,
+                "scopes": {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()},
+                "quota": {},
+                "quota_updated_at": "",
+                "online_devices": 0,
+                "devices": [],
+            }
+
+        acct = accounts_map[acct_id]
+        for sc in ("today", "7d", "all"):
+            add_bucket(acct["scopes"][sc], scopes.get(sc) or {})
+        if online:
+            acct["online_devices"] += 1
+
+        # Prefer freshest quota snapshot reported by any device under this account
+        rep_quota = report.get("quota") or {}
+        if rep_quota and (not acct["quota_updated_at"] or updated_at >= acct["quota_updated_at"]):
+            acct["quota"] = rep_quota
+            acct["quota_updated_at"] = updated_at
+
+        dev_item: dict[str, Any] = {
+            "device_id": dev_id,
+            "device_name": str(meta.get("device_name") or dev_id),
+            "account_id": acct_id,
+            "account_name": acct_name,
+            "account_type": acct_type,
+            "hostname": str(report.get("hostname") or meta.get("hostname") or ""),
+            "platform": str(report.get("platform") or meta.get("platform") or ""),
+            "source_kind": str(report.get("source_kind") or meta.get("source_kind") or "antigravity"),
+            "updated_at": updated_at,
+            "online": online,
+            "stale_minutes": stale_minutes,
+            "scopes": scopes,
+            "quota": rep_quota,
+        }
+        if include_tokens:
+            dev_item["ingest_token"] = meta.get("ingest_token", "")
+        acct["devices"].append(dev_item)
+        all_devices_out.append(dev_item)
+
+    accounts_list = list(accounts_map.values())
+    for a in accounts_list:
+        a["devices"].sort(key=lambda d: (d["scopes"].get("7d", {}).get("input", 0) + d["scopes"].get("7d", {}).get("output", 0)), reverse=True)
+    accounts_list.sort(
+        key=lambda a: (
+            0 if a["account_type"] == "owner" else 1,
+            -(a["scopes"]["7d"]["input"] + a["scopes"]["7d"]["output"]),
+        )
+    )
+
+    days_list = [{"date": k, **by_day[k]} for k in sorted(by_day.keys())[-14:]]
+    models_list = [
+        {"model": k, **v}
+        for k, v in sorted(by_model_7d.items(), key=lambda kv: kv[1]["input"] + kv[1]["output"], reverse=True)[:10]
+    ]
+
+    return {
+        "server_time": now_iso(),
+        "summary": {
+            "accounts_count": len(accounts_list),
+            "devices_count": len(all_devices_out),
+            "online_devices": active_devices,
+            "totals": totals,
+        },
+        "accounts": accounts_list,
+        "by_day": days_list,
+        "by_model_7d": models_list,
+    }
+
+
+def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
+    users_file = data_dir / "users.json"
+    registry_file = data_dir / "registry.json"
+    reports_dir = data_dir / "reports"
+    index_path = APP_DIR / "index.html"
+    agent_path = APP_DIR / "agent.py"
+
+    class QuotaHandler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:
+            sys.stderr.write(f"[{datetime.now(CST).strftime('%H:%M:%S')}] {self.address_string()} {format % args}\n")
+
+        def client_ip(self) -> str:
+            xff = self.headers.get("X-Forwarded-For", "")
+            return xff.split(",")[0].strip() if xff else self.client_address[0]
+
+        def send_common_headers(self) -> None:
+            self.send_header("X-Robots-Tag", "noindex, nofollow")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "same-origin")
+
+        def send_json(self, status: int, data: Any, extra_headers: list[tuple[str, str]] | None = None) -> None:
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_common_headers()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            for k, v in extra_headers or []:
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def get_current_user(self) -> dict[str, Any] | None:
+            raw_cookie = self.headers.get("Cookie", "")
+            if not raw_cookie:
+                return None
+            c = cookies.SimpleCookie()
+            try:
+                c.load(raw_cookie)
+            except Exception:
+                return None
+            if SESSION_COOKIE not in c:
+                return None
+            return verify_session(secret, c[SESSION_COOKIE].value)
+
+        def do_GET(self) -> None:
+            path = urlparse(self.path).path
+            if path == "/healthz":
+                self.send_json(200, {"ok": True, "ts": now_iso()})
+                return
+            if path == "/agent.py":
+                if not agent_path.exists():
+                    self.send_json(404, {"error": "agent.py missing"})
+                    return
+                body = agent_path.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", "text/x-python; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if path in ("/", "/index.html"):
+                if not index_path.exists():
+                    self.send_json(500, {"error": "index.html missing"})
+                    return
+                body = index_path.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if path == "/api/me":
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"authenticated": False})
+                    return
+                self.send_json(
+                    200,
+                    {
+                        "authenticated": True,
+                        "username": user.get("u"),
+                        "display_name": user.get("n"),
+                        "role": user.get("r"),
+                    },
+                )
+                return
+            if path == "/api/dashboard":
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                is_admin = user.get("r") == "admin"
+                self.send_json(200, build_dashboard(data_dir, include_tokens=is_admin))
+                return
+            self.send_json(404, {"error": "not_found"})
+
+        def do_POST(self) -> None:
+            path = urlparse(self.path).path
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > 262_144:
+                self.send_json(413, {"error": "payload_too_large"})
+                return
+            raw_body = self.rfile.read(length) if length > 0 else b"{}"
+            try:
+                body = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+            except Exception:
+                self.send_json(400, {"error": "invalid_json"})
+                return
+
+            if path == "/api/ingest":
+                auth = self.headers.get("Authorization", "")
+                token = auth[7:].strip() if auth.startswith("Bearer ") else str(body.get("token") or "").strip()
+                if not token:
+                    self.send_json(401, {"error": "missing_token"})
+                    return
+                with _STORE_LOCK:
+                    registry = read_json(registry_file, {"devices": {}})
+                    devices = registry.get("devices") or {}
+                    matched_id = None
+                    for did, meta in devices.items():
+                        if meta.get("ingest_token") and hmac.compare_digest(str(meta["ingest_token"]), token):
+                            matched_id = did
+                            break
+                    if not matched_id:
+                        self.send_json(403, {"error": "invalid_token"})
+                        return
+                    # Store sanitized numbers-only report
+                    clean_report = {
+                        "device_id": matched_id,
+                        "hostname": str(body.get("hostname") or "")[:80],
+                        "platform": str(body.get("platform") or "")[:40],
+                        "source_kind": str(body.get("source_kind") or "antigravity")[:40],
+                        "updated_at": now_iso(),
+                        "scopes": body.get("scopes") or {},
+                        "by_day": (body.get("by_day") or [])[-14:],
+                        "by_model_7d": (body.get("by_model_7d") or [])[:12],
+                        "quota": body.get("quota") or {},
+                    }
+                    atomic_write_json(reports_dir / f"{matched_id}.json", clean_report)
+                self.send_json(200, {"ok": True, "device_id": matched_id, "received_at": clean_report["updated_at"]})
+                return
+
+            if path == "/api/login":
+                ip = self.client_ip()
+                now = time.time()
+                with _LOGIN_LOCK:
+                    _LOGIN_FAILS[ip] = [t for t in _LOGIN_FAILS[ip] if now - t < 60]
+                    if len(_LOGIN_FAILS[ip]) >= 10:
+                        self.send_json(429, {"error": "尝试次数过多，请 1 分钟后再试"})
+                        return
+                username = str(body.get("username") or "").strip().lower()
+                password = str(body.get("password") or "")
+                users = (read_json(users_file, {"users": {}}).get("users")) or {}
+                rec = users.get(username)
+                if not rec or not verify_password(password, rec.get("salt", ""), rec.get("password_hash", "")):
+                    with _LOGIN_LOCK:
+                        _LOGIN_FAILS[ip].append(now)
+                    self.send_json(401, {"error": "账号或密码错误"})
+                    return
+                token = sign_session(secret, username, rec.get("display_name", username), rec.get("role", "viewer"))
+                cookie_parts = [
+                    f"{SESSION_COOKIE}={token}",
+                    "Path=/",
+                    f"Max-Age={SESSION_TTL_SECONDS}",
+                    "HttpOnly",
+                    "SameSite=Lax",
+                ]
+                if secure_cookie:
+                    cookie_parts.append("Secure")
+                self.send_json(
+                    200,
+                    {"authenticated": True, "username": username, "display_name": rec.get("display_name", username), "role": rec.get("role", "viewer")},
+                    extra_headers=[("Set-Cookie", "; ".join(cookie_parts))],
+                )
+                return
+
+            if path == "/api/logout":
+                cookie_parts = [f"{SESSION_COOKIE}=", "Path=/", "Max-Age=0", "HttpOnly", "SameSite=Lax"]
+                if secure_cookie:
+                    cookie_parts.append("Secure")
+                self.send_json(200, {"ok": True}, extra_headers=[("Set-Cookie", "; ".join(cookie_parts))])
+                return
+
+            if path == "/api/admin/devices":
+                user = self.get_current_user()
+                if not user or user.get("r") != "admin":
+                    self.send_json(403, {"error": "admin_required"})
+                    return
+                account_name = str(body.get("account_name") or "").strip()
+                device_name = str(body.get("device_name") or "").strip()
+                if not account_name or not device_name:
+                    self.send_json(400, {"error": "请填写成员名称与设备名称"})
+                    return
+                account_id = sanitize_id(str(body.get("account_id") or account_name))
+                account_email = str(body.get("account_email") or "").strip()
+                account_type = "owner" if body.get("account_type") == "owner" else "family"
+                device_id = sanitize_id(str(body.get("device_id") or f"{account_id}-{device_name}"))
+                with _STORE_LOCK:
+                    reg = read_json(registry_file, {"devices": {}})
+                    devices = reg.setdefault("devices", {})
+                    if device_id in devices:
+                        device_id = f"{device_id}-{secrets.token_hex(2)}"
+                    ingest_token = "tq_" + secrets.token_urlsafe(24)
+                    devices[device_id] = {
+                        "device_id": device_id,
+                        "device_name": device_name,
+                        "account_id": account_id,
+                        "account_name": account_name,
+                        "account_email": account_email,
+                        "account_type": account_type,
+                        "ingest_token": ingest_token,
+                        "created_at": now_iso(),
+                    }
+                    atomic_write_json(registry_file, reg)
+                self.send_json(200, {"ok": True, "device": devices[device_id]})
+                return
+
+            self.send_json(404, {"error": "not_found"})
+
+        def do_DELETE(self) -> None:
+            path = urlparse(self.path).path
+            if path.startswith("/api/admin/devices/"):
+                user = self.get_current_user()
+                if not user or user.get("r") != "admin":
+                    self.send_json(403, {"error": "admin_required"})
+                    return
+                dev_id = path.split("/api/admin/devices/", 1)[1].strip("/")
+                with _STORE_LOCK:
+                    reg = read_json(registry_file, {"devices": {}})
+                    devices = reg.get("devices") or {}
+                    if dev_id not in devices:
+                        self.send_json(404, {"error": "not_found"})
+                        return
+                    del devices[dev_id]
+                    atomic_write_json(registry_file, reg)
+                    rep = reports_dir / f"{dev_id}.json"
+                    if rep.exists():
+                        rep.unlink()
+                self.send_json(200, {"ok": True, "deleted": dev_id})
+                return
+            self.send_json(404, {"error": "not_found"})
+
+    return QuotaHandler
+
+
+def cmd_set_user(args: argparse.Namespace) -> int:
+    data_dir = Path(args.data_dir).expanduser()
+    users_file = data_dir / "users.json"
+    reg = read_json(users_file, {"users": {}})
+    users = reg.setdefault("users", {})
+    salt, digest = hash_password(args.password)
+    users[args.username.strip().lower()] = {
+        "display_name": args.display_name or args.username,
+        "role": args.role,
+        "salt": salt,
+        "password_hash": digest,
+        "updated_at": now_iso(),
+    }
+    atomic_write_json(users_file, reg)
+    print(f"Saved user '{args.username.strip().lower()}' -> {users_file}")
+    return 0
+
+
+def cmd_add_device(args: argparse.Namespace) -> int:
+    data_dir = Path(args.data_dir).expanduser()
+    reg_file = data_dir / "registry.json"
+    reg = read_json(reg_file, {"devices": {}})
+    devices = reg.setdefault("devices", {})
+    dev_id = sanitize_id(args.device_id)
+    existing = devices.get(dev_id) or {}
+    token = args.token or existing.get("ingest_token") or ("tq_" + secrets.token_urlsafe(24))
+    devices[dev_id] = {
+        "device_id": dev_id,
+        "device_name": args.device_name,
+        "account_id": sanitize_id(args.account_id),
+        "account_name": args.account_name,
+        "account_email": args.account_email,
+        "account_type": args.account_type,
+        "ingest_token": token,
+        "created_at": existing.get("created_at") or now_iso(),
+    }
+    atomic_write_json(reg_file, reg)
+    print(json.dumps(devices[dev_id], ensure_ascii=False))
+    return 0
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description="Tashan AI Quota & Family Group Monitor Server")
+    sub = p.add_subparsers(dest="cmd")
+
+    ps = sub.add_parser("serve", help="Run HTTP server")
+    ps.add_argument("--host", default="127.0.0.1")
+    ps.add_argument("--port", type=int, default=18791)
+    ps.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
+    ps.add_argument("--insecure-cookie", action="store_true")
+
+    pu = sub.add_parser("set-user", help="Create/update login account")
+    pu.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
+    pu.add_argument("--username", required=True)
+    pu.add_argument("--password", required=True)
+    pu.add_argument("--display-name", default="")
+    pu.add_argument("--role", default="admin")
+
+    pd = sub.add_parser("add-device", help="Register/update a device and print its ingest token")
+    pd.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
+    pd.add_argument("--device-id", required=True)
+    pd.add_argument("--device-name", required=True)
+    pd.add_argument("--account-id", required=True)
+    pd.add_argument("--account-name", required=True)
+    pd.add_argument("--account-email", default="")
+    pd.add_argument("--account-type", choices=["owner", "family"], default="family")
+    pd.add_argument("--token", default="")
+
+    args = p.parse_args()
+    if args.cmd == "set-user":
+        return cmd_set_user(args)
+    if args.cmd == "add-device":
+        return cmd_add_device(args)
+
+    data_dir = Path(getattr(args, "data_dir", str(DEFAULT_DATA_DIR))).expanduser()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    secret = load_or_create_secret(data_dir / "session_secret.key")
+    host = getattr(args, "host", "127.0.0.1")
+    port = getattr(args, "port", 18791)
+    secure_cookie = not getattr(args, "insecure_cookie", False)
+
+    server = ThreadingHTTPServer((host, port), make_handler(secret, data_dir, secure_cookie))
+    print(f"Tashan Quota Monitor listening on http://{host}:{port} (data={data_dir})", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

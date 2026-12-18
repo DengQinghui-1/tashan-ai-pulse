@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>他山 AI 额度与多设备总览</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --t1-primary: #4FA8AA;
+      --t1-primary-deep: #357E80;
+      --t1-primary-soft: #EDF6F6;
+      --t1-primary-ring: rgba(79, 168, 170, 0.22);
+
+      --bg: #F6F8F8;
+      --surface: #FFFFFF;
+      --surface-muted: #F9FBFB;
+      --border: #E4ECEC;
+      --border-strong: #CFDCDC;
+
+      --ink: #11191A;
+      --ink-2: #4A5A5C;
+      --ink-3: #7A8C8E;
+
+      --ok: #2E8B6E;
+      --ok-bg: #EBF7F2;
+      --warn: #C67D1B;
+      --warn-bg: #FEF6E7;
+      --err: #C94A4A;
+      --err-bg: #FDEEEE;
+      --idle: #647476;
+      --idle-bg: #EEF2F2;
+
+      --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --shadow-sm: 0 1px 2px rgba(17, 25, 26, 0.04);
+      --shadow-md: 0 8px 24px rgba(17, 25, 26, 0.07);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100dvh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px;
+      background:
+        radial-gradient(640px 320px at 82% -10%, rgba(79, 168, 170, 0.14), transparent 70%),
+        radial-gradient(520px 280px at 10% 108%, rgba(79, 168, 170, 0.10), transparent 70%),
+        var(--bg);
+    }
+    .login-card {
+      width: 100%; max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 28px 28px;
+      box-shadow: var(--shadow-md);
+    }
+    .brand-mark { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--t1-primary-soft);
+      border: 1px solid rgba(79, 168, 170, 0.25);
+      display: grid; place-items: center;
+      color: var(--t1-primary-deep); flex-shrink: 0;
+    }
+    .login-title { font-family: var(--font-serif); font-size: 20px; font-weight: 700; margin: 0; }
+    .login-sub { color: var(--ink-3); font-size: 12.5px; margin: 2px 0 0; }
+    .field { margin-bottom: 13px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink-2); margin-bottom: 5px; }
+    .field input, .field select {
+      width: 100%; height: 40px; padding: 0 11px;
+      border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+      background: var(--surface); font-family: var(--font-sans); font-size: 13.5px; color: var(--ink);
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--t1-primary);
+      box-shadow: 0 0 0 3px var(--t1-primary-ring);
+    }
+    .btn-primary {
+      width: 100%; height: 40px; border: none; border-radius: var(--radius-md);
+      background: var(--t1-primary); color: #fff; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--t1-primary-deep); }
+    .btn-primary:disabled { opacity: 0.65; cursor: wait; }
+    .login-err {
+      margin-top: 12px; padding: 9px 11px; border-radius: var(--radius-sm);
+      background: var(--err-bg); color: var(--err); font-size: 12.5px;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 30; height: 56px;
+      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1280px; height: 100%; margin: 0 auto; padding: 0 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .top-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .top-brand .brand-icon { width: 30px; height: 30px; border-radius: 8px; }
+    .top-title { font-family: var(--font-serif); font-size: 16px; font-weight: 700; white-space: nowrap; }
+    .top-tag {
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      background: var(--t1-primary-soft); color: var(--t1-primary-deep); font-weight: 500;
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .seg {
+      display: inline-flex; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 2px; gap: 2px;
+    }
+    .seg button {
+      border: none; background: transparent; padding: 4px 9px; border-radius: 6px;
+      font-size: 12px; font-weight: 500; color: var(--ink-2); cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--surface); color: var(--t1-primary-deep);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+    .chip-btn {
+      display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface);
+      color: var(--ink-2); font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .chip-btn:hover { border-color: var(--t1-primary); color: var(--ink); }
+    .chip-btn.danger:hover { border-color: var(--err); color: var(--err); }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 18px 20px 40px; }
+
+    /* KPI Row */
+    .kpi-row {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px; margin-bottom: 16px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+    .kpi-val { font-size: 22px; font-weight: 700; color: var(--ink); }
+    .kpi-sub { font-size: 11.5px; color: var(--ink-3); margin-top: 3px; }
+
+    /* Main Split */
+    .main-grid {
+      display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 16px; align-items: start;
+    }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+
+    .card-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .card-title { font-size: 14.5px; font-weight: 600; margin: 0; display: flex; align-items: center; gap: 7px; }
+    .card-meta { font-size: 12px; color: var(--ink-3); }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500;
+      background: #EDF2F2; color: var(--ink-2);
+    }
+    .pill.t1 { background: var(--t1-primary-soft); color: var(--t1-primary-deep); }
+    .pill.ok { background: var(--ok-bg); color: var(--ok); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn); }
+    .pill.err { background: var(--err-bg); color: var(--err); }
+
+    /* Account Cards */
+    .acct-list { display: flex; flex-direction: column; gap: 12px; }
+    .acct-card {
+      border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 14px 16px; background: var(--surface);
+    }
+    .acct-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .acct-name { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .acct-email { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+    .acct-total { text-align: right; }
+    .acct-total-num { font-size: 16px; font-weight: 700; color: var(--t1-primary-deep); }
+    .acct-total-sub { font-size: 11px; color: var(--ink-3); }
+
+    /* Quota mini bars inside account */
+    .q-bars {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px; margin-bottom: 12px; padding: 10px 12px;
+      border-radius: var(--radius-sm); background: var(--surface-muted); border: 1px solid var(--border);
+    }
+    .q-item-top { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
+    .bar-track { height: 6px; background: #E5EEEE; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--t1-primary); border-radius: 999px; }
+    .bar-fill.low { background: var(--warn); }
+    .bar-fill.crit { background: var(--err); }
+
+    /* Device rows under account */
+    .dev-list { display: flex; flex-direction: column; gap: 8px; }
+    .dev-row {
+      padding: 9px 11px; border-radius: var(--radius-sm);
+      background: var(--surface-muted); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .dev-row-top {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot.on { background: var(--ok); }
+    .dot.off { background: #B0BFC1; }
+    .dev-stats {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+      font-size: 11.5px; color: var(--ink-3);
+    }
+
+    /* Chart & Model list */
+    .chart-svg { width: 100%; height: 132px; display: block; }
+    .model-list { display: flex; flex-direction: column; gap: 9px; }
+    .model-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+
+    /* Code box for install commands */
+    .cmd-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm);
+      background: #131B1C; color: #D9EDED; font-family: var(--font-mono);
+      font-size: 11.5px; line-height: 1.5; word-break: break-all; white-space: pre-wrap;
+    }
+    .cmd-hd {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 10px; font-size: 12px; color: var(--ink-2); font-weight: 500;
+    }
+
+    /* Modal */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(17, 25, 26, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      width: 100%; max-width: 560px; max-height: 85dvh; overflow-y: auto;
+      background: var(--surface); border-radius: 16px; padding: 20px 22px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .mobile-nav { display: none; }
+
+    @media (max-width: 767px) {
+      .topbar { height: 50px; }
+      .topbar-inner { padding: 0 12px; }
+      .top-tag, .user-name { display: none; }
+      .top-title { font-size: 14.5px; }
+      .container { padding: 12px 12px calc(76px + env(safe-area-inset-bottom)); }
+      .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .kpi-val { font-size: 18px; }
+      .main-grid { grid-template-columns: 1fr; gap: 12px; }
+      .q-bars { grid-template-columns: 1fr; }
+
+      body[data-tab="overview"] [data-section="accounts"],
+      body[data-tab="overview"] [data-section="onboard"] { display: none; }
+      body[data-tab="accounts"] [data-section="overview"],
+      body[data-tab="accounts"] [data-section="onboard"] { display: none; }
+      body[data-tab="onboard"] [data-section="overview"],
+      body[data-tab="onboard"] [data-section="accounts"] { display: none; }
+
+      .mobile-nav {
+        display: grid; grid-template-columns: repeat(3, 1fr);
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+        background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
+        border-top: 1px solid var(--border);
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      }
+      .mobile-nav button {
+        border: none; background: transparent;
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 5px 0; font-size: 11px; font-weight: 500; color: var(--ink-3); cursor: pointer;
+      }
+      .mobile-nav button.active { color: var(--t1-primary-deep); font-weight: 600; }
+    }
+  </style>
+</head>
+<body data-tab="accounts">
+
+  <!-- LOGIN -->
+  <section id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="brand-mark">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
+        </div>
+        <div>
+          <h1 class="login-title">他山 AI 额度总览</h1>
+          <p class="login-sub mono" id="loginHost">preview.tashan.ac.cn/quota</p>
+        </div>
+      </div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="username">管理员账号</label>
+          <input id="username" autocomplete="username" placeholder="请输入账号" required />
+        </div>
+        <div class="field">
+          <label for="password">密码</label>
+          <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" required />
+        </div>
+        <button id="loginBtn" type="submit" class="btn-primary">登录平台</button>
+        <div id="loginErr" class="login-err hidden"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="top-brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
+          </div>
+          <span class="top-title">AI 额度总览</span>
+          <span class="top-tag">家庭组 · 多设备</span>
+        </div>
+        <div class="top-actions">
+          <div class="seg" id="scopeSeg">
+            <button type="button" data-scope="today">今天</button>
+            <button type="button" data-scope="7d" class="active">近7天</button>
+            <button type="button" data-scope="all">全部</button>
+          </div>
+          <button id="refreshBtn" class="chip-btn" type="button">刷新</button>
+          <span id="userName" class="user-name" style="font-size:12.5px; color:var(--ink-2);"></span>
+          <button id="logoutBtn" class="chip-btn" type="button">退出</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Top KPIs -->
+      <section class="kpi-row" data-section="overview">
+        <div class="card">
+          <div class="kpi-label">接入成员 / 设备</div>
+          <div class="kpi-val mono" id="kpiDevices">-- / --</div>
+          <div class="kpi-sub mono" id="kpiOnline">在线 -- 台</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">全池新输入 Input</div>
+          <div class="kpi-val mono" id="kpiIn">--</div>
+          <div class="kpi-sub mono" id="kpiCalls">-- 次调用</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">全池输出 Output</div>
+          <div class="kpi-val mono" id="kpiOut">--</div>
+          <div class="kpi-sub">含推理与回复生成</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">全池缓存命中 Cache</div>
+          <div class="kpi-val mono" id="kpiCache">--</div>
+          <div class="kpi-sub">低权重历史上下文复用</div>
+        </div>
+      </section>
+
+      <div class="main-grid">
+        <!-- Left: Accounts & Devices -->
+        <section class="card" data-section="accounts">
+          <div class="card-hd">
+            <h2 class="card-title">账号与家庭组成员明细</h2>
+            <span class="card-meta mono" id="syncTime">--:--:--</span>
+          </div>
+          <div id="accountsList" class="acct-list"></div>
+        </section>
+
+        <!-- Right: Charts + Onboarding -->
+        <div class="stack">
+          <section class="card" data-section="overview">
+            <div class="card-hd">
+              <h2 class="card-title">全家庭组每日消耗趋势</h2>
+              <span class="card-meta">Input + Output</span>
+            </div>
+            <svg id="dailyChart" class="chart-svg" viewBox="0 0 360 132" preserveAspectRatio="none"></svg>
+          </section>
+
+          <section class="card" data-section="overview">
+            <div class="card-hd">
+              <h2 class="card-title">近 7 天按模型消耗分布</h2>
+              <span class="card-meta">全设备汇总</span>
+            </div>
+            <div id="modelList" class="model-list"></div>
+          </section>
+
+          <section class="card" id="onboardCard" data-section="onboard">
+            <div class="card-hd">
+              <h2 class="card-title">新增家庭组成员 / 设备</h2>
+              <span class="pill t1">仅传数字 · 零正文</span>
+            </div>
+            <form id="addDeviceForm">
+              <div class="field">
+                <label>成员名称（同账号多设备填相同名称）</label>
+                <input id="fAcctName" placeholder="例如：张三 / 郑博元（主号）" required />
+              </div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                <div class="field">
+                  <label>账号归属</label>
+                  <select id="fAcctType">
+                    <option value="family">家庭组成员账号</option>
+                    <option value="owner">主号共用设备</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>设备名称</label>
+                  <input id="fDevName" placeholder="例如：MacBook Pro / Windows" required />
+                </div>
+              </div>
+              <div class="field">
+                <label>Google 账号备注（可选）</label>
+                <input id="fAcctEmail" placeholder="例如：member@gmail.com" />
+              </div>
+              <button type="submit" class="btn-primary">生成专属一键接入命令</button>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="mobile-nav" id="mobileNav">
+      <button type="button" data-tab="accounts" class="active">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>成员</span>
+      </button>
+      <button type="button" data-tab="overview">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>总览</span>
+      </button>
+      <button type="button" data-tab="onboard">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        <span>接入</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Install Command Modal -->
+  <div id="cmdModalMask" class="modal-mask hidden">
+    <div class="modal">
+      <div class="card-hd" style="margin-bottom:8px;">
+        <h3 class="card-title" id="cmdModalTitle">设备一键接入命令</h3>
+        <button id="cmdModalClose" class="chip-btn" type="button">关闭</button>
+      </div>
+      <p style="font-size:12.5px; color:var(--ink-2); margin:0 0 10px;">
+        将下方对应系统的命令发给该成员运行即可。脚本开源透明，<strong>仅统计并上传本地 Token 数字和剩余额度 %，绝不读取聊天正文或代码</strong>。
+      </p>
+      <div class="cmd-hd"><span>macOS / Linux（单次测试 + 每 5 分钟定时上报）</span><button class="chip-btn" type="button" id="copyUnixBtn">复制</button></div>
+      <div class="cmd-box" id="cmdUnix"></div>
+      <div class="cmd-hd"><span>Windows PowerShell（单次测试 + 定时上报）</span><button class="chip-btn" type="button" id="copyWinBtn">复制</button></div>
+      <div class="cmd-box" id="cmdWin"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = { scope: "7d", user: null, data: null };
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function fmtNum(n) {
+      const v = Number(n || 0);
+      if (v >= 1_000_000_000) return (v / 1_000_000_000).toFixed(2) + "B";
+      if (v >= 1_000_000) return (v / 1_000_000).toFixed(2) + "M";
+      if (v >= 10_000) return (v / 1_000).toFixed(1) + "K";
+      return v.toLocaleString("en-US");
+    }
+    function fmtIsoLocal(iso) {
+      if (!iso) return "尚未同步";
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return iso;
+        const p = (x) => String(x).padStart(2, "0");
+        return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      } catch { return iso; }
+    }
+    function baseUrl() {
+      const u = new URL(window.location.href);
+      const path = u.pathname.endsWith("/") ? u.pathname : u.pathname + "/";
+      return `${u.origin}${path}`;
+    }
+
+    function showInstallModal(devName, token) {
+      const base = baseUrl();
+      const agentUrl = `${base}agent.py`;
+      const ingestUrl = `${base}api/ingest`;
+
+      const unixCmd = [
+        `mkdir -p ~/.tashan-quota && curl -fsSL "${agentUrl}" -o ~/.tashan-quota/agent.py`,
+        `python3 ~/.tashan-quota/agent.py --server "${ingestUrl}" --token "${token}" --fetch-quota`,
+        `(crontab -l 2>/dev/null | grep -v tashan-quota; echo '*/5 * * * * /usr/bin/python3 ~/.tashan-quota/agent.py --server "${ingestUrl}" --token "${token}" --fetch-quota >/dev/null 2>&1') | crontab -`
+      ].join(" && \\\n");
+
+      const winCmd = [
+        `New-Item -ItemType Directory -Force "$HOME\\.tashan-quota" | Out-Null; Invoke-WebRequest -Uri "${agentUrl}" -OutFile "$HOME\\.tashan-quota\\agent.py"`,
+        `python "$HOME\\.tashan-quota\\agent.py" --server "${ingestUrl}" --token "${token}" --fetch-quota`,
+        `schtasks /Create /F /SC MINUTE /MO 5 /TN "TashanQuotaSync" /TR "python \\"$HOME\\.tashan-quota\\agent.py\\" --server \\"${ingestUrl}\\" --token \\"${token}\\" --fetch-quota"`
+      ].join("; ");
+
+      $("cmdModalTitle").textContent = `接入命令 · ${devName}`;
+      $("cmdUnix").textContent = unixCmd;
+      $("cmdWin").textContent = winCmd;
+      $("cmdModalMask").classList.remove("hidden");
+    }
+
+    function showLogin(msg) {
+      $("appView").classList.add("hidden");
+      $("loginView").classList.remove("hidden");
+      if (msg) { $("loginErr").textContent = msg; $("loginErr").classList.remove("hidden"); }
+    }
+    function showApp(user) {
+      state.user = user;
+      $("loginView").classList.add("hidden");
+      $("appView").classList.remove("hidden");
+      $("userName").textContent = user.display_name || user.username || "";
+      if (user.role !== "admin") $("onboardCard").classList.add("hidden");
+      fetchDashboard();
+    }
+
+    async function checkAuth() {
+      try {
+        const r = await fetch("api/me", { credentials: "same-origin" });
+        if (r.ok) {
+          const u = await r.json();
+          if (u.authenticated) { showApp(u); return; }
+        }
+      } catch {}
+      showLogin();
+    }
+
+    async function fetchDashboard() {
+      try {
+        const r = await fetch("api/dashboard", { credentials: "same-origin" });
+        if (r.status === 401) { showLogin("登录已过期，请重新登录"); return; }
+        if (!r.ok) return;
+        state.data = await r.json();
+        render(state.data);
+      } catch {}
+    }
+
+    function render(data) {
+      const sum = data.summary || {};
+      const tot = ((sum.totals || {})[state.scope]) || { calls: 0, input: 0, output: 0, cache_read: 0 };
+      $("kpiDevices").textContent = `${sum.accounts_count || 0} / ${sum.devices_count || 0}`;
+      $("kpiOnline").textContent = `近 20 分钟活跃 ${sum.online_devices || 0} 台`;
+      $("kpiIn").textContent = fmtNum(tot.input);
+      $("kpiCalls").textContent = `${(tot.calls || 0).toLocaleString("en-US")} 次调用`;
+      $("kpiOut").textContent = fmtNum(tot.output);
+      $("kpiCache").textContent = fmtNum(tot.cache_read);
+      $("syncTime").textContent = (data.server_time || "").slice(11, 19);
+
+      // Accounts
+      const accounts = data.accounts || [];
+      const grandTotal = accounts.reduce((acc, a) => {
+        const b = (a.scopes || {})[state.scope] || {};
+        return acc + (b.input || 0) + (b.output || 0);
+      }, 0);
+
+      $("accountsList").innerHTML = accounts.length ? accounts.map(a => {
+        const ab = (a.scopes || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 };
+        const aTot = (ab.input || 0) + (ab.output || 0);
+        const share = grandTotal > 0 ? Math.round((aTot / grandTotal) * 100) : 0;
+        const q = a.quota || {};
+        const hasQ = q.gemini_weekly_remaining_pct != null || q.gemini_5h_remaining_pct != null;
+
+        const qHtml = hasQ ? `
+          <div class="q-bars">
+            <div>
+              <div class="q-item-top">
+                <span>Gemini 周额度剩余</span>
+                <strong class="mono">${q.gemini_weekly_remaining_pct != null ? q.gemini_weekly_remaining_pct + "%" : "--"}</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill ${q.gemini_weekly_remaining_pct <= 15 ? 'crit' : (q.gemini_weekly_remaining_pct <= 35 ? 'low' : '')}" style="width:${q.gemini_weekly_remaining_pct || 0}%"></div></div>
+            </div>
+            <div>
+              <div class="q-item-top">
+                <span>5 小时滚动额度</span>
+                <strong class="mono">${q.gemini_5h_remaining_pct != null ? q.gemini_5h_remaining_pct + "%" : "--"}</strong>
+              </div>
+              <div class="bar-track"><div class="bar-fill ${q.gemini_5h_remaining_pct <= 15 ? 'crit' : (q.gemini_5h_remaining_pct <= 35 ? 'low' : '')}" style="width:${q.gemini_5h_remaining_pct || 0}%"></div></div>
+            </div>
+          </div>
+        ` : "";
+
+        const devsHtml = (a.devices || []).map(dev => {
+          const db = (dev.scopes || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 };
+          const dTot = (db.input || 0) + (db.output || 0);
+          const dShare = aTot > 0 ? Math.round((dTot / aTot) * 100) : 0;
+          const actions = state.user && state.user.role === "admin"
+            ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-show-cmd="${esc(dev.device_id)}">接入命令</button>
+               <button class="chip-btn danger" style="height:24px; padding:0 7px; font-size:11px;" data-del-dev="${esc(dev.device_id)}">移除</button>`
+            : "";
+          return `
+            <div class="dev-row">
+              <div class="dev-row-top">
+                <span style="display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px;">
+                  <span class="dot ${dev.online ? 'on' : 'off'}"></span>
+                  ${esc(dev.device_name)}
+                  <span class="pill mono" style="font-size:10.5px;">${dShare}%</span>
+                </span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span class="mono" style="font-weight:600; font-size:12.5px;">${fmtNum(dTot)}</span>
+                  ${actions}
+                </div>
+              </div>
+              <div class="dev-stats mono">
+                <span>In ${fmtNum(db.input)} · Out ${fmtNum(db.output)} · Cache ${fmtNum(db.cache_read)}</span>
+                <span>同步 ${fmtIsoLocal(dev.updated_at)}</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="acct-card">
+            <div class="acct-top">
+              <div>
+                <div class="acct-name">
+                  ${esc(a.account_name)}
+                  <span class="pill ${a.account_type === 'owner' ? 't1' : ''}">${a.account_type === 'owner' ? '主号池' : '家庭组'}</span>
+                  <span class="pill mono">占全池 ${share}%</span>
+                </div>
+                ${a.account_email ? `<div class="acct-email mono">${esc(a.account_email)}</div>` : ""}
+              </div>
+              <div class="acct-total">
+                <div class="acct-total-num mono">${fmtNum(aTot)}</div>
+                <div class="acct-total-sub mono">In ${fmtNum(ab.input)} / Out ${fmtNum(ab.output)}</div>
+              </div>
+            </div>
+            ${qHtml}
+            <div class="dev-list">${devsHtml}</div>
+          </div>
+        `;
+      }).join("") : `<div style="text-align:center; padding:24px; color:var(--ink-3);">暂无已接入成员，请在右侧添加</div>`;
+
+      // Bind device buttons
+      const devIndex = {};
+      accounts.forEach(a => (a.devices || []).forEach(d => { devIndex[d.device_id] = d; }));
+      $("accountsList").querySelectorAll("[data-show-cmd]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const d = devIndex[btn.dataset.showCmd];
+          if (d) showInstallModal(d.device_name, d.ingest_token || "");
+        });
+      });
+      $("accountsList").querySelectorAll("[data-del-dev]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.delDev;
+          if (!confirm(`确定移除设备 ${id} 吗？移除后该设备原有 Token 将立即失效。`)) return;
+          const r = await fetch(`api/admin/devices/${encodeURIComponent(id)}`, { method: "DELETE", credentials: "same-origin" });
+          if (r.ok) fetchDashboard();
+        });
+      });
+
+      // Daily Chart
+      const days = (data.by_day || []).slice(-10);
+      const svg = $("dailyChart");
+      if (!days.length) {
+        svg.innerHTML = `<text x="180" y="70" text-anchor="middle" fill="#7A8C8E" font-size="12">暂无趋势数据</text>`;
+      } else {
+        const vals = days.map(d => (d.input || 0) + (d.output || 0));
+        const maxV = Math.max(1, ...vals);
+        const w = 360, h = 132, padB = 22, padT = 14;
+        const barW = Math.min(28, (w - 20) / days.length - 8);
+        const step = (w - 20) / days.length;
+        svg.innerHTML = days.map((d, i) => {
+          const total = vals[i];
+          const bh = Math.max(3, Math.round((total / maxV) * (h - padB - padT)));
+          const x = 10 + i * step + (step - barW) / 2;
+          const y = h - padB - bh;
+          return `
+            <g>
+              <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh}" rx="4" fill="#4FA8AA" opacity="0.88">
+                <title>${d.date}: In ${fmtNum(d.input)} / Out ${fmtNum(d.output)}</title>
+              </rect>
+              <text x="${(x + barW / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle" fill="#7A8C8E" font-size="9.5" font-family="JetBrains Mono, monospace">${d.date.slice(5)}</text>
+            </g>
+          `;
+        }).join("");
+      }
+
+      // Models
+      const models = (data.by_model_7d || []).slice(0, 7);
+      const maxM = Math.max(1, ...models.map(m => (m.input || 0) + (m.output || 0)));
+      $("modelList").innerHTML = models.length ? models.map(m => {
+        const tot = (m.input || 0) + (m.output || 0);
+        const pct = Math.max(2, Math.round((tot / maxM) * 100));
+        return `
+          <div>
+            <div class="model-top">
+              <span class="mono" style="color:var(--ink);">${esc(m.model)}</span>
+              <span class="mono" style="color:var(--ink-2);">${fmtNum(tot)} (${m.calls}次)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("") : `<div style="color:var(--ink-3); font-size:12.5px;">暂无模型统计</div>`;
+    }
+
+    // Events
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("loginErr").classList.add("hidden");
+      $("loginBtn").disabled = true;
+      try {
+        const r = await fetch("api/login", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: $("username").value.trim(), password: $("password").value }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { $("loginErr").textContent = d.error || "登录失败"; $("loginErr").classList.remove("hidden"); }
+        else { $("password").value = ""; showApp(d); }
+      } catch {
+        $("loginErr").textContent = "网络异常"; $("loginErr").classList.remove("hidden");
+      } finally { $("loginBtn").disabled = false; }
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      await fetch("api/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+      showLogin();
+    });
+
+    $("refreshBtn").addEventListener("click", () => fetchDashboard());
+
+    $("scopeSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-scope]");
+      if (!btn) return;
+      state.scope = btn.dataset.scope;
+      $("scopeSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+      if (state.data) render(state.data);
+    });
+
+    $("addDeviceForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = {
+        account_name: $("fAcctName").value.trim(),
+        account_type: $("fAcctType").value,
+        device_name: $("fDevName").value.trim(),
+        account_email: $("fAcctEmail").value.trim(),
+      };
+      const r = await fetch("api/admin/devices", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { alert(d.error || "添加失败"); return; }
+      $("fDevName").value = "";
+      fetchDashboard();
+      if (d.device) showInstallModal(d.device.device_name, d.device.ingest_token);
+    });
+
+    $("cmdModalClose").addEventListener("click", () => $("cmdModalMask").classList.add("hidden"));
+    $("cmdModalMask").addEventListener("click", (e) => { if (e.target === $("cmdModalMask")) $("cmdModalMask").classList.add("hidden"); });
+
+    function bindCopy(btnId, srcId) {
+      $(btnId).addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText($(srcId).textContent);
+          $(btnId).textContent = "已复制";
+          setTimeout(() => ($(btnId).textContent = "复制"), 1500);
+        } catch {}
+      });
+    }
+    bindCopy("copyUnixBtn", "cmdUnix");
+    bindCopy("copyWinBtn", "cmdWin");
+
+    $("mobileNav").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-tab]");
+      if (!btn) return;
+      document.body.dataset.tab = btn.dataset.tab;
+      $("mobileNav").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+
+    if ($("loginHost")) $("loginHost").textContent = window.location.host + window.location.pathname;
+    checkAuth();
+    setInterval(() => { if (!document.hidden && !$("appView").classList.contains("hidden")) fetchDashboard(); }, 30000);
+  </script>
+</body>
+</html>
