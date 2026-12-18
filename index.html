@@ -707,7 +707,7 @@
 
       if (data.invite_code && $("aiInvitePrompt")) {
         const joinUrl = `${baseUrl()}join.md`;
-        $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，先审阅代码向我说明隐私边界，再和我确认昵称、设备代号与登录账密后，帮我接入他山 AI 额度监控。邀请码：${data.invite_code}`;
+        $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入他山 AI 使用全景平台。邀请码：${data.invite_code}`;
       }
 
       // Accounts

@@ -356,37 +356,42 @@ def reset_invite(data_dir: Path) -> str:
 
 
 def render_join_markdown(base_url: str) -> str:
-    return f"""# 他山 AI 额度监控 · 智能体交互式接入协议
+    return f"""# 他山 AI 使用全景 · 智能体交互式接入协议
 
-你是用户本机的 AI 智能体。**重要原则：不要在未经用户确认前直接上传任何数据！**
-请严格按以下「两轮轻量交互」流程陪用户完成设置，让用户全程知情、安心且有参与感。
+你是用户本机的 AI 智能体。
+**核心原则**：
+1. **先透明、再授权**：未经用户明确确认前，**禁止**向服务器发送任何注册或上报请求。
+2. **全程聊天框搞定**：所有设置（昵称、设备代号、各工具额度来源、登录账密）都在聊天框里一次性聊清并自动配好，**不要让用户自己去网页点按钮配置**。
+3. **眼见为实截屏验收**：接入完成后，自主登录网页把「我的」和「团队」视图截屏展示给用户验收。
 
 ---
 
-## 第一轮：先审代码 + 主动透明说明 + 一次性确认设置（本轮禁止上传！）
+## 第一轮：审源码 + `--dry-run` 试跑 + 主动汇报与确认（本轮禁止上传！）
 
-1. **下载并阅读脚本源码**：
+1. **下载并亲自阅读脚本源码**：
    - 下载 `{base_url}agent.py` 到 `~/.tashan-quota/agent.py`（Windows 放到 `$HOME\\.tashan-quota\\agent.py`）。
-   - 亲自阅读一遍该脚本源码，确认其行为。
-2. **本地试跑 `--dry-run`（不发网络请求）**：
+   - 通读一遍 `agent.py`，确认其行为。
+2. **本机试跑 `--dry-run`（纯本地，不发网络请求）**：
    - macOS / Linux：`python3 ~/.tashan-quota/agent.py --server "{base_url}api/ingest" --token "dry-run" --dry-run`
    - Windows PowerShell：`python "$HOME\\.tashan-quota\\agent.py" --server "{base_url}api/ingest" --token "dry-run" --dry-run`
-3. **在聊天框里主动向用户汇报，并一次性询问 4 个设置项（等用户回复后再继续！）**：
-   - **主动说明隐私边界**（自然、清晰地告诉用户）：
-     - 这个脚本是纯 Python 明文开源的，你已经亲自读过并跑了 `--dry-run`；
-     - **只统计并上传什么**：本机 Antigravity / Codex / Claude Code 的纯数字 Token 计数（`input` / `output` / `cache_read`）、模型名、日期（`YYYY-MM-DD`）、系统类型及可选 `agy usage` 剩余百分比（顺手把刚才 `--dry-run` 看到的近 7 天纯数字概览展示给用户看）；
-     - **绝不读取、绝不上传什么**：**不会**上传任何聊天记录、提示词、代码、文件路径、项目名，也**不会**上传你的真实电脑主机名。
-   - **主动在聊天框里请用户确认/自定义以下信息**（一次问齐，用户也可以直接说“默认/随机”）：
-     1. **展示昵称/代号**：你在面板里想叫什么名字？（可用昵称，不强求真名）
-     2. **设备自定义代号**：想给当前这台电脑起个什么好玩的代号？（例如「炼丹炉」「主力 Mac」，绝不暴露真实主机名）
-     3. **监控台登录账号与密码**：想自己设置成什么账号和密码？（也可以直接回复「帮我随机生成」，之后随时都能在网页右上角改密）
-     4. **确认授权**：是否确认按以上配置完成接入并开启每 5 分钟静默同步？
+3. **在聊天框里用自然、友好的口吻向用户汇报并一次性询问以下内容（等用户回复后再继续）**：
+   - **① 主动透明说明隐私边界**：
+     - 明确告诉用户你已经亲自读过 `agent.py` 明文源码并跑了 `--dry-run`，目前**尚未上传任何数据**；
+     - **只统计并上传**：本机各 AI 工具按天汇总后的纯数字（`input / output / cache_read` Token 数、调用次数、模型名、系统类型，以及可选 `agy usage` 剩余百分比）；
+     - **绝对不读取、不上传**：任何聊天记录、提示词、代码、文件路径、项目名，也**绝不上传真实电脑主机名**。
+   - **② 展示本机 `--dry-run` 侦测到的工具与近 7 天纯数字预览**（只列出本机实际检测到有数据的工具，例如 Antigravity / Codex / Claude Code）。
+   - **③ 一次性请用户确认或自定义 4 项设置（带默认值，用户一句话即可回复）**：
+     1. **展示昵称**：在团队面板里想叫什么名字？（可用真名或昵称）
+     2. **自定义设备代号**：给当前电脑起个什么代号？（例如「MacBook Air」「炼丹炉」，不暴露真实主机名）
+     3. **各工具额度来源**（仅针对上面本机实际检测到的工具提问）：默认均按**本人自有额度**记录；如果其中有使用别人共享/家庭组额度的，请说明来源人名（例如「Antigravity 用的是郑博元额度」）。
+     4. **平台登录账号与密码**：想自己设一组账号密码（密码 ≥ 6 位），还是让我帮你自动生成？
+     - 顺手给用户一句示范回复，例如：「叫小明，设备叫炼丹炉，Antigravity用的是郑博元的额度，账密帮我随机生成，确认接入」。
 
 ---
 
-## 第二轮：获得用户明确确认后，自动完成接入并汇报
+## 第二轮：收到用户确认后，全自动完成接入并截屏验收
 
-1. **调用自助注册接口** `POST {base_url}api/join`（使用用户确认的设置，**不要传真实主机名**）：
+1. **调用自助注册接口** `POST {base_url}api/join`（**不要传真实主机名**，把用户确认的 `quota_sources` 和账密一次提交）：
 ```json
 {{
   "invite_code": "<用户提供的邀请码>",
@@ -394,26 +399,33 @@ def render_join_markdown(base_url: str) -> str:
   "device_name": "<用户自选的设备代号>",
   "username": "<可选，用户自设的登录账号；留空则自动生成>",
   "password": "<可选，用户自设的登录密码（>=6位）；留空则自动生成>",
-  "account_type": "family",
+  "quota_sources": {{"antigravity": "郑博元"}},
   "platform": "<darwin|win32|linux>"
 }}
 ```
-   - 若返回 `409`（账号名已被占用），告知用户换一个账号名再试；
-   - 成功返回 `device.ingest_token` 和 `viewer_account`（含最终生效的 `username`，若为自动生成还会返回初始 `password`）。
+   - `quota_sources` 只放**非本人**的共享额度来源（例如某工具用本人额度则省略该 key，全部用本人额度传 `{{}}`）。
+   - 若返回 `409`（账号名已被占用），礼貌请用户换一个账号名。
+   - 成功返回 `device.ingest_token` 和 `viewer_account`（含生效的 `username` 与 `password`）。
 
-2. **执行首次上报**（验证返回 `OK (200)`）：
+2. **执行首次真实上报并核验 `OK (200)`**：
    - macOS / Linux：`python3 ~/.tashan-quota/agent.py --server "{base_url}api/ingest" --token "<ingest_token>" --fetch-quota`
    - Windows PowerShell：`python "$HOME\\.tashan-quota\\agent.py" --server "{base_url}api/ingest" --token "<ingest_token>" --fetch-quota`
 
 3. **配置每 5 分钟静默自动同步**：
-   - **macOS**：写入并加载 `~/Library/LaunchAgents/cn.ac.tashan.quota-sync.plist`（`StartInterval=300`，`RunAtLoad=true`）或 `crontab`（`*/5 * * * *`）；
+   - **macOS**：创建并加载 `~/Library/LaunchAgents/cn.ac.tashan.quota-sync.plist`（`StartInterval=300`，`RunAtLoad=true`），或写入 `crontab`（`*/5 * * * *`）；
    - **Linux**：写入 `crontab`（`*/5 * * * *`）或 `systemd --user` timer；
    - **Windows**：用 `schtasks /Create /F /SC MINUTE /MO 5 /TN "TashanQuotaSync" ...` 创建计划任务。
 
-4. **向用户汇报完成结果**：
-   - 确认首次上报成功，已覆盖本机 Antigravity / Codex / Claude Code；
-   - 给出监控台地址 `{base_url}`、用户刚设好（或自动生成）的登录账号与密码（若是自动生成的密码，提醒登录后可点右上角「改密」修改）；
-   - 告知用户在网页上可以切换到 **「我的面板」** 查看个人各工具消耗占比，也能随时给设备改代号。
+4. **自主登录网页截屏验收（核心体验！）**：
+   - 使用你本机可用的浏览器工具或无头 Playwright，打开 `{base_url}`，用刚刚注册生效的 `username` 和 `password` 自动登录：
+     - 截取 **「我的」个人视图** 截图（确认个人设备代号、各工具占比、额度来源标注与最新数据均已正确展示）；
+     - 切换到 **「团队」全景视图** 再截一张图（确认已正确出现在团队成员列表中）；
+   - 将截图直接展示/发给用户验收。（如果当前环境确实没有任何浏览器或截屏工具，则降级调用 `GET {base_url}api/dashboard` 核验在线状态与数据后如实说明，不要因此卡住流程。）
+
+5. **向用户做最终汇报**：
+   - 附上验收截图，说明「成员名 · 设备代号 · 工具与额度来源标注 · 首次上报 `OK 200` · 每 5 分钟自动同步已开启」；
+   - 给出查看地址 `{base_url}`、登录账号与密码（若是自动生成密码，提醒可在右上角「改密」）；
+   - 告知用户：**以后想改设备代号、调整某个工具的额度来源或暂停同步，不用去网页折腾，直接在这里跟你说一声就能改好**。
 """
 
 
@@ -761,6 +773,16 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 account_id = sanitize_id(str(body.get("account_id") or uname_base))
                 device_id = sanitize_id(str(body.get("device_id") or f"{account_id}-{device_name}"))
 
+                raw_qs = body.get("quota_sources")
+                clean_qs: dict[str, str] = {}
+                if isinstance(raw_qs, dict):
+                    for k, v in raw_qs.items():
+                        tk = str(k or "").strip().lower()
+                        tv = str(v or "").strip()[:32]
+                        if tk in ("antigravity", "codex", "claude") and tv and tv not in ("self", "本人"):
+                            clean_qs[tk] = tv
+                member_type = "agent" if body.get("member_type") == "agent" else "human"
+
                 with _STORE_LOCK:
                     ureg = read_json(users_file, {"users": {}})
                     users = ureg.setdefault("users", {})
@@ -780,7 +802,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "account_id": account_id,
                         "account_name": member_name[:40],
                         "account_email": account_email[:80],
-                        "account_type": account_type,
+                        "member_type": member_type,
+                        "quota_sources": clean_qs,
                         "platform": str(body.get("platform") or "")[:40],
                         "ingest_token": ingest_token,
                         "created_at": now_iso(),
