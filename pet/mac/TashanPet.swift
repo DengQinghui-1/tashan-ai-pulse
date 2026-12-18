@@ -13,7 +13,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var refreshTimer: Timer?
 
     let collapsedSize = NSSize(width: 284, height: 228)
-    let expandedSize  = NSSize(width: 312, height: 530)
+    let expandedSize  = NSSize(width: 316, height: 530)
     var isExpanded = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -141,6 +141,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             }
         case "refresh":
             fetchAndPushData()
+        case "hide":
+            window.orderOut(nil)
+        case "resetPos":
+            resetPosition()
+        case "quit":
+            NSApp.terminate(nil)
         default:
             break
         }

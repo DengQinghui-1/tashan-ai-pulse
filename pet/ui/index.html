@@ -10,8 +10,8 @@
     --teal-dark: #2E7D7F;
     --ink: #1E293B;
     --muted: #64748B;
-    --glass: rgba(255, 255, 255, 0.90);
-    --glass-border: rgba(255, 255, 255, 0.72);
+    --glass: rgba(255, 255, 255, 0.92);
+    --glass-border: rgba(255, 255, 255, 0.78);
     --shadow: 0 10px 28px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
@@ -32,22 +32,24 @@
     justify-content: flex-end;
     padding: 8px 10px 10px;
     gap: 6px;
+    position: relative;
   }
 
-  /* Expandable Mini Monitor Card (above bubble) */
+  /* Expandable Mini Panel (Monitor OR Settings) — strictly bounded so top never clips */
   .mini-panel {
-    width: 288px;
-    background: rgba(255, 255, 255, 0.95);
+    width: 294px;
+    max-height: 296px;
+    background: rgba(255, 255, 255, 0.96);
     -webkit-backdrop-filter: blur(22px) saturate(160%);
     backdrop-filter: blur(22px) saturate(160%);
     border: 1px solid rgba(79, 168, 170, 0.28);
     border-radius: 18px;
-    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.06);
-    padding: 13px 14px;
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.06);
+    padding: 12px 13px;
     display: none;
     flex-direction: column;
-    gap: 10px;
-    animation: popUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    gap: 9px;
+    animation: popUp 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .mini-panel.open { display: flex; }
   @keyframes popUp {
@@ -69,89 +71,93 @@
     box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2);
   }
   .mp-dot.idle { background: #94A3B8; box-shadow: none; }
+  .mp-head-r { display: flex; align-items: center; gap: 6px; }
   .mp-sub { font-size: 11px; color: var(--muted); }
-  .pet-name-row {
-    display: flex; align-items: center; gap: 6px;
-    background: rgba(241, 245, 249, 0.72);
-    border-radius: 10px;
-    padding: 5px 8px;
+  .mp-icon-btn {
+    border: none; background: rgba(241, 245, 249, 0.85); color: var(--muted);
+    width: 22px; height: 22px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 12px;
   }
-  .pet-name-lbl { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
-  .pet-name-input {
-    flex: 1; min-width: 0; border: 1px solid transparent; background: transparent;
-    font-size: 12px; font-weight: 600; color: var(--ink);
-    padding: 2px 5px; border-radius: 6px; outline: none;
-    -webkit-user-select: text; user-select: text;
-  }
-  .pet-name-input:focus {
-    background: #fff; border-color: var(--teal);
-  }
-  .pet-name-save {
-    border: none; border-radius: 6px; padding: 3px 7px;
-    font-size: 10.5px; font-weight: 600; cursor: pointer;
-    background: rgba(79, 168, 170, 0.16); color: var(--teal-dark);
-  }
-  .pet-name-save:hover { background: rgba(79, 168, 170, 0.28); }
+  .mp-icon-btn:hover { background: rgba(79, 168, 170, 0.18); color: var(--teal-dark); }
 
-  .mp-grid {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  }
+  .mp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .mp-stat {
-    background: rgba(241, 245, 249, 0.75);
-    border-radius: 12px;
-    padding: 8px 10px;
+    background: rgba(241, 245, 249, 0.78);
+    border-radius: 11px;
+    padding: 7px 9px;
   }
   .mp-stat-lbl { font-size: 10px; color: var(--muted); }
-  .mp-stat-val { font-size: 16px; font-weight: 700; color: var(--teal-dark); margin-top: 2px; }
+  .mp-stat-val { font-size: 15px; font-weight: 700; color: var(--teal-dark); margin-top: 2px; }
   .mp-stat-sub { font-size: 10px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .mp-section-title {
     font-size: 11px; font-weight: 600; color: var(--muted);
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .mp-model-tag {
+    font-size: 10px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 175px;
   }
   .mp-team {
-    display: flex; flex-direction: column; gap: 5px;
+    display: flex; flex-direction: column; gap: 4px;
     max-height: 92px; overflow-y: auto;
   }
   .mp-member {
     display: flex; align-items: center; justify-content: space-between;
-    font-size: 11.5px; padding: 4px 8px; border-radius: 9px;
-    background: rgba(248, 250, 252, 0.85);
+    font-size: 11.5px; padding: 4px 8px; border-radius: 8px;
+    background: rgba(248, 250, 252, 0.9);
   }
   .mp-member-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .mp-member-name { font-weight: 600; white-space: nowrap; }
-  .mp-member-status { font-size: 10.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 108px; }
+  .mp-member-status { font-size: 10.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100px; }
   .mp-member-tok { font-size: 11px; color: var(--teal-dark); font-weight: 600; }
 
-  .skin-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 4px;
-    padding-top: 2px;
+  /* Settings View inside Mini Panel */
+  .pet-name-row {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(241, 245, 249, 0.8);
+    border-radius: 10px;
+    padding: 6px 8px;
   }
+  .pet-name-input {
+    flex: 1; min-width: 0; border: 1px solid rgba(148, 163, 184, 0.25); background: #fff;
+    font-size: 12px; font-weight: 600; color: var(--ink);
+    padding: 4px 7px; border-radius: 7px; outline: none;
+    -webkit-user-select: text; user-select: text;
+  }
+  .pet-name-input:focus { border-color: var(--teal); }
+  .pet-name-save {
+    border: none; border-radius: 7px; padding: 5px 10px;
+    font-size: 11px; font-weight: 600; cursor: pointer;
+    background: var(--teal); color: #fff;
+  }
+  .pet-name-save:hover { background: var(--teal-dark); }
+
+  .skin-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
   .skin-btn {
     flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-    padding: 4px 2px; border-radius: 9px; border: 1.5px solid transparent;
-    background: rgba(241, 245, 249, 0.65); cursor: pointer; transition: all 0.15s;
+    padding: 5px 2px; border-radius: 9px; border: 1.5px solid transparent;
+    background: rgba(241, 245, 249, 0.72); cursor: pointer; transition: all 0.15s;
   }
   .skin-btn:hover { background: rgba(79, 168, 170, 0.12); }
-  .skin-btn.active { border-color: var(--teal); background: rgba(79, 168, 170, 0.14); }
-  .skin-swatch { width: 14px; height: 14px; border-radius: 50%; }
+  .skin-btn.active { border-color: var(--teal); background: rgba(79, 168, 170, 0.16); }
+  .skin-swatch { width: 15px; height: 15px; border-radius: 50%; }
   .skin-name { font-size: 9.5px; color: var(--ink); font-weight: 500; }
 
-  .mp-footer {
-    display: flex; gap: 6px;
-  }
+  .mp-footer { display: flex; gap: 6px; }
   .mp-btn {
     flex: 1; border: none; border-radius: 10px; padding: 7px 10px;
     font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.15s;
   }
   .mp-btn-primary { background: var(--teal); color: #fff; }
   .mp-btn-primary:hover { background: var(--teal-dark); }
-  .mp-btn-ghost { background: rgba(241, 245, 249, 0.9); color: var(--ink); }
+  .mp-btn-ghost { background: rgba(241, 245, 249, 0.92); color: var(--ink); }
   .mp-btn-ghost:hover { background: #E2E8F0; }
 
-  /* Floating Status Bubble (matches reference screenshot!) */
+  /* Floating Status Bubble */
   .bubble {
-    max-width: 262px;
+    max-width: 264px;
     background: var(--glass);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
     backdrop-filter: blur(18px) saturate(160%);
@@ -161,7 +167,6 @@
     padding: 8px 12px;
     cursor: grab;
     transition: transform 0.18s ease, opacity 0.18s ease;
-    position: relative;
   }
   .bubble:active { cursor: grabbing; }
   .bubble-row {
@@ -173,35 +178,28 @@
     font-size: 10.5px; color: var(--muted); margin-top: 2px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .bubble-dot {
-    width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-    background: #22C55E;
-  }
+  .bubble-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #22C55E; }
   .bubble-dot.idle { background: #94A3B8; }
   .bubble-dot.warn { background: #F59E0B; }
 
   /* Animated Gemstone Sprite */
   .pet-wrap {
-    width: 118px; height: 102px;
+    width: 118px; height: 100px;
     display: flex; align-items: center; justify-content: center;
     cursor: grab;
     position: relative;
   }
   .pet-wrap:active { cursor: grabbing; }
   .pet-img {
-    max-width: 112px; max-height: 98px;
+    max-width: 110px; max-height: 96px;
     object-fit: contain;
     filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16));
     animation: floatBreath 3.2s ease-in-out infinite;
     transition: transform 0.18s ease;
     pointer-events: none;
   }
-  .pet-wrap:hover .pet-img {
-    transform: scale(1.06);
-  }
-  .pet-img.boing {
-    animation: boing 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+  .pet-wrap:hover .pet-img { transform: scale(1.06); }
+  .pet-img.boing { animation: boing 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
   @keyframes floatBreath {
     0%, 100% { transform: translateY(0px) scale(1); }
     50%      { transform: translateY(-5px) scale(1.025); }
@@ -213,7 +211,7 @@
     100% { transform: scale(1) translateY(0); }
   }
 
-  /* Bottom 3-Button Frosted Capsule (matches reference screenshot!) */
+  /* Bottom 3-Button Frosted Capsule */
   .capsule {
     display: flex; align-items: center; gap: 2px;
     background: var(--glass);
@@ -230,79 +228,121 @@
     background: transparent;
     color: #475569;
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer;
-    transition: all 0.15s;
+    cursor: pointer; transition: all 0.15s;
   }
-  .cap-btn:hover {
-    background: rgba(79, 168, 170, 0.16);
-    color: var(--teal-dark);
+  .cap-btn:hover { background: rgba(79, 168, 170, 0.16); color: var(--teal-dark); }
+  .cap-btn.active { background: rgba(79, 168, 170, 0.22); color: var(--teal-dark); }
+  .cap-sep { width: 1px; height: 14px; background: rgba(148, 163, 184, 0.28); }
+
+  /* Codex-style Right-Click Context Menu */
+  .ctx-menu {
+    position: fixed;
+    min-width: 158px;
+    background: rgba(255, 255, 255, 0.97);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
+    padding: 5px;
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 999;
+    animation: popUp 0.12s ease-out;
   }
-  .cap-btn.active {
-    background: rgba(79, 168, 170, 0.22);
-    color: var(--teal-dark);
+  .ctx-menu.open { display: flex; }
+  .ctx-item {
+    display: flex; align-items: center; gap: 8px;
+    border: none; background: transparent; width: 100%;
+    padding: 7px 10px; border-radius: 9px;
+    font-size: 12.5px; font-weight: 500; color: var(--ink);
+    cursor: pointer; text-align: left;
   }
-  .cap-sep {
-    width: 1px; height: 14px; background: rgba(148, 163, 184, 0.28);
-  }
+  .ctx-item:hover { background: rgba(79, 168, 170, 0.14); color: var(--teal-dark); }
+  .ctx-item.danger:hover { background: rgba(239, 68, 68, 0.12); color: #DC2626; }
+  .ctx-sep { height: 1px; background: rgba(148, 163, 184, 0.2); margin: 2px 6px; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<div class="stage">
-  <!-- Expandable Mini Monitor Panel -->
+<div class="stage" id="stage">
+  <!-- Expandable Mini Panel (Monitor Mode) -->
   <div class="mini-panel" id="miniPanel">
-    <div class="mp-head" data-drag="1">
-      <div class="mp-title">
-        <span class="mp-dot" id="mpDot"></span>
-        <span>他山 AI 协作看板</span>
+    <!-- Monitor Body -->
+    <div id="monitorBody" style="display:flex; flex-direction:column; gap:8px;">
+      <div class="mp-head" data-drag="1">
+        <div class="mp-title">
+          <span class="mp-dot" id="mpDot"></span>
+          <span>他山 AI 协作看板</span>
+        </div>
+        <div class="mp-head-r">
+          <span class="mp-sub mono" id="mpSyncTime">--:--</span>
+          <button class="mp-icon-btn" id="btnGoSettings" title="桌宠设置（改名/换肤）">⚙</button>
+        </div>
       </div>
-      <span class="mp-sub mono" id="mpSyncTime">--:--</span>
+
+      <div class="mp-grid">
+        <div class="mp-stat">
+          <div class="mp-stat-lbl">我今日协作量</div>
+          <div class="mp-stat-val mono" id="mpMyToday">--</div>
+          <div class="mp-stat-sub mono" id="mpMySub">In -- / Out --</div>
+        </div>
+        <div class="mp-stat">
+          <div class="mp-stat-lbl">团队并肩在线</div>
+          <div class="mp-stat-val mono" id="mpTeamOnline">--</div>
+          <div class="mp-stat-sub mono" id="mpQuotaSub">今日全队 --</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="mp-section-title">
+          <span style="white-space:nowrap;">团队动态</span>
+          <span id="mpTopModel" class="mp-model-tag mono"></span>
+        </div>
+        <div class="mp-team" id="mpTeamList" style="margin-top:4px;">
+          <div class="mp-member"><span class="mp-member-status">正在同步实时数据...</span></div>
+        </div>
+      </div>
+
+      <div class="mp-footer">
+        <button class="mp-btn mp-btn-ghost" id="btnRefresh">刷新</button>
+        <button class="mp-btn mp-btn-primary" id="btnOpenWeb">打开完整看板 ↗</button>
+      </div>
     </div>
 
-    <div class="mp-grid">
-      <div class="mp-stat">
-        <div class="mp-stat-lbl">我今日协作量</div>
-        <div class="mp-stat-val mono" id="mpMyToday">--</div>
-        <div class="mp-stat-sub mono" id="mpMySub">In -- / Out --</div>
+    <!-- Settings Body (opened via Right-Click -> 设置 or ⚙) -->
+    <div id="settingsBody" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="mp-head" data-drag="1">
+        <div class="mp-title"><span>⚙ 桌宠设置</span></div>
+        <button class="mp-icon-btn" id="btnBackMonitor" title="返回看板">✕</button>
       </div>
-      <div class="mp-stat">
-        <div class="mp-stat-lbl">团队并肩在线</div>
-        <div class="mp-stat-val mono" id="mpTeamOnline">--</div>
-        <div class="mp-stat-sub mono" id="mpQuotaSub">今日全队 --</div>
-      </div>
-    </div>
 
-    <div>
-      <div class="mp-section-title">
-        <span>团队动态</span>
-        <span id="mpTopModel" class="mono"></span>
+      <div>
+        <div class="mp-section-title" style="margin-bottom:5px;"><span>自定义桌宠昵称</span></div>
+        <div class="pet-name-row">
+          <input class="pet-name-input" id="petNameInput" maxlength="14" placeholder="他山之石" />
+          <button class="pet-name-save" id="petNameSave">保存</button>
+        </div>
       </div>
-      <div class="mp-team" id="mpTeamList" style="margin-top:5px;">
-        <div class="mp-member"><span class="mp-member-status">正在同步实时数据...</span></div>
+
+      <div>
+        <div class="mp-section-title" style="margin-bottom:5px;">
+          <span>学科玉石皮肤</span>
+          <span id="mpSkinLabel" style="color:var(--teal-dark);">自动态</span>
+        </div>
+        <div class="skin-row" id="skinRow"></div>
       </div>
-    </div>
 
-    <div class="pet-name-row">
-      <span class="pet-name-lbl">桌宠昵称</span>
-      <input class="pet-name-input" id="petNameInput" maxlength="14" placeholder="他山之石" />
-      <button class="pet-name-save" id="petNameSave">保存</button>
-    </div>
-
-    <div>
-      <div class="mp-section-title">
-        <span>学科玉石皮肤</span>
-        <span id="mpSkinLabel" style="color:var(--teal-dark);">自动态</span>
+      <div class="mp-footer">
+        <button class="mp-btn mp-btn-ghost" id="btnHideFromSet">隐藏桌宠</button>
+        <button class="mp-btn mp-btn-primary" id="btnDoneSet">完成</button>
       </div>
-      <div class="skin-row" id="skinRow" style="margin-top:4px;"></div>
-    </div>
-
-    <div class="mp-footer">
-      <button class="mp-btn mp-btn-ghost" id="btnRefresh">刷新</button>
-      <button class="mp-btn mp-btn-primary" id="btnOpenWeb">打开完整看板 ↗</button>
     </div>
   </div>
 
   <!-- Top Status Bubble -->
-  <div class="bubble" id="bubble" data-drag="1" title="按住拖动桌宠，点击展开迷你看板">
+  <div class="bubble" id="bubble" data-drag="1" title="按住拖动 · 单击展开看板 · 右键打开设置菜单">
     <div class="bubble-row">
       <span class="bubble-dot" id="bubbleDot"></span>
       <span id="bubbleTitle">他山之石 · 正在连接看板...</span>
@@ -311,31 +351,49 @@
   </div>
 
   <!-- Animated Pet Character -->
-  <div class="pet-wrap" id="petWrap" title="拖动移动位置 · 单击互动 · 双击展开看板">
+  <div class="pet-wrap" id="petWrap" title="拖动移动 · 单击互动 · 右键设置/隐藏">
     <img class="pet-img" id="petImg" src="../assets/sprites/pose_working.png" alt="他山之石" />
   </div>
 
   <!-- Bottom 3-Button Capsule -->
   <div class="capsule">
-    <!-- 1. Toggle Mini Monitor -->
     <button class="cap-btn" id="capPanel" title="展开/收起迷你协作看板">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
       </svg>
     </button>
     <div class="cap-sep"></div>
-    <!-- 2. Switch Skin / Pose -->
-    <button class="cap-btn" id="capSkin" title="切换学科玉石皮肤 / 互动">
+    <button class="cap-btn" id="capSkin" title="快捷切换学科玉石皮肤">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 2L2 9l10 13 10-13-10-7z"/><path d="M2 9h20"/>
       </svg>
     </button>
     <div class="cap-sep"></div>
-    <!-- 3. Open Web Dashboard -->
     <button class="cap-btn" id="capWeb" title="在浏览器打开他山 AI 协作看板">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
       </svg>
+    </button>
+  </div>
+
+  <!-- Right-Click Context Menu (Codex-style) -->
+  <div class="ctx-menu" id="ctxMenu">
+    <button class="ctx-item" id="ctxSettings">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>设置（改名 / 换肤）</span>
+    </button>
+    <button class="ctx-item" id="ctxHide">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+      <span>隐藏桌宠</span>
+    </button>
+    <button class="ctx-item" id="ctxReset">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span>归位右下角</span>
+    </button>
+    <div class="ctx-sep"></div>
+    <button class="ctx-item danger" id="ctxQuit">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>退出桌宠</span>
     </button>
   </div>
 </div>
@@ -355,10 +413,11 @@ const POKE_LINES = [
   { pose: "pose_yay.png",      title: "好耶！继续攻玉 ✨",       sub: "他山之石，可以攻玉" },
   { pose: "pose_like.png",     title: "给你点个赞 👍",           sub: "今天的 AI 协作状态拉满" },
   { pose: "pose_collab.png",   title: "交叉一下！灵感碰撞 ✦",    sub: "和团队一起并肩探索" },
-  { pose: "pose_received.png", title: "收到！随时待命",          sub: "点右下角图标直达网页看板" },
+  { pose: "pose_received.png", title: "收到！随时待命",          sub: "右键可打开设置与隐藏菜单" },
 ];
 
 let panelOpen = false;
+let panelMode = "monitor"; // "monitor" | "settings"
 let currentSkin = localStorage.getItem("tashan_pet_skin") || "auto";
 let petName = (localStorage.getItem("tashan_pet_name") || "他山之石").trim() || "他山之石";
 let lastData = null;
@@ -380,6 +439,12 @@ function fmtTok(n) {
   if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
   if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
   return String(Math.round(n));
+}
+
+function fmtDurMin(m) {
+  m = Math.max(0, Math.round(Number(m || 0)));
+  if (m >= 60) return (m / 60).toFixed(1) + "h";
+  return m + "m";
 }
 
 function renderSkinButtons() {
@@ -410,11 +475,26 @@ function triggerBoing() {
   img.classList.add("boing");
 }
 
-function setPanelOpen(open) {
-  panelOpen = open;
-  document.getElementById("miniPanel").classList.toggle("open", open);
-  document.getElementById("capPanel").classList.toggle("active", open);
-  postNative({ type: "resize", expanded: open });
+function openPanel(mode) {
+  panelOpen = true;
+  panelMode = mode || "monitor";
+  document.getElementById("monitorBody").classList.toggle("hidden", panelMode !== "monitor");
+  document.getElementById("settingsBody").classList.toggle("hidden", panelMode !== "settings");
+  document.getElementById("miniPanel").classList.add("open");
+  document.getElementById("capPanel").classList.toggle("active", panelMode === "monitor");
+  postNative({ type: "resize", expanded: true });
+}
+
+function closePanel() {
+  panelOpen = false;
+  document.getElementById("miniPanel").classList.remove("open");
+  document.getElementById("capPanel").classList.remove("active");
+  postNative({ type: "resize", expanded: false });
+}
+
+function togglePanel(mode) {
+  if (panelOpen && panelMode === mode) closePanel();
+  else openPanel(mode);
 }
 
 function pickAutoPose(d) {
@@ -426,18 +506,14 @@ function pickAutoPose(d) {
   if (q.five_hour_remaining_pct != null && q.five_hour_remaining_pct < 15) {
     return { src: "../assets/sprites/pose_sweat.png", dot: "warn", label: "额度偏紧" };
   }
-  if (idleSec > 1800) {
-    return { src: "../assets/sprites/pose_sleep.png", dot: "idle", label: "小憩中" };
-  }
+  if (idleSec > 1800) return { src: "../assets/sprites/pose_sleep.png", dot: "idle", label: "小憩中" };
   if ((t.active_members_20m || 0) >= 2 && (Math.floor(Date.now() / 60000) % 3 === 0)) {
     return { src: "../assets/sprites/pose_collab.png", dot: "ok", label: "并肩探索中" };
   }
   if ((m.today_cache || 0) > (m.today_input || 1) * 12) {
     return { src: "../assets/sprites/pose_reading.png", dot: "ok", label: "深度研读中" };
   }
-  if ((m.today_calls || 0) > 0) {
-    return { src: "../assets/sprites/pose_working.png", dot: "ok", label: "攻玉中" };
-  }
+  if ((m.today_calls || 0) > 0) return { src: "../assets/sprites/pose_working.png", dot: "ok", label: "攻玉中" };
   return { src: "../assets/sprites/pose_thinking.png", dot: "ok", label: "就绪" };
 }
 
@@ -446,14 +522,10 @@ function applyVisualState() {
   const pose = pickAutoPose(d);
   const skin = SKINS.find(x => x.id === currentSkin);
   const img = document.getElementById("petImg");
-  if (!pokeTimer) {
-    img.src = (skin && skin.src) ? skin.src : pose.src;
-  }
+  if (!pokeTimer) img.src = (skin && skin.src) ? skin.src : pose.src;
 
-  const dot = document.getElementById("bubbleDot");
-  const mpDot = document.getElementById("mpDot");
-  dot.className = "bubble-dot" + (pose.dot === "idle" ? " idle" : pose.dot === "warn" ? " warn" : "");
-  mpDot.className = "mp-dot" + (pose.dot === "idle" ? " idle" : "");
+  document.getElementById("bubbleDot").className = "bubble-dot" + (pose.dot === "idle" ? " idle" : pose.dot === "warn" ? " warn" : "");
+  document.getElementById("mpDot").className = "mp-dot" + (pose.dot === "idle" ? " idle" : "");
 
   if (!d) return;
   if (d.dashboard_url) dashboardUrl = d.dashboard_url;
@@ -464,20 +536,21 @@ function applyVisualState() {
 
   if (!pokeTimer) {
     document.getElementById("bubbleTitle").textContent = `${petName} · ${pose.label} (${fmtTok(myTotal)})`;
-    const teamTxt = t.active_members_20m
-      ? `团队 ${t.active_members_20m}/${t.total_members || t.active_members_20m} 人在线`
-      : `今日 ${m.today_calls || 0} 次调用`;
-    const qTxt = q.weekly_remaining_pct != null ? ` · 周余 ${q.weekly_remaining_pct}%` : "";
-    document.getElementById("bubbleSub").textContent = teamTxt + qTxt;
+    const timePart = (m.today_human_min || m.today_ai_min)
+      ? `人 ${fmtDurMin(m.today_human_min)} · AI ${fmtDurMin(m.today_ai_min)}`
+      : (t.active_members_20m ? `团队 ${t.active_members_20m}/${t.total_members || t.active_members_20m} 人在线` : `今日 ${m.today_calls || 0} 次调用`);
+    document.getElementById("bubbleSub").textContent = timePart;
   }
 
   document.getElementById("mpMyToday").textContent = fmtTok(myTotal);
-  document.getElementById("mpMySub").textContent = `In ${fmtTok(m.today_input)} / Out ${fmtTok(m.today_output)}`;
+  document.getElementById("mpMySub").textContent = (m.today_human_min || m.today_ai_min)
+    ? `人 ${fmtDurMin(m.today_human_min)} / AI ${fmtDurMin(m.today_ai_min)}`
+    : `In ${fmtTok(m.today_input)} / Out ${fmtTok(m.today_output)}`;
   document.getElementById("mpTeamOnline").textContent = t.total_members
     ? `${t.active_members_20m || 0} / ${t.total_members} 人`
     : "本机模式";
   document.getElementById("mpQuotaSub").textContent = q.weekly_remaining_pct != null
-    ? `Gemini 周余 ${q.weekly_remaining_pct}% · 5h ${q.five_hour_remaining_pct}%`
+    ? `周余 ${q.weekly_remaining_pct}% · 5h ${q.five_hour_remaining_pct}%`
     : `全队今日 ${fmtTok(t.today_total_tokens || myTotal)}`;
   document.getElementById("mpTopModel").textContent = m.top_model || "";
 
@@ -499,7 +572,7 @@ function applyVisualState() {
       </div>
     `).join("");
   } else {
-    list.innerHTML = `<div class="mp-member"><span class="mp-member-status">本机离线统计模式 · 接入后显示团队动态</span></div>`;
+    list.innerHTML = `<div class="mp-member"><span class="mp-member-status">本机离线模式</span></div>`;
   }
 }
 
@@ -508,12 +581,33 @@ window.onPetData = function(data) {
   applyVisualState();
 };
 
-// Dragging vs Clicking on Pet
-let dragStartX = 0, dragStartY = 0, didDrag = false;
+// Right-click Context Menu
+const ctxMenu = document.getElementById("ctxMenu");
+function hideCtx() { ctxMenu.classList.remove("open"); }
+document.addEventListener("contextmenu", e => {
+  e.preventDefault();
+  const mw = 166, mh = 152;
+  const x = Math.min(Math.max(8, e.clientX), window.innerWidth - mw - 8);
+  const y = Math.min(Math.max(8, e.clientY - mh + 20), window.innerHeight - mh - 8);
+  ctxMenu.style.left = x + "px";
+  ctxMenu.style.top = y + "px";
+  ctxMenu.classList.add("open");
+});
+document.addEventListener("mousedown", e => {
+  if (!ctxMenu.contains(e.target)) hideCtx();
+});
+
+document.getElementById("ctxSettings").onclick = () => { hideCtx(); openPanel("settings"); };
+document.getElementById("ctxHide").onclick = () => { hideCtx(); postNative({ type: "hide" }); };
+document.getElementById("ctxReset").onclick = () => { hideCtx(); postNative({ type: "resetPos" }); };
+document.getElementById("ctxQuit").onclick = () => { hideCtx(); postNative({ type: "quit" }); };
+
+// Dragging vs Clicking
+let dragStartX = 0, dragStartY = 0;
 function attachDrag(el, onClick, onDblClick) {
   el.addEventListener("mousedown", e => {
     if (e.button !== 0) return;
-    dragStartX = e.screenX; dragStartY = e.screenY; didDrag = false;
+    dragStartX = e.screenX; dragStartY = e.screenY;
     postNative({ type: "startDrag" });
   });
   if (onClick) {
@@ -522,13 +616,10 @@ function attachDrag(el, onClick, onDblClick) {
       onClick(e);
     });
   }
-  if (onDblClick) {
-    el.addEventListener("dblclick", onDblClick);
-  }
+  if (onDblClick) el.addEventListener("dblclick", onDblClick);
 }
 
 attachDrag(document.getElementById("petWrap"), () => {
-  // Single click: poke animation + fun Tashan bubble
   const line = POKE_LINES[pokeIdx % POKE_LINES.length];
   pokeIdx++;
   document.getElementById("petImg").src = "../assets/sprites/" + line.pose;
@@ -536,16 +627,13 @@ attachDrag(document.getElementById("petWrap"), () => {
   document.getElementById("bubbleSub").textContent = line.sub;
   triggerBoing();
   clearTimeout(pokeTimer);
-  pokeTimer = setTimeout(() => {
-    pokeTimer = null;
-    applyVisualState();
-  }, 3200);
-}, () => setPanelOpen(!panelOpen));
+  pokeTimer = setTimeout(() => { pokeTimer = null; applyVisualState(); }, 3000);
+}, () => togglePanel("monitor"));
 
-attachDrag(document.getElementById("bubble"), () => setPanelOpen(!panelOpen));
-attachDrag(document.querySelector(".mp-head"));
+attachDrag(document.getElementById("bubble"), () => togglePanel("monitor"));
+document.querySelectorAll(".mp-head").forEach(h => attachDrag(h));
 
-document.getElementById("capPanel").onclick = () => setPanelOpen(!panelOpen);
+document.getElementById("capPanel").onclick = () => togglePanel("monitor");
 document.getElementById("capSkin").onclick = () => {
   const idx = SKINS.findIndex(x => x.id === currentSkin);
   currentSkin = SKINS[(idx + 1) % SKINS.length].id;
@@ -560,6 +648,10 @@ document.getElementById("btnRefresh").onclick = () => {
   document.getElementById("bubbleSub").textContent = "正在刷新...";
   postNative({ type: "refresh" });
 };
+document.getElementById("btnGoSettings").onclick = () => openPanel("settings");
+document.getElementById("btnBackMonitor").onclick = () => openPanel("monitor");
+document.getElementById("btnDoneSet").onclick = () => closePanel();
+document.getElementById("btnHideFromSet").onclick = () => { closePanel(); postNative({ type: "hide" }); };
 
 const nameInput = document.getElementById("petNameInput");
 const nameSave = document.getElementById("petNameSave");
