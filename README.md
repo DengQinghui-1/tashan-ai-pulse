@@ -106,9 +106,9 @@
 
 | 模块 | 核心能力 | 说明 |
 |---|---|---|
-| **小玉（桌宠）** | 常驻桌面右下角、可拖动，6 种学科玉石皮肤，可自命名，右键设置与隐藏 | macOS 原生透明悬浮（`pet/`），网页端可远程唤醒、隐藏与设置，开机自启 |
-| **迷你灵窗** | 点一下桌宠就展开今日用量与同伴动态，再点一下推开完整灵窗 | 抬眼即见，不打扰专注 |
-| **个人使用画像** | 主力工具、偏爱模型、每日投入、近 7 天趋势 | 多工具增量采集：Antigravity、Codex、Claude Code |
+| **小玉（桌宠）** | 常驻桌面右下角、可拖动，6 种学科玉石皮肤，可自命名，右键设置与隐藏 | macOS 原生 + Windows WPF 双端（`pet/`），共用 `manifest.json` / `PROTOCOL.md`，网页端可远程唤醒与设置，支持开机自启与离线当日统计 |
+| **迷你灵窗 & 传书** | 点一下桌宠展开今日用量、同伴动态与未读传书，支持一键复制原文或标为已读 | 抬眼即见，不打扰专注；经人审后支持向伙伴或数字员工发 Markdown 传书（`/inbox.md`） |
+| **个人使用画像** | 主力工具、偏爱模型、每日投入、近 7 天趋势，支持成员自助修改显示昵称 | 多工具增量采集：Antigravity、Codex、Claude Code |
 | **人 / AI 双轨节律** | 24h 内按 15 分钟粒度拆分「人在交互」与「AI 在执行」，统计人交互时长、AI 执行时长、纯 AI 自主时长 | 只读事件标签和时间戳，不读内容 |
 | **人与数字员工同屏** | 成员（`human`）与数字员工（`agent`，如「吾愿」）平级建档，团队视图默认按近期活跃排序 | 人 → 设备 → 工具 → 额度来源 |
 | **AI-Native 接入** | 把一句话发给自己的 AI，由 AI 在聊天框里完成注册、命名、账密、截屏验收 | 服务端托管 `/join.md` 与 `/changelog.md` |
@@ -125,12 +125,12 @@ flowchart LR
         A1["Antigravity / Gemini"] --> AG["agent.py<br/>(增量缓存 · 只读数字与时间戳)"]
         A2["Codex / GPT"] --> AG
         A3["Claude Code"] --> AG
-        PET["pet/<br/>小玉（桌宠）(macOS)"]
+        PET["pet/<br/>小玉（桌宠）(macOS / Windows)"]
     end
 
     AG -->|"HTTPS POST /api/ingest<br/>(Bearer Token · 无正文 / 无主机名)"| SRV["server.py<br/>(Python stdlib HTTP + JSON 存储)"]
     SRV --> UI["index.html<br/>(单文件响应式灵窗 · PC / 移动端)"]
-    SRV --> MD["/join.md & /changelog.md<br/>(AI-Native 接入与更新协议)"]
+    SRV --> MD["/join.md · /changelog.md · /inbox.md<br/>(AI-Native 接入、公告与传书协议)"]
     SRV <-->|"/api/pet-summary · 网页端唤醒 / 设置"| PET
 ```
 
@@ -143,7 +143,7 @@ tashan-ai-pulse/
 ├── server.py         # 零依赖后端（鉴权、邀请码、聚合、/join.md 与 /changelog.md 托管）
 ├── agent.py          # 本地多 AI 工具增量采集器（支持 --dry-run 隐私自检）
 ├── index.html        # 单文件响应式前端（他山 T1 原色系）
-├── pet/              # 小玉（桌宠）（macOS 原生，透明悬浮，开机自启）
+├── pet/              # 小玉（桌宠）：macOS 原生 + Windows WPF、共享协议 PROTOCOL.md 与 manifest.json
 ├── promo/            # 宣传片：舞台、录制脚本、原创配乐与总谱、历代版本归档
 ├── docs/
 │   ├── assets/       # Logo、宣传片、封面
@@ -183,13 +183,15 @@ python3 agent.py --dry-run
 
 > 请先阅读 `https://<your-domain>/quota/join.md` 并完整审计本地采集脚本，告诉我它只读取了哪些数据、绝对不会读取哪些内容；然后帮我用邀请码 `TS-XXXXXXXX` 接入「他山灵窗」。
 
-### 4. 启动桌宠（macOS）
+### 4. 启动桌宠（macOS / Windows）
 
-```bash
-bash pet/run_mac.sh
-```
+* **macOS**：
+  ```bash
+  bash pet/run_mac.sh
+  ```
+* **Windows**：使用 `.NET Framework 4.8` 从 `pet/windows/` 构建或下载预编译 `TashanPet.exe` 运行。
 
-详见 [pet/README.md](pet/README.md)。
+详细构建与同步协议见 [pet/README.md](pet/README.md) 与 [pet/PROTOCOL.md](pet/PROTOCOL.md)。
 
 ### 5. 生产部署建议
 
@@ -222,16 +224,17 @@ bash pet/run_mac.sh
 - [x] 24h 人交互 / AI 执行双轨节律
 - [x] AI-Native 接入协议（`/join.md`）与带时间戳的更新公告（`/changelog.md`）
 - [x] 管理员控制台（邀请码生命周期）
-- [x] 小玉（桌宠）：6 学科皮肤、自命名、右键设置、网页端远程唤醒、开机自启
+- [x] 小玉（桌宠）：macOS 原生 + Windows WPF 双端，6 学科皮肤、自命名、右键设置、网页端远程唤醒、开机自启与离线当日摘要
+- [x] 成员自助改名（保留账号、设备、用量与桌宠偏好）与跨端共享协议（`pet/PROTOCOL.md`、`pet/manifest.json`）
+- [x] 灵窗传书（人审 + AI 推收，`/inbox.md`，网页端 + macOS / Windows 双端小玉已落地）
 - [x] 开源，并附原创配乐宣传片
 
 计划中：
 
-- [ ] **灵窗传书（人审 + AI 推收）**：经人类审核确认后，通过灵窗与桌面「小玉」向伙伴或数字员工异步发送 Markdown 反馈/任务，对方本地 AI 直接拉取消化，告别截图搬运（详见 [设计稿](docs/LINGCHUANG_INBOX_DESIGN.md)，macOS 版率先落地）
 - [ ] **人文关怀提醒**：基于人 / AI 分开统计，在深夜或长时间连续协作时轻声提醒休息（只对自己，不做排行）
 - [ ] 将灵窗作为「把自己的智能体接入微信、管理多个 Agent / sub-agent」的入口（来自社区建议）
 - [ ] 更多采集器（Cursor、Ollama、OpenCode、Gemini CLI 等）
-- [ ] 桌宠的 Windows / Linux 版本（欢迎 PR）
+- [ ] 桌宠的 Linux 版本（欢迎 PR）
 - [ ] 桌宠的小故事与电子文创
 
 ---

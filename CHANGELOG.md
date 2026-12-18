@@ -5,10 +5,28 @@
 > 1. **精炼汇报更新**：用自然清晰的中文向主人总结下方最新版本的变动亮点（3–5 条重点即可，不要照本宣科念全文）。
 > 2. **核查本地采集脚本**：检查本机 `~/.tashan-quota/agent.py`（Windows 在 `$HOME\.tashan-quota\agent.py`）是否存在以及是否为最新 v2.1 版（`User-Agent` 为 `tashan-quota-agent/2.1` 且包含 `activity_by_day`）。如果仍是旧版，主动提示主人「新版 v2.1 新增了每日『人交互时段 vs AI 执行时段』双轨统计（依然只读时间戳与事件类型，绝不读对话内容），是否需要我帮你一键更新本地 `agent.py`？」——征得同意后下载 `https://preview.tashan.ac.cn/quota/agent.py` 覆盖并跑一次同步验证。
 > 3. **聊天框一站式代办（免去网页手动点）**：顺手礼貌询问主人，要不要你直接在聊天框里帮他完成以下可选小设置：
+>    - 修改个人画像与团队看板中的**成员显示昵称**（接口：`POST https://preview.tashan.ac.cn/quota/api/my/rename-member`，需先登录）
 >    - 给当前设备起一个新的**自定义代号**（接口：`POST https://preview.tashan.ac.cn/quota/api/my/rename-device`，需先登录）
 >    - 在名片下写一句**「近期在探索什么」**（≤30 字，接口：`POST https://preview.tashan.ac.cn/quota/api/my/set-status`）
 >    - 给某个工具标注**共享额度来源**（接口：`POST https://preview.tashan.ac.cn/quota/api/my/set-quota-source`）
 >    - 若主人尚未接入本平台，引导主人向管理员索取邀请码，并按 `https://preview.tashan.ac.cn/quota/join.md` 的两轮对话协议完成接入。
+
+---
+
+## v2.5（2026.12.19 01:40）— 合入社区 PR #1：Windows 版「小玉」、成员自助改名与跨端统一协议
+
+特别感谢社区贡献者 `@sezejmatthias-afk` 带来的首个高质量 PR（[#1](https://github.com/TashanGKD/tashan-ai-pulse/pull/1)）！
+
+1. **新增 Windows 版「小玉（桌宠）」与跨端协议统一**：
+   - 基于 WPF / .NET Framework 4.8 原生实现，支持网页改名、换肤、隐藏与唤回、系统托盘、单实例归位唤回、可选登录自启及未读传书提醒；
+   - 沉淀双端共享的 `pet/PROTOCOL.md` 与 `pet/manifest.json`，统一 Mac / Windows 迷你灵窗交互、14 字符昵称上限、连续写入合并防抖与 `127.0.0.1:18799` 回环桥来源校验；
+   - `agent.py` 新增本机原子写入 `today_summary.json`（按北京时间归日），断网时双端桌宠均可直接读取当天用量摘要。
+2. **新增成员自助改名与安全加固**：
+   - 网页端「我的 → 成员与设备明细 → 改成员昵称」调用 `POST /api/my/rename-member`，仅允许本人会话修改，完整保留账号、设备名、用量、探索状态与桌宠偏好；
+   - 所有 `/api/my/*` 与传书写入接口统一校验 JSON 与同源浏览器来源；传书收件人优先按 `to_account_id` 匹配（同名歧义返回 `409`），发送传书须显式传入布尔值 `approved_by_human: true`。
+3. **部署与升级提示**：
+   - 服务端部署请同步更新 `server.py` 与 `index.html`，并确认反向代理环境变量 `PUBLIC_BASE_URL` 配置正确；
+   - 本机如需体验断网当日摘要，更新 `agent.py` 即可（旧版采集器在线使用完全兼容）。
 
 ---
 

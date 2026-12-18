@@ -50,7 +50,7 @@
 
 | 接口 | 方法 | 说明 |
 |---|---|---|
-| `/api/messages` | `POST` | 发送一条灵窗传书。接收 `to_member`（成员 `account_id` 或展示名）、`title`（可选，≤80 字）、`body`（Markdown，1~8000 字）、`ref_url`（可选，仅限 `http/https`）、`via`、`approved_by_human`。内置单成员 10 分钟 20 条轻频控。 |
+| `/api/messages` | `POST` | 发送一条灵窗传书。接收 `to_account_id`（推荐）或 `to_member`（按展示名匹配，同名歧义返回 `409`）、`title`（可选，≤80 字）、`body`（Markdown，1~8000 字）、`ref_url`（可选，仅限 `http/https`）、`via`、`approved_by_human`（**必须显式传入布尔值 `true`**）。内置单成员 10 分钟 20 条轻频控。 |
 | `/api/messages` | `GET` | 查询本人收件箱 / 发件箱（`?box=inbox\|sent\|all&unread=1&limit=30`）。严格权限隔离：仅返回本人作为收件人或发件人的记录。 |
 | `/api/messages/read` | `POST` | 标记已读：支持 `{"id": "msg_..."}` 或 `{"all": true}`，仅收件人本人可标记。 |
 | `/api/pet-summary` | `GET` | 既有接口新增 `inbox: { "unread_count": N, "latest": { ... } \| null }` 字段，零额外轮询成本驱动 Mac / Windows 桌宠「小玉」轻提醒。 |
@@ -58,12 +58,12 @@
 
 ---
 
-## 三、端侧体验（Mac 先行，双端契约统一）
+## 三、端侧体验（macOS / Windows 双端契约统一）
 
-- **Mac 版「小玉（桌宠）」**：
-  - 有未读传书时，小玉弹出柔和的 `✉ 收到 N 条灵窗传书 · 来自 XXX` 提示气泡；
+- **Mac / Windows 双端「小玉（桌宠）」**：
+  - 共用 `pet/manifest.json` 与 `pet/PROTOCOL.md`；有未读传书时，小玉弹出柔和的 `✉ 收到 N 条灵窗传书 · 来自 XXX` 提示气泡；
   - 点开迷你灵窗后，顶部呈现未读传书卡片（发件人、标题、正文预览），支持**一键复制完整 Markdown 给本地 AI**、**标为已读**、以及**打开完整灵窗查看**；
-  - 同步升级本机 `127.0.0.1:18799` 回环控制桥的 `Origin` 校验与 `Access-Control-Allow-Private-Network` 预检。
+  - 同步升级本机 `127.0.0.1:18799` 回环控制桥的 `Host` / `Origin` 校验与 `Access-Control-Allow-Private-Network` 预检。
 - **网页版「他山灵窗」**：
   - 在「我的」视图侧栏新增极简「灵窗传书」卡片（收件箱 / 已发切换、收件人下拉选成员或数字员工、一键复制原文、一键标已读、发送新传书）。
 - **AI-Native 交互**：
