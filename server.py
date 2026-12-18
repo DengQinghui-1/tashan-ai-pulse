@@ -128,6 +128,41 @@ def add_bucket(dst: dict[str, int], src: dict[str, Any]) -> None:
     dst["cache_read"] += int(src.get("cache_read") or 0)
 
 
+def _merge_slots_96(a: str, b: str) -> str:
+    sa = (a or "").ljust(96, "0")[:96]
+    sb = (b or "").ljust(96, "0")[:96]
+    out = []
+    for ca, cb in zip(sa, sb):
+        va = int(ca) if ca.isdigit() else 0
+        vb = int(cb) if cb.isdigit() else 0
+        out.append(str(min(9, max(va, vb))))
+    return "".join(out)
+
+
+def _sanitize_activity_list(raw: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for row in raw[-14:]:
+        if not isinstance(row, dict):
+            continue
+        day = str(row.get("date") or "")[:10]
+        if len(day) != 10:
+            continue
+        hs = "".join(c if c.isdigit() else "0" for c in str(row.get("human_slots") or ""))
+        as_ = "".join(c if c.isdigit() else "0" for c in str(row.get("ai_slots") or ""))
+        out.append({
+            "date": day,
+            "human_turns": max(0, int(row.get("human_turns") or 0)),
+            "human_min": min(1440, max(0, int(row.get("human_min") or 0))),
+            "ai_min": min(1440, max(0, int(row.get("ai_min") or 0))),
+            "ai_only_min": min(1440, max(0, int(row.get("ai_only_min") or 0))),
+            "human_slots": hs.ljust(96, "0")[:96],
+            "ai_slots": as_.ljust(96, "0")[:96],
+        })
+    return out
+
+
 def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, Any]:
     registry_path = data_dir / "registry.json"
     profiles_path = data_dir / "profiles.json"
@@ -207,6 +242,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
                 "by_tool": {},
                 "_by_day": defaultdict(empty_bucket),
                 "_by_model_7d": defaultdict(empty_bucket),
+                "_activity_by_day": {},
                 "quota": {},
                 "quota_updated_at": "",
                 "online_devices": 0,
@@ -225,6 +261,30 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
         for mrow in report.get("by_model_7d") or []:
             mname = str(mrow.get("model") or "unknown")
             add_bucket(acct["_by_model_7d"][mname], mrow)
+        for arow in report.get("activity_by_day") or []:
+            if not isinstance(arow, dict):
+                continue
+            aday = str(arow.get("date") or "")[:10]
+            if len(aday) != 10:
+                continue
+            cur = acct["_activity_by_day"].get(aday)
+            if not cur:
+                acct["_activity_by_day"][aday] = {
+                    "date": aday,
+                    "human_turns": int(arow.get("human_turns") or 0),
+                    "human_min": int(arow.get("human_min") or 0),
+                    "ai_min": int(arow.get("ai_min") or 0),
+                    "ai_only_min": int(arow.get("ai_only_min") or 0),
+                    "human_slots": str(arow.get("human_slots") or "0" * 96).ljust(96, "0")[:96],
+                    "ai_slots": str(arow.get("ai_slots") or "0" * 96).ljust(96, "0")[:96],
+                }
+            else:
+                cur["human_turns"] += int(arow.get("human_turns") or 0)
+                cur["human_min"] = min(1440, max(cur["human_min"], int(arow.get("human_min") or 0)))
+                cur["ai_min"] = min(1440, max(cur["ai_min"], int(arow.get("ai_min") or 0)))
+                cur["ai_only_min"] = min(1440, max(cur["ai_only_min"], int(arow.get("ai_only_min") or 0)))
+                cur["human_slots"] = _merge_slots_96(cur["human_slots"], str(arow.get("human_slots") or ""))
+                cur["ai_slots"] = _merge_slots_96(cur["ai_slots"], str(arow.get("ai_slots") or ""))
         for tname, tscopes in rep_by_tool.items():
             if not isinstance(tscopes, dict):
                 continue
@@ -303,11 +363,25 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             humans_count += 1
         a_days = a.pop("_by_day")
         a_models = a.pop("_by_model_7d")
+        a_act = a.pop("_activity_by_day")
         a["by_day"] = [{"date": k, **a_days[k]} for k in sorted(a_days.keys())[-14:]]
         a["by_model_7d"] = [
             {"model": k, **v}
             for k, v in sorted(a_models.items(), key=lambda kv: kv[1]["input"] + kv[1]["output"], reverse=True)[:10]
         ]
+        act_list = [a_act[k] for k in sorted(a_act.keys())[-14:]]
+        a["activity_by_day"] = act_list
+        today_str = now_cst().strftime("%Y-%m-%d")
+        cutoff_7d_str = (now_cst() - timedelta(days=6)).strftime("%Y-%m-%d")
+        a["activity_today"] = a_act.get(today_str)
+        a_7d = {"human_turns": 0, "human_min": 0, "ai_min": 0, "ai_only_min": 0}
+        for row in act_list:
+            if row["date"] >= cutoff_7d_str:
+                a_7d["human_turns"] += int(row.get("human_turns") or 0)
+                a_7d["human_min"] += int(row.get("human_min") or 0)
+                a_7d["ai_min"] += int(row.get("ai_min") or 0)
+                a_7d["ai_only_min"] += int(row.get("ai_only_min") or 0)
+        a["activity_7d"] = a_7d
         a["devices"].sort(key=lambda d: (d.get("updated_at") or "", d["scopes"].get("7d", {}).get("input", 0) + d["scopes"].get("7d", {}).get("output", 0)), reverse=True)
     # Default server order: most recently active first
     accounts_list.sort(
@@ -656,6 +730,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "is_online": is_on,
                     })
                 active_list.sort(key=lambda x: (not x["is_online"], -x["today_tokens"]))
+                m_act_today = (my_acct or {}).get("activity_today") or {}
                 self.send_json(200, {
                     "dashboard_url": os.environ.get("PUBLIC_BASE_URL", "https://preview.tashan.ac.cn/quota").rstrip("/") + "/",
                     "member": {
@@ -666,6 +741,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "today_output": int(m_today.get("output") or 0),
                         "today_cache": int(m_today.get("cache_read") or 0),
                         "today_calls": int(m_today.get("calls") or 0),
+                        "today_human_min": int(m_act_today.get("human_min") or 0),
+                        "today_ai_min": int(m_act_today.get("ai_min") or 0),
+                        "today_ai_only_min": int(m_act_today.get("ai_only_min") or 0),
+                        "today_human_turns": int(m_act_today.get("human_turns") or 0),
                         "top_model": top_model,
                         "last_seen_sec_ago": last_seen_sec,
                     },
@@ -723,6 +802,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "by_tool": body.get("by_tool") or {},
                         "by_day": (body.get("by_day") or [])[-14:],
                         "by_model_7d": (body.get("by_model_7d") or [])[:12],
+                        "activity_by_day": _sanitize_activity_list(body.get("activity_by_day")),
                         "quota": body.get("quota") or {},
                     }
                     atomic_write_json(reports_dir / f"{matched_id}.json", clean_report)

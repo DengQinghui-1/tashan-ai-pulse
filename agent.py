@@ -33,9 +33,45 @@ import urllib.request
 
 
 CST = timezone(timedelta(hours=8))
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 MAX_FILE_BYTES = 250 * 1024 * 1024  # Skip pathological >250MB single logs to stay fast
 LOOKBACK_DAYS = 30  # Only scan files modified within last 30 days on desktop
+
+
+def merge_minute_intervals(minutes: set[int] | list[int], max_gap: int) -> set[int]:
+    """Expand sorted minute-of-day marks (0..1439) by bridging gaps <= max_gap minutes."""
+    if not minutes:
+        return set()
+    pts = sorted(m for m in set(minutes) if 0 <= m < 1440)
+    if not pts:
+        return set()
+    covered: set[int] = set()
+    start = prev = pts[0]
+    for m in pts[1:]:
+        if m - prev <= max_gap:
+            prev = m
+        else:
+            covered.update(range(start, prev + 1))
+            start = prev = m
+    covered.update(range(start, prev + 1))
+    return covered
+
+
+def build_slots_96(covered_minutes: set[int]) -> str:
+    """Encode 0..1439 active minutes into 96 x 15-min intensity digits ('0'..'9')."""
+    counts = [0] * 96
+    for m in covered_minutes:
+        if 0 <= m < 1440:
+            counts[m // 15] += 1
+    # Map 0 -> '0', 1..15 -> '1'..'9'
+    out = []
+    for c in counts:
+        if c <= 0:
+            out.append("0")
+        else:
+            lvl = min(9, max(1, (c * 9 + 14) // 15))
+            out.append(str(lvl))
+    return "".join(out)
 
 
 def empty_bucket() -> dict[str, int]:
@@ -107,37 +143,64 @@ def fetch_agy_quota(proxy: str = "") -> dict[str, Any]:
 
 
 def scan_antigravity_file(path: Path) -> dict[str, Any]:
-    """Return {by_day: {day: bucket}, by_day_model: {day|model: bucket}}."""
+    """Return {by_day, by_day_model, human_mins, ai_mins, human_turns}."""
     by_day: dict[str, dict[str, int]] = defaultdict(empty_bucket)
     by_day_model: dict[str, dict[str, int]] = defaultdict(empty_bucket)
+    human_mins: dict[str, set[int]] = defaultdict(set)
+    ai_mins: dict[str, set[int]] = defaultdict(set)
+    human_turns: dict[str, int] = defaultdict(int)
     with path.open("r", encoding="utf-8", errors="replace") as f:
         for line in f:
-            if "input_tokens" not in line and "output_tokens" not in line:
+            has_tok = ("input_tokens" in line or "output_tokens" in line)
+            has_evt = ('"USER_INPUT"' in line or '"MODEL"' in line)
+            if not has_tok and not has_evt:
                 continue
             try:
                 o = json.loads(line)
             except Exception:
+                continue
+            dt = parse_iso_cst(o.get("created_at"))
+            day = dt.strftime("%Y-%m-%d") if dt else "unknown"
+            mod = (dt.hour * 60 + dt.minute) if dt else -1
+            src = o.get("source")
+            typ = o.get("type")
+            if dt and src == "USER_EXPLICIT" and typ == "USER_INPUT":
+                human_mins[day].add(mod)
+                human_turns[day] += 1
+            elif dt and src == "MODEL":
+                ai_mins[day].add(mod)
+
+            if not has_tok:
                 continue
             it = int(o.get("input_tokens") or 0)
             ot = int(o.get("output_tokens") or 0)
             ct = int(o.get("cache_read_tokens") or 0)
             if it == 0 and ot == 0 and ct == 0:
                 continue
-            dt = parse_iso_cst(o.get("created_at"))
-            day = dt.strftime("%Y-%m-%d") if dt else "unknown"
+            if dt:
+                ai_mins[day].add(mod)
             model = str(o.get("model") or "gemini-unknown")
             rec = {"calls": 1, "input": it, "output": ot, "thinking": 0, "cache_read": ct}
             add_bucket(by_day[day], rec)
             add_bucket(by_day_model[f"{day}|{model}"], rec)
-    return {"by_day": dict(by_day), "by_day_model": dict(by_day_model)}
+    return {
+        "by_day": dict(by_day),
+        "by_day_model": dict(by_day_model),
+        "human_mins": {k: sorted(v) for k, v in human_mins.items()},
+        "ai_mins": {k: sorted(v) for k, v in ai_mins.items()},
+        "human_turns": dict(human_turns),
+    }
 
 
 def scan_codex_file(path: Path) -> dict[str, Any]:
-    """Parse Codex rollout JSONL using event_msg(token_count).last_token_usage.
+    """Parse Codex rollout JSONL using event_msg(token_count).last_token_usage + human/AI activity timestamps.
     Normalizes input = max(0, input_tokens - cached_input_tokens) so口径 aligns with Antigravity/Claude.
     """
     by_day: dict[str, dict[str, int]] = defaultdict(empty_bucket)
     by_day_model: dict[str, dict[str, int]] = defaultdict(empty_bucket)
+    human_mins: dict[str, set[int]] = defaultdict(set)
+    ai_mins: dict[str, set[int]] = defaultdict(set)
+    human_turns: dict[str, int] = defaultdict(int)
     current_model = "codex-unknown"
     prev_total_sig: tuple[int, int, int] | None = None
 
@@ -152,13 +215,31 @@ def scan_codex_file(path: Path) -> dict[str, Any]:
                 except Exception:
                     pass
                 continue
-            if '"token_count"' not in line:
+            is_tok = '"token_count"' in line
+            is_resp = '"response_item"' in line
+            if not is_tok and not is_resp:
                 continue
             try:
                 o = json.loads(line)
             except Exception:
                 continue
             payload = o.get("payload") or {}
+            if not isinstance(payload, dict):
+                continue
+            dt = parse_iso_cst(o.get("timestamp"))
+            day = dt.strftime("%Y-%m-%d") if dt else "unknown"
+            mod = (dt.hour * 60 + dt.minute) if dt else -1
+
+            if o.get("type") == "response_item":
+                pt = payload.get("type")
+                role = payload.get("role")
+                if dt and pt == "message" and role == "user":
+                    human_mins[day].add(mod)
+                    human_turns[day] += 1
+                elif dt and (pt in ("reasoning", "custom_tool_call", "function_call") or (pt == "message" and role == "assistant")):
+                    ai_mins[day].add(mod)
+                continue
+
             if payload.get("type") != "token_count":
                 continue
             info = payload.get("info") or {}
@@ -179,28 +260,59 @@ def scan_codex_file(path: Path) -> dict[str, Any]:
             think_tok = int(last.get("reasoning_output_tokens") or 0)
             if new_in == 0 and out_tok == 0 and cached == 0:
                 continue
-            dt = parse_iso_cst(o.get("timestamp"))
-            day = dt.strftime("%Y-%m-%d") if dt else "unknown"
+            if dt:
+                ai_mins[day].add(mod)
             rec = {"calls": 1, "input": new_in, "output": out_tok, "thinking": think_tok, "cache_read": cached}
             add_bucket(by_day[day], rec)
             add_bucket(by_day_model[f"{day}|{current_model}"], rec)
-    return {"by_day": dict(by_day), "by_day_model": dict(by_day_model)}
+    return {
+        "by_day": dict(by_day),
+        "by_day_model": dict(by_day_model),
+        "human_mins": {k: sorted(v) for k, v in human_mins.items()},
+        "ai_mins": {k: sorted(v) for k, v in ai_mins.items()},
+        "human_turns": dict(human_turns),
+    }
 
 
 def scan_claude_file(path: Path) -> dict[str, Any]:
-    """Parse Claude Code session JSONL, deduplicating streaming assistant updates by message.id."""
+    """Parse Claude Code session JSONL, deduplicating streaming assistant updates by message.id + human/AI activity."""
     by_msg: dict[str, tuple[str, str, dict[str, int]]] = {}
+    human_mins: dict[str, set[int]] = defaultdict(set)
+    ai_mins: dict[str, set[int]] = defaultdict(set)
+    human_turns: dict[str, int] = defaultdict(int)
     with path.open("r", encoding="utf-8", errors="replace") as f:
         for line in f:
-            if '"usage"' not in line or '"assistant"' not in line:
+            has_asst = ('"usage"' in line and '"assistant"' in line)
+            has_user = ('"type":"user"' in line or '"type": "user"' in line)
+            if not has_asst and not has_user:
                 continue
             try:
                 o = json.loads(line)
             except Exception:
                 continue
+            dt = parse_iso_cst(o.get("timestamp"))
+            day = dt.strftime("%Y-%m-%d") if dt else "unknown"
+            mod = (dt.hour * 60 + dt.minute) if dt else -1
+            if o.get("type") == "user" and dt:
+                msg = o.get("message") or {}
+                content = msg.get("content") if isinstance(msg, dict) else None
+                # Exclude tool_result blocks so only genuine human inputs are counted
+                is_tool_res = isinstance(content, list) and any(
+                    isinstance(b, dict) and b.get("type") == "tool_result" for b in content
+                )
+                if not is_tool_res:
+                    human_mins[day].add(mod)
+                    human_turns[day] += 1
+                else:
+                    ai_mins[day].add(mod)
+                continue
+            if not has_asst:
+                continue
             msg = o.get("message") or {}
             if not isinstance(msg, dict) or not msg.get("usage"):
                 continue
+            if dt:
+                ai_mins[day].add(mod)
             u = msg["usage"]
             it = int(u.get("input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0)
             ot = int(u.get("output_tokens") or 0)
@@ -214,8 +326,6 @@ def scan_claude_file(path: Path) -> dict[str, Any]:
             if it == 0 and ot == 0 and ct == 0:
                 continue
             mid = str(msg.get("id") or o.get("uuid") or f"line-{len(by_msg)}")
-            dt = parse_iso_cst(o.get("timestamp"))
-            day = dt.strftime("%Y-%m-%d") if dt else "unknown"
             model = str(msg.get("model") or "claude-unknown")
             by_msg[mid] = (day, model, {"calls": 1, "input": it, "output": ot, "thinking": 0, "cache_read": ct})
 
@@ -224,7 +334,13 @@ def scan_claude_file(path: Path) -> dict[str, Any]:
     for day, model, rec in by_msg.values():
         add_bucket(by_day[day], rec)
         add_bucket(by_day_model[f"{day}|{model}"], rec)
-    return {"by_day": dict(by_day), "by_day_model": dict(by_day_model)}
+    return {
+        "by_day": dict(by_day),
+        "by_day_model": dict(by_day_model),
+        "human_mins": {k: sorted(v) for k, v in human_mins.items()},
+        "ai_mins": {k: sorted(v) for k, v in ai_mins.items()},
+        "human_turns": dict(human_turns),
+    }
 
 
 def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
@@ -253,6 +369,9 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
     by_tool: dict[str, dict[str, dict[str, int]]] = {}
     by_day: dict[str, dict[str, int]] = defaultdict(empty_bucket)
     by_model_7d: dict[str, dict[str, int]] = defaultdict(empty_bucket)
+    all_human_mins: dict[str, set[int]] = defaultdict(set)
+    all_ai_mins: dict[str, set[int]] = defaultdict(set)
+    all_human_turns: dict[str, int] = defaultdict(int)
     cache_dirty = False
 
     for tool_name, base_dir, pattern, scanner in sources:
@@ -303,6 +422,16 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
                 if day != "unknown" and day >= cutoff_7d_str:
                     add_bucket(by_model_7d[f"[{tool_name}] {model}"], b)
 
+            for day, mins in (parsed.get("human_mins") or {}).items():
+                if day != "unknown":
+                    all_human_mins[day].update(mins)
+            for day, mins in (parsed.get("ai_mins") or {}).items():
+                if day != "unknown":
+                    all_ai_mins[day].update(mins)
+            for day, cnt in (parsed.get("human_turns") or {}).items():
+                if day != "unknown":
+                    all_human_turns[day] += int(cnt or 0)
+
         if has_any:
             by_tool[tool_name] = t_scopes
 
@@ -315,6 +444,22 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
         except Exception:
             pass
 
+    activity_days = sorted(set(by_day.keys()) | set(all_human_mins.keys()) | set(all_ai_mins.keys()))[-14:]
+    activity_by_day = []
+    for d in activity_days:
+        h_cov = merge_minute_intervals(all_human_mins.get(d, set()), max_gap=5)
+        a_cov = merge_minute_intervals(all_ai_mins.get(d, set()), max_gap=3)
+        ai_only = a_cov - h_cov
+        activity_by_day.append({
+            "date": d,
+            "human_turns": int(all_human_turns.get(d, 0)),
+            "human_min": len(h_cov),
+            "ai_min": len(a_cov),
+            "ai_only_min": len(ai_only),
+            "human_slots": build_slots_96(h_cov),
+            "ai_slots": build_slots_96(a_cov),
+        })
+
     return {
         "source_kind": "multi_ai_desktop",
         "scopes": scopes,
@@ -324,6 +469,7 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
             {"model": k, **v}
             for k, v in sorted(by_model_7d.items(), key=lambda kv: kv[1]["input"] + kv[1]["output"], reverse=True)[:12]
         ],
+        "activity_by_day": activity_by_day,
     }
 
 
@@ -335,6 +481,9 @@ def collect_from_ledger(ledger_path: Path) -> dict[str, Any]:
     scopes = {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()}
     by_day: dict[str, dict[str, int]] = defaultdict(empty_bucket)
     by_model_7d: dict[str, dict[str, int]] = defaultdict(empty_bucket)
+    all_ai_mins: dict[str, set[int]] = defaultdict(set)
+    all_human_mins: dict[str, set[int]] = defaultdict(set)
+    all_human_turns: dict[str, int] = defaultdict(int)
     last_quota: dict[str, Any] = {}
 
     if ledger_path.exists():
@@ -364,11 +513,35 @@ def collect_from_ledger(ledger_path: Path) -> dict[str, Any]:
                 add_bucket(scopes["all"], rec)
                 if day != "unknown":
                     add_bucket(by_day[day], rec)
+                    if dt:
+                        mod = dt.hour * 60 + dt.minute
+                        dur_min = max(1, min(60, int((r.get("elapsed_s") or r.get("duration_s") or 60) // 60) + 1))
+                        for offset in range(dur_min):
+                            if mod + offset < 1440:
+                                all_ai_mins[day].add(mod + offset)
+                        if r.get("sender"):
+                            all_human_mins[day].add(mod)
+                            all_human_turns[day] += 1
                 if day == today_str:
                     add_bucket(scopes["today"], rec)
                 if dt and dt >= cutoff_7d:
                     add_bucket(scopes["7d"], rec)
                     add_bucket(by_model_7d["[antigravity] agy-cli-gemini"], rec)
+
+    activity_days = sorted(set(by_day.keys()) | set(all_ai_mins.keys()))[-14:]
+    activity_by_day = []
+    for d_key in activity_days:
+        h_cov = merge_minute_intervals(all_human_mins.get(d_key, set()), max_gap=5)
+        a_cov = merge_minute_intervals(all_ai_mins.get(d_key, set()), max_gap=3)
+        activity_by_day.append({
+            "date": d_key,
+            "human_turns": int(all_human_turns.get(d_key, 0)),
+            "human_min": len(h_cov),
+            "ai_min": len(a_cov),
+            "ai_only_min": len(a_cov - h_cov),
+            "human_slots": build_slots_96(h_cov),
+            "ai_slots": build_slots_96(a_cov),
+        })
 
     return {
         "source_kind": "agy_cli_ledger",
@@ -376,6 +549,7 @@ def collect_from_ledger(ledger_path: Path) -> dict[str, Any]:
         "by_tool": {"antigravity": scopes},
         "by_day": [{"date": k, **by_day[k]} for k in sorted(by_day.keys())[-14:]],
         "by_model_7d": [{"model": k, **v} for k, v in by_model_7d.items()],
+        "activity_by_day": activity_by_day,
         "fallback_quota": last_quota,
     }
 
@@ -407,6 +581,7 @@ def main() -> int:
         "by_tool": data.get("by_tool") or {},
         "by_day": data["by_day"],
         "by_model_7d": data["by_model_7d"],
+        "activity_by_day": data.get("activity_by_day") or [],
         "quota": quota,
     }
 
@@ -420,7 +595,7 @@ def main() -> int:
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {args.token}",
-            "User-Agent": "tashan-quota-agent/2.0",
+            "User-Agent": "tashan-quota-agent/2.1",
         },
         method="POST",
     )

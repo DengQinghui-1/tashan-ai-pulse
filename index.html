@@ -193,6 +193,68 @@
       border: 1px solid var(--border); border-radius: var(--radius-md);
       padding: 14px 16px; background: var(--surface);
     }
+    /* Dual-track 24h Human vs AI Activity Timeline */
+    .act-kpis {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 560px) { .act-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .act-kpi {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+    .act-kpi-lbl { font-size: 10.5px; color: var(--ink-3); }
+    .act-kpi-val { font-size: 14px; font-weight: 700; color: var(--ink-1); margin-top: 2px; }
+    .act-days {
+      display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px;
+    }
+    .act-day-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--ink-2);
+      border-radius: 7px;
+      padding: 2px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .act-day-btn.active {
+      background: var(--t1-primary);
+      border-color: var(--t1-primary);
+      color: #fff;
+      font-weight: 600;
+    }
+    .act-track-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+    }
+    .act-track-lbl {
+      width: 52px; flex-shrink: 0; font-size: 11px; color: var(--ink-2); font-weight: 600;
+    }
+    .act-slots {
+      flex: 1; display: grid; grid-template-columns: repeat(96, 1fr); gap: 1px;
+      height: 14px; background: var(--surface-muted); border-radius: 4px; overflow: hidden; padding: 1px;
+    }
+    .act-slot {
+      border-radius: 1px; height: 100%; background: rgba(148, 163, 184, 0.14);
+    }
+    .act-axis {
+      display: flex; justify-content: space-between; padding-left: 60px;
+      font-size: 10px; color: var(--ink-3); margin-top: 2px;
+    }
+    .act-inline {
+      margin: 0 0 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(79, 168, 170, 0.06);
+      border: 1px solid rgba(79, 168, 170, 0.18);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .act-inline-top {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+    }
     .acct-top {
       display: flex; align-items: flex-start; justify-content: space-between;
       gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
@@ -442,6 +504,20 @@
               <span class="card-meta">Antigravity · Codex · Claude</span>
             </div>
             <div id="toolSummaryList" class="model-list"></div>
+          </section>
+
+          <section class="card hidden" id="activityTimelineCard" data-section="overview">
+            <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
+              <h2 class="card-title" id="activityTimelineTitle">每日时段 · 人交互 vs AI 执行</h2>
+              <span class="card-meta mono" id="activityTimelineMeta">24h · 15m/格</span>
+            </div>
+            <div id="activityDayPills" class="act-days"></div>
+            <div id="activityKpis" class="act-kpis"></div>
+            <div id="activityTracks"></div>
+            <div style="display:flex; gap:12px; margin-top:8px; font-size:11px; color:var(--ink-3); flex-wrap:wrap;">
+              <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#4FA8AA;margin-right:4px;vertical-align:-1px;"></span>人交互时段（输入指令）</span>
+              <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#E59A38;margin-right:4px;vertical-align:-1px;"></span>AI 执行时段（思考/调工具/输出）</span>
+            </div>
           </section>
 
           <section class="card" data-section="overview">
@@ -699,6 +775,99 @@
       } catch {}
     }
 
+    let selectedActivityDay = "";
+
+    function fmtDurMin(m) {
+      m = Math.max(0, Math.round(Number(m || 0)));
+      if (m >= 60) {
+        const h = m / 60;
+        return (h >= 10 ? h.toFixed(0) : h.toFixed(1)) + "h";
+      }
+      return m + "m";
+    }
+
+    function buildDualTrackHtml(row, compact = false) {
+      if (!row) return "";
+      const hs = String(row.human_slots || "").padEnd(96, "0");
+      const as_ = String(row.ai_slots || "").padEnd(96, "0");
+      const renderSlots = (str, rgb) => {
+        let html = "";
+        for (let i = 0; i < 96; i++) {
+          const v = Number(str[i] || 0);
+          const hh = String(Math.floor(i / 4)).padStart(2, "0");
+          const mm = String((i % 4) * 15).padStart(2, "0");
+          const hh2 = String(Math.floor((i + 1) / 4)).padStart(2, "0");
+          const mm2 = String(((i + 1) % 4) * 15).padStart(2, "0");
+          const bg = v > 0 ? `rgba(${rgb}, ${(0.22 + (v / 9) * 0.78).toFixed(2)})` : "rgba(148,163,184,0.13)";
+          const tip = `${hh}:${mm}-${hh2}:${mm2} · 活跃度 ${v}/9`;
+          html += `<span class="act-slot" style="background:${bg};" title="${tip}"></span>`;
+        }
+        return html;
+      };
+      const hStyle = compact ? "height:10px;" : "";
+      return `
+        <div class="act-track-row" style="${compact ? 'margin-bottom:4px;' : ''}">
+          <span class="act-track-lbl" style="color:#2E7D7F;">人交互</span>
+          <div class="act-slots" style="${hStyle}">${renderSlots(hs, "79, 168, 170")}</div>
+        </div>
+        <div class="act-track-row" style="margin-bottom:2px;">
+          <span class="act-track-lbl" style="color:#B45309;">AI 执行</span>
+          <div class="act-slots" style="${hStyle}">${renderSlots(as_, "229, 154, 56")}</div>
+        </div>
+        <div class="act-axis mono">
+          <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+        </div>
+      `;
+    }
+
+    function renderActivityTimelineCard(acct) {
+      const card = $("activityTimelineCard");
+      const list = (acct && acct.activity_by_day) ? acct.activity_by_day : [];
+      if (!list.length) {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      const recent = list.slice(-7);
+      if (!selectedActivityDay || !recent.some(r => r.date === selectedActivityDay)) {
+        selectedActivityDay = recent[recent.length - 1].date;
+      }
+      const cur = recent.find(r => r.date === selectedActivityDay) || recent[recent.length - 1];
+      $("activityTimelineTitle").textContent = `${acct.account_name} · 人交互 vs AI 执行时段`;
+      $("activityTimelineMeta").textContent = `${cur.date} · 15m/格`;
+
+      $("activityDayPills").innerHTML = recent.map(r => `
+        <button type="button" class="act-day-btn mono ${r.date === cur.date ? 'active' : ''}" data-act-day="${esc(r.date)}">${esc(r.date.slice(5))}</button>
+      `).join("");
+      $("activityDayPills").querySelectorAll("[data-act-day]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedActivityDay = btn.dataset.actDay;
+          renderActivityTimelineCard(acct);
+        });
+      });
+
+      const leverage = cur.human_min > 0 ? (cur.ai_min / cur.human_min).toFixed(1) + "×" : (cur.ai_min > 0 ? "纯自主" : "—");
+      $("activityKpis").innerHTML = `
+        <div class="act-kpi">
+          <div class="act-kpi-lbl">人交互时长</div>
+          <div class="act-kpi-val mono" style="color:#2E7D7F;">${fmtDurMin(cur.human_min)}</div>
+        </div>
+        <div class="act-kpi">
+          <div class="act-kpi-lbl">AI 执行时长</div>
+          <div class="act-kpi-val mono" style="color:#B45309;">${fmtDurMin(cur.ai_min)}</div>
+        </div>
+        <div class="act-kpi">
+          <div class="act-kpi-lbl">纯 AI 自主</div>
+          <div class="act-kpi-val mono">${fmtDurMin(cur.ai_only_min)}</div>
+        </div>
+        <div class="act-kpi">
+          <div class="act-kpi-lbl">人机杠杆 · 轮次</div>
+          <div class="act-kpi-val mono">${leverage} <span style="font-size:11px;font-weight:500;color:var(--ink-3);">${cur.human_turns || 0}轮</span></div>
+        </div>
+      `;
+      $("activityTracks").innerHTML = buildDualTrackHtml(cur, false);
+    }
+
     function render(data) {
       const sum = data.summary || {};
       const tot = ((sum.totals || {})[state.scope]) || { calls: 0, input: 0, output: 0, cache_read: 0 };
@@ -752,6 +921,7 @@
         $("modelListTitle").textContent = "近 7 天按模型消耗分布";
         $("modelListMeta").textContent = "全团队汇总";
       }
+      renderActivityTimelineCard(isMine ? myAcct : (myAcct || accountsAll.find(a => (a.activity_by_day || []).length)));
       $("kpiIn").textContent = fmtNum(activeTot.input);
       const inNote = fmtWordNote(activeTot.input);
       $("kpiCalls").textContent = `${(activeTot.calls || 0).toLocaleString("en-US")} Calls${inNote ? " · " + inNote : ""}`;
@@ -893,6 +1063,25 @@
           ? `<div style="margin-top:5px; padding-left:8px; border-left:2px solid var(--t1-primary); font-size:12px; color:var(--ink-2);">${esc(a.status_text)}</div>`
           : "";
 
+        const actObj = state.scope === "today" ? a.activity_today : a.activity_7d;
+        const actLatest = (a.activity_by_day || []).length ? a.activity_by_day[a.activity_by_day.length - 1] : null;
+        const hasAct = actObj && ((actObj.human_min || 0) > 0 || (actObj.ai_min || 0) > 0);
+        const actScopeLbl = state.scope === "today" ? "今日时段" : "近 7 天累计";
+        const actRowHtml = hasAct ? `
+          <div class="act-inline">
+            <div class="act-inline-top">
+              <span class="mono">
+                ${actScopeLbl}：
+                <strong style="color:#2E7D7F;">人交互 ${fmtDurMin(actObj.human_min)}</strong>（${actObj.human_turns || 0}轮） ·
+                <strong style="color:#B45309;">AI 执行 ${fmtDurMin(actObj.ai_min)}</strong>
+                ${(actObj.ai_only_min || 0) > 0 ? ` · 纯AI自主 ${fmtDurMin(actObj.ai_only_min)}` : ""}
+              </span>
+              ${actLatest ? `<button type="button" class="chip-btn" style="height:22px;padding:0 7px;font-size:11px;" data-toggle-act="act-${esc(a.account_id)}">24h 时段</button>` : ""}
+            </div>
+            ${actLatest ? `<div id="act-${esc(a.account_id)}" class="hidden" style="padding-top:4px;">${buildDualTrackHtml(actLatest, true)}</div>` : ""}
+          </div>
+        ` : "";
+
         return `
           <div class="acct-card">
             <div class="acct-top">
@@ -910,6 +1099,7 @@
               </div>
             </div>
             ${toolPillsHtml}
+            ${actRowHtml}
             ${qHtml}
             <div class="dev-list">${devsHtml}</div>
           </div>
@@ -919,6 +1109,12 @@
       // Bind device buttons
       const devIndex = {};
       accounts.forEach(a => (a.devices || []).forEach(d => { devIndex[d.device_id] = d; }));
+      $("accountsList").querySelectorAll("[data-toggle-act]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const el = document.getElementById(btn.dataset.toggleAct);
+          if (el) el.classList.toggle("hidden");
+        });
+      });
       $("accountsList").querySelectorAll("[data-edit-status]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const cur = btn.dataset.editStatus || "";
