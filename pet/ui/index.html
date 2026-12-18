@@ -461,6 +461,7 @@ function renderSkinButtons() {
       renderSkinButtons();
       applyVisualState();
       triggerBoing();
+      postNative({ type: "savePrefs", skin: currentSkin });
     };
     row.appendChild(b);
   });
@@ -576,8 +577,23 @@ function applyVisualState() {
   }
 }
 
+let lastAppliedPrefsTs = "";
 window.onPetData = function(data) {
   lastData = data;
+  const p = data && data.pet_prefs;
+  if (p && p.updated_at && p.updated_at !== lastAppliedPrefsTs) {
+    lastAppliedPrefsTs = p.updated_at;
+    if (p.name && p.name !== petName) {
+      petName = p.name;
+      localStorage.setItem("tashan_pet_name", petName);
+      nameInput.value = petName;
+    }
+    if (p.skin && p.skin !== currentSkin) {
+      currentSkin = p.skin;
+      localStorage.setItem("tashan_pet_skin", currentSkin);
+      renderSkinButtons();
+    }
+  }
   applyVisualState();
 };
 
@@ -641,6 +657,7 @@ document.getElementById("capSkin").onclick = () => {
   renderSkinButtons();
   applyVisualState();
   triggerBoing();
+  postNative({ type: "savePrefs", skin: currentSkin });
 };
 document.getElementById("capWeb").onclick = () => postNative({ type: "openUrl", url: dashboardUrl });
 document.getElementById("btnOpenWeb").onclick = () => postNative({ type: "openUrl", url: dashboardUrl });
@@ -665,6 +682,7 @@ function savePetName() {
   setTimeout(() => { nameSave.textContent = "保存"; }, 1200);
   applyVisualState();
   triggerBoing();
+  postNative({ type: "savePrefs", name: petName });
 }
 nameSave.onclick = savePetName;
 nameInput.addEventListener("keydown", e => { if (e.key === "Enter") { savePetName(); nameInput.blur(); } });

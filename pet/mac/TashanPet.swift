@@ -1,5 +1,6 @@
 import Cocoa
 import WebKit
+import Network
 
 class PetPanel: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -11,6 +12,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var webView: WKWebView!
     var statusItem: NSStatusItem!
     var refreshTimer: Timer?
+    var localListener: NWListener?
+    var lastCloudPrefsTs: String = ""
 
     let collapsedSize = NSSize(width: 284, height: 228)
     let expandedSize  = NSSize(width: 316, height: 530)
@@ -53,9 +56,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         window.orderFrontRegardless()
 
         setupMenuBar()
+        startLocalControlServer()
         loadUI()
 
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             self?.fetchAndPushData()
         }
     }
@@ -80,8 +84,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     @objc func toggleVisible() {
         if window.isVisible {
             window.orderOut(nil)
+            pushPrefsToCloud(["visible": false])
         } else {
             window.orderFrontRegardless()
+            pushPrefsToCloud(["visible": true])
         }
     }
 
@@ -143,6 +149,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             fetchAndPushData()
         case "hide":
             window.orderOut(nil)
+            pushPrefsToCloud(["visible": false])
+        case "savePrefs":
+            var payload: [String: Any] = [:]
+            if let nm = body["name"] as? String { payload["name"] = nm }
+            if let sk = body["skin"] as? String { payload["skin"] = sk }
+            if let vis = body["visible"] as? Bool { payload["visible"] = vis }
+            pushPrefsToCloud(payload)
         case "resetPos":
             resetPosition()
         case "quit":
@@ -223,6 +236,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 }.resume()
                 sem.wait()
                 if let json = fetchedJSON {
+                    self.applyCloudVisibilityIfChanged(jsonString: json)
                     DispatchQueue.main.async {
                         self.webView.evaluateJavaScript("window.onPetData && window.onPetData(\(json));", completionHandler: nil)
                     }
@@ -236,6 +250,84 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 }
             }
         }
+    }
+
+    func applyCloudVisibilityIfChanged(jsonString: String) {
+        guard let data = jsonString.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let prefs = obj["pet_prefs"] as? [String: Any] else { return }
+        let ts = (prefs["updated_at"] as? String) ?? ""
+        if !ts.isEmpty && ts != lastCloudPrefsTs {
+            lastCloudPrefsTs = ts
+            if let vis = prefs["visible"] as? Bool {
+                DispatchQueue.main.async {
+                    if vis {
+                        self.window.orderFrontRegardless()
+                    } else {
+                        self.window.orderOut(nil)
+                    }
+                }
+            }
+        }
+    }
+
+    func pushPrefsToCloud(_ payload: [String: Any]) {
+        guard !payload.isEmpty else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self = self else { return }
+            let creds = self.discoverCredentials()
+            guard let tok = creds.token,
+                  let url = URL(string: "\(creds.baseUrl)/api/my/pet-prefs"),
+                  let body = try? JSONSerialization.data(withJSONObject: payload) else { return }
+            var req = URLRequest(url: url, timeoutInterval: 8)
+            req.httpMethod = "POST"
+            req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = body
+            URLSession.shared.dataTask(with: req) { data, _, _ in
+                if let data = data,
+                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let prefs = obj["pet_prefs"] as? [String: Any],
+                   let ts = prefs["updated_at"] as? String {
+                    self.lastCloudPrefsTs = ts
+                }
+            }.resume()
+        }
+    }
+
+    // Lightweight loopback HTTP bridge on 127.0.0.1:18799 for instant web-to-pet wake/sync
+    func startLocalControlServer() {
+        guard let port = NWEndpoint.Port(rawValue: 18799) else { return }
+        let params = NWParameters.tcp
+        params.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: port)
+        guard let listener = try? NWListener(using: params) else { return }
+        listener.newConnectionHandler = { [weak self] conn in
+            conn.start(queue: .global(qos: .utility))
+            conn.receive(minimumIncompleteLength: 1, maximumLength: 2048) { data, _, _, _ in
+                let reqStr = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                let firstLine = reqStr.split(separator: "\r\n").first ?? ""
+                let parts = firstLine.split(separator: " ")
+                let path = parts.count >= 2 ? String(parts[1]) : "/"
+
+                DispatchQueue.main.async {
+                    if path.hasPrefix("/show") {
+                        self?.window.orderFrontRegardless()
+                        self?.fetchAndPushData()
+                    } else if path.hasPrefix("/hide") {
+                        self?.window.orderOut(nil)
+                    } else if path.hasPrefix("/sync") {
+                        self?.fetchAndPushData()
+                    }
+                }
+                let body = "{\"ok\":true}"
+                let resp = "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+                conn.send(content: resp.data(using: .utf8), completion: .contentProcessed { _ in
+                    conn.cancel()
+                })
+            }
+        }
+        listener.start(queue: .global(qos: .utility))
+        self.localListener = listener
     }
 
     func runLocalFallback() -> String? {

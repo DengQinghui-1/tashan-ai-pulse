@@ -543,6 +543,25 @@
             </div>
             <div id="quotaSourceList" class="model-list"></div>
           </section>
+
+          <section class="card hidden" id="petControlCard" data-section="overview">
+            <div class="card-hd">
+              <h2 class="card-title">我的桌面宠物</h2>
+              <span class="pill t1" id="petCtrlStatus">已显示</span>
+            </div>
+            <div style="display:flex; gap:6px; margin-bottom:10px;">
+              <input id="webPetName" maxlength="14" placeholder="他山之石" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:9px; padding:6px 10px; font-size:13px; background:var(--surface-muted); color:var(--ink-1);" />
+              <button type="button" class="chip-btn" id="webPetSaveName" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">保存昵称</button>
+            </div>
+            <div id="webPetSkins" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="chip-btn" id="webPetShowBtn" style="flex:1; border-color:var(--t1-primary); color:var(--t1-primary-deep);">显示 / 唤回桌宠</button>
+              <button type="button" class="chip-btn" id="webPetHideBtn" style="flex:1;">隐藏桌宠</button>
+            </div>
+            <div style="margin-top:8px; font-size:11px; color:var(--ink-3); line-height:1.5;">
+              网页修改会实时同步至云端并秒级唤醒本机桌宠。首次安装或开启开机自启：<code class="mono" style="background:var(--surface-muted);padding:1px 4px;border-radius:4px;">bash pet/run_mac.sh</code>
+            </div>
+          </section>
         </div>
       </div>
 
@@ -868,6 +887,57 @@
       $("activityTracks").innerHTML = buildDualTrackHtml(cur, false);
     }
 
+    const WEB_PET_SKINS = [
+      { id: "auto",     label: "自动态",   color: "#4FA8AA" },
+      { id: "jade",     label: "翡翠·理工", color: "#68C496" },
+      { id: "amber",    label: "琥珀·生命", color: "#E6A832" },
+      { id: "agate",    label: "玛瑙·人文", color: "#D4634C" },
+      { id: "gold",     label: "灿金·数理", color: "#E8C33D" },
+      { id: "lapis",    label: "青金·信息", color: "#3258C4" },
+      { id: "amethyst", label: "紫晶·艺术", color: "#A46CD6" },
+    ];
+
+    async function updateWebPetPrefs(patch, localPath) {
+      try {
+        const r = await fetch("api/my/pet-prefs", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(patch),
+        });
+        if (r.ok) {
+          // Best-effort instant local loopback wake/sync (<50ms)
+          try { fetch("http://127.0.0.1:18799" + (localPath || "/sync"), { mode: "no-cors" }).catch(() => {}); } catch (e) {}
+          fetchDashboard();
+        }
+      } catch (e) {}
+    }
+
+    function renderPetControlCard(acct) {
+      const card = $("petControlCard");
+      if (!acct) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      const prefs = acct.pet_prefs || { name: "他山之石", skin: "auto", visible: true };
+      const inp = $("webPetName");
+      if (document.activeElement !== inp) inp.value = prefs.name || "他山之石";
+      const vis = prefs.visible !== false;
+      $("petCtrlStatus").textContent = vis ? "已显示" : "已隐藏";
+      $("petCtrlStatus").style.opacity = vis ? "1" : "0.65";
+
+      const box = $("webPetSkins");
+      box.innerHTML = WEB_PET_SKINS.map(s => {
+        const active = (prefs.skin || "auto") === s.id;
+        return `<button type="button" class="chip-btn" data-web-skin="${s.id}" style="height:26px; padding:0 8px; font-size:11px; ${active ? 'border-color:var(--t1-primary); background:rgba(79,168,170,0.14); color:var(--t1-primary-deep); font-weight:600;' : ''}">
+          <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${s.color};margin-right:4px;"></span>${s.label}
+        </button>`;
+      }).join("");
+      box.querySelectorAll("[data-web-skin]").forEach(btn => {
+        btn.onclick = () => updateWebPetPrefs({ skin: btn.dataset.webSkin }, "/sync");
+      });
+      $("webPetSaveName").onclick = () => updateWebPetPrefs({ name: inp.value.trim() || "他山之石" }, "/sync");
+      $("webPetShowBtn").onclick = () => updateWebPetPrefs({ visible: true }, "/show");
+      $("webPetHideBtn").onclick = () => updateWebPetPrefs({ visible: false }, "/hide");
+    }
+
     function render(data) {
       const sum = data.summary || {};
       const tot = ((sum.totals || {})[state.scope]) || { calls: 0, input: 0, output: 0, cache_read: 0 };
@@ -922,6 +992,7 @@
         $("modelListMeta").textContent = "全团队汇总";
       }
       renderActivityTimelineCard(isMine ? myAcct : (myAcct || accountsAll.find(a => (a.activity_by_day || []).length)));
+      renderPetControlCard(isMine ? myAcct : null);
       $("kpiIn").textContent = fmtNum(activeTot.input);
       const inNote = fmtWordNote(activeTot.input);
       $("kpiCalls").textContent = `${(activeTot.calls || 0).toLocaleString("en-US")} Calls${inNote ? " · " + inNote : ""}`;

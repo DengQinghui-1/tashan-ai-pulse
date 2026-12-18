@@ -4,16 +4,61 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BIN="$SCRIPT_DIR/mac/TashanPet"
 SRC="$SCRIPT_DIR/mac/TashanPet.swift"
+PLIST="$HOME/Library/LaunchAgents/cn.ac.tashan.pet.plist"
+LABEL="cn.ac.tashan.pet"
+
+if [[ "${1:-}" == "--uninstall-autostart" ]]; then
+  launchctl unload "$PLIST" 2>/dev/null || true
+  rm -f "$PLIST"
+  pkill -f "$BIN" 2>/dev/null || true
+  echo "已关闭他山之石桌宠的开机自启并退出。"
+  exit 0
+fi
 
 if [[ ! -x "$BIN" || "$SRC" -nt "$BIN" ]]; then
   echo "Building 他山之石桌宠 (macOS native)..."
-  swiftc -O -framework Cocoa -framework WebKit "$SRC" -o "$BIN"
+  swiftc -O -framework Cocoa -framework WebKit -framework Network "$SRC" -o "$BIN"
 fi
 
-# Kill existing instance if running
-pkill -f "$BIN" 2>/dev/null || true
+# Register macOS LaunchAgent so pet starts automatically after reboot/login
+mkdir -p "$HOME/Library/LaunchAgents"
+cat > "$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>${LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>${BIN}</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>TASHAN_PET_DIR</key>
+    <string>${SCRIPT_DIR}</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/tmp/tashan-pet.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/tashan-pet.log</string>
+</dict>
+</plist>
+EOF
 
-export TASHAN_PET_DIR="$SCRIPT_DIR"
-nohup "$BIN" >/tmp/tashan-pet.log 2>&1 &
-echo "他山之石桌宠已启动！(PID $!)"
-echo "提示：拖动小玉石可移动位置，单击互动，双击或点左下角图标展开迷你协作看板。"
+# Unload old instance cleanly and launch via LaunchAgent
+launchctl unload "$PLIST" 2>/dev/null || true
+pkill -f "$BIN" 2>/dev/null || true
+sleep 0.3
+launchctl load -w "$PLIST"
+
+echo "他山之石桌宠已启动，并已配置开机自启（${PLIST}）！"
+echo "提示：右键桌宠可改名/换肤/隐藏；若隐藏，可在网页看板或顶部菜单栏 ◆ 一键唤回。"
+echo "如需取消开机自启，运行：bash pet/run_mac.sh --uninstall-autostart"

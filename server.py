@@ -237,6 +237,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
                 "account_email": acct_email,
                 "member_type": member_type,
                 "status_text": str((profiles.get(acct_id) or {}).get("status_text") or ""),
+                "pet_prefs": dict((profiles.get(acct_id) or {}).get("pet_prefs") or {"name": "他山之石", "skin": "auto", "visible": True}),
                 "last_active_at": "",
                 "scopes": {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()},
                 "by_tool": {},
@@ -731,8 +732,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     })
                 active_list.sort(key=lambda x: (not x["is_online"], -x["today_tokens"]))
                 m_act_today = (my_acct or {}).get("activity_today") or {}
+                m_pet_prefs = (my_acct or {}).get("pet_prefs") or {"name": "他山之石", "skin": "auto", "visible": True}
                 self.send_json(200, {
                     "dashboard_url": os.environ.get("PUBLIC_BASE_URL", "https://preview.tashan.ac.cn/quota").rstrip("/") + "/",
+                    "pet_prefs": m_pet_prefs,
                     "member": {
                         "display_name": (my_acct or {}).get("account_name") or "本机",
                         "username": my_acct_id,
@@ -1134,12 +1137,64 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     pf_file = data_dir / "profiles.json"
                     pf = read_json(pf_file, {"profiles": {}})
                     p_map = pf.setdefault("profiles", {})
+                    cur_p = dict(p_map.get(my_acct) or {})
                     if not status_text:
-                        p_map.pop(my_acct, None)
+                        cur_p.pop("status_text", None)
                     else:
-                        p_map[my_acct] = {"status_text": status_text, "updated_at": now_iso()}
+                        cur_p["status_text"] = status_text
+                    cur_p["updated_at"] = now_iso()
+                    p_map[my_acct] = cur_p
                     atomic_write_json(pf_file, pf)
                 self.send_json(200, {"ok": True, "account_id": my_acct, "status_text": status_text})
+                return
+
+            if path == "/api/my/pet-prefs":
+                auth = self.headers.get("Authorization", "")
+                bearer = auth[7:].strip() if auth.startswith("Bearer ") else ""
+                my_acct = ""
+                if bearer:
+                    devs = read_json(registry_file, {"devices": {}}).get("devices") or {}
+                    for _did, meta in devs.items():
+                        tok_val = str(meta.get("ingest_token") or "")
+                        if tok_val and hmac.compare_digest(tok_val, bearer):
+                            my_acct = str(meta.get("account_id") or "")
+                            break
+                    if not my_acct:
+                        self.send_json(401, {"error": "invalid_token"})
+                        return
+                else:
+                    user = self.get_current_user()
+                    if not user:
+                        self.send_json(401, {"error": "unauthorized"})
+                        return
+                    uname = str(user.get("u") or "").lower()
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    my_acct = str((ureg.get(uname) or {}).get("account_id") or "")
+                    if not my_acct:
+                        self.send_json(400, {"error": "当前账号尚未关联成员设备"})
+                        return
+
+                valid_skins = {"auto", "jade", "amber", "agate", "gold", "lapis", "amethyst"}
+                with _STORE_LOCK:
+                    pf_file = data_dir / "profiles.json"
+                    pf = read_json(pf_file, {"profiles": {}})
+                    p_map = pf.setdefault("profiles", {})
+                    cur_p = dict(p_map.get(my_acct) or {})
+                    prefs = dict(cur_p.get("pet_prefs") or {"name": "他山之石", "skin": "auto", "visible": True})
+                    if "name" in body:
+                        nm = str(body.get("name") or "").strip()[:14]
+                        prefs["name"] = nm or "他山之石"
+                    if "skin" in body:
+                        sk = str(body.get("skin") or "auto").strip()
+                        if sk in valid_skins:
+                            prefs["skin"] = sk
+                    if "visible" in body:
+                        prefs["visible"] = bool(body.get("visible"))
+                    prefs["updated_at"] = now_iso()
+                    cur_p["pet_prefs"] = prefs
+                    p_map[my_acct] = cur_p
+                    atomic_write_json(pf_file, pf)
+                self.send_json(200, {"ok": True, "account_id": my_acct, "pet_prefs": prefs})
                 return
 
             if path == "/api/admin/invite/add":
