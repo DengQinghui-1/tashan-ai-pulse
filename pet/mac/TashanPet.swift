@@ -158,6 +158,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         fetchAndPushData()
     }
 
+    func resolveLocalMusicDir() -> URL {
+        let dir = resolvePetDir().deletingLastPathComponent()
+            .appendingPathComponent("plugins/classical-radio/local_audio")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
     func injectLocalPluginData() {
         let repoRoot = resolvePetDir().deletingLastPathComponent()
         let regPath = repoRoot.appendingPathComponent("plugins/registry.json")
@@ -165,8 +172,39 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             webView.evaluateJavaScript("window.__LOCAL_PLUGINS__ = (\(txt)).plugins || [];", completionHandler: nil)
         }
         let tracksPath = repoRoot.appendingPathComponent("plugins/classical-radio/tracks.json")
-        if let data = try? Data(contentsOf: tracksPath), let txt = String(data: data, encoding: .utf8) {
-            webView.evaluateJavaScript("window.__LOCAL_PLUGIN_DATA__ = window.__LOCAL_PLUGIN_DATA__ || {}; window.__LOCAL_PLUGIN_DATA__['classical-radio'] = \(txt);", completionHandler: nil)
+        if let data = try? Data(contentsOf: tracksPath),
+           var obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            var tracks = (obj["tracks"] as? [[String: Any]]) ?? []
+            let localDir = resolveLocalMusicDir()
+            let allowedExts: Set<String> = ["mp3", "m4a", "wav", "aac", "ogg", "flac"]
+            if let items = try? FileManager.default.contentsOfDirectory(at: localDir, includingPropertiesForKeys: nil) {
+                let audioFiles = items
+                    .filter { allowedExts.contains($0.pathExtension.lowercased()) && !$0.lastPathComponent.hasPrefix(".") }
+                    .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+                for file in audioFiles {
+                    let fname = file.lastPathComponent
+                    let title = file.deletingPathExtension().lastPathComponent
+                    let encoded = fname.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? fname
+                    tracks.append([
+                        "id": "local-\(fname)",
+                        "title": title,
+                        "composer": "本机私藏曲库 · 交响",
+                        "scene": "symphony",
+                        "duration_sec": 0,
+                        "mood": "本机私有缓存 · 离线直播",
+                        "src": "plugins/classical-radio/local_audio/\(encoded)",
+                        "is_local": true
+                    ])
+                }
+            }
+            obj["tracks"] = tracks
+            if let merged = try? JSONSerialization.data(withJSONObject: obj),
+               let mergedStr = String(data: merged, encoding: .utf8) {
+                webView.evaluateJavaScript(
+                    "window.__LOCAL_PLUGIN_DATA__ = window.__LOCAL_PLUGIN_DATA__ || {}; window.__LOCAL_PLUGIN_DATA__['classical-radio'] = \(mergedStr); window.onLocalPluginDataUpdated && window.onLocalPluginDataUpdated('classical-radio', \(mergedStr));",
+                    completionHandler: nil
+                )
+            }
         }
     }
 
@@ -214,6 +252,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 let arg = (body["arg"] as? String) ?? ""
                 runWhitelistedCli(reqId: reqId, cmdId: cmdId, arg: arg)
             }
+        case "openLocalMusicDir":
+            let dir = resolveLocalMusicDir()
+            NSWorkspace.shared.open(dir)
+        case "refreshLocalPluginData":
+            injectLocalPluginData()
         case "quit":
             NSApp.terminate(nil)
         default:

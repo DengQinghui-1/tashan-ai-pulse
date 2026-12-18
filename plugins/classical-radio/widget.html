@@ -111,7 +111,7 @@
     color: var(--ink-soft);
     font-size: 10px;
     font-weight: 500;
-    padding: 3px 8px;
+    padding: 3px 6.5px;
     border-radius: 999px;
     cursor: pointer;
     transition: all 0.18s ease;
@@ -498,8 +498,34 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 6px;
     padding-bottom: 4px;
     border-bottom: 1px solid var(--deck-border);
+  }
+  .sheet-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .sheet-pill-btn {
+    border: none;
+    background: var(--pill-bg);
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .sheet-pill-btn:hover { background: var(--accent-soft); color: var(--accent); }
+  .sheet-empty {
+    margin: auto 0;
+    text-align: center;
+    padding: 18px 10px;
+    color: var(--ink-soft);
+    font-size: 11px;
+    line-height: 1.6;
   }
   .sheet-title {
     font-size: 11.5px;
@@ -567,6 +593,7 @@
       <button class="scene-tab" data-scene="research">科研</button>
       <button class="scene-tab" data-scene="coding">代码</button>
       <button class="scene-tab" data-scene="rest">留白</button>
+      <button class="scene-tab" data-scene="symphony">交响</button>
     </div>
     <button class="theme-btn" id="btnTheme" title="切换浅色桌面唱机 / 暖黛黑胶剧场" aria-label="切换昼夜唱机风格"></button>
   </div>
@@ -672,11 +699,15 @@
   <div class="sheet" id="trackSheet">
     <div class="sheet-hd">
       <span class="sheet-title" id="sheetTitle">古典专注曲单 (7)</span>
-      <button class="mini-icon-btn" id="btnCloseSheet" title="收起曲单">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>
+      <div class="sheet-actions">
+        <button class="sheet-pill-btn" id="btnOpenLocalDir" title="打开本机私藏曲库文件夹（拖入 MP3/M4A 即可播）">+ 本地音乐</button>
+        <button class="sheet-pill-btn" id="btnRefreshLocal" title="重新扫描本机私藏曲库">刷新</button>
+        <button class="mini-icon-btn" id="btnCloseSheet" title="收起曲单">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
     </div>
     <div class="sheet-list" id="sheetList"></div>
   </div>
@@ -725,7 +756,7 @@ const ICON_PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="curren
 const ICON_SUN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.7" y2="6.7"/><line x1="17.3" y1="17.3" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.7" y2="17.3"/><line x1="17.3" y1="6.7" x2="19.07" y2="4.93"/></svg>`;
 const ICON_MOON = `<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
 
-const SCENE_LABEL = { all: "CHAMBER", research: "RESEARCH", coding: "CODING", rest: "REST" };
+const SCENE_LABEL = { all: "CHAMBER", research: "RESEARCH", coding: "CODING", rest: "REST", symphony: "SYMPHONY" };
 
 function fmtSec(s) {
   if (!isFinite(s) || s < 0) return "00:00";
@@ -794,15 +825,25 @@ function updateCard(track) {
 
 function renderSheet() {
   const pool = getPool();
-  document.getElementById("sheetTitle").textContent = `古典专注曲单 (${pool.length})`;
+  document.getElementById("sheetTitle").textContent = `曲单 (${pool.length})`;
   const list = document.getElementById("sheetList");
+  if (!pool.length && scene === "symphony") {
+    list.innerHTML = `<div class="sheet-empty">
+      本机「交响 / 私藏」曲库还没有音频<br/>
+      把《当那一天来临》《强军战歌》《歌唱祖国》等交响乐 MP3/M4A 放进本地目录即可直接播放
+      <div style="margin-top:10px;"><button class="sheet-pill-btn" id="btnEmptyOpenDir" style="padding:5px 12px;">打开本地曲库文件夹</button></div>
+    </div>`;
+    const eb = document.getElementById("btnEmptyOpenDir");
+    if (eb) eb.onclick = () => { if (bridge && bridge.openLocalMusicDir) bridge.openLocalMusicDir(); };
+    return;
+  }
   list.innerHTML = pool.map((t, i) => `
     <div class="t-row ${current && current.id === t.id ? "active" : ""}" data-tid="${t.id}">
       <div class="t-row-l">
         <span class="t-idx mono">${current && current.id === t.id ? "♪" : String(i + 1).padStart(2, "0")}</span>
         <span class="t-name">${t.title}</span>
       </div>
-      <span class="t-dur mono">${fmtSec(t.duration_sec || 0)}</span>
+      <span class="t-dur mono">${t.duration_sec ? fmtSec(t.duration_sec) : "本地"}</span>
     </div>
   `).join("");
   list.querySelectorAll("[data-tid]").forEach(el => {
@@ -921,13 +962,22 @@ document.getElementById("progBar").onclick = e => {
   audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
 };
 
-// Tracklist Sheet
+// Tracklist Sheet + Local Private Music Folder
 document.getElementById("btnList").onclick = () => {
+  if (bridge && bridge.refreshLocalPluginData) bridge.refreshLocalPluginData();
   renderSheet();
   document.getElementById("trackSheet").classList.add("open");
 };
 document.getElementById("btnCloseSheet").onclick = () => {
   document.getElementById("trackSheet").classList.remove("open");
+};
+document.getElementById("btnOpenLocalDir").onclick = () => {
+  if (bridge && bridge.openLocalMusicDir) bridge.openLocalMusicDir();
+  showStatus("已打开本地曲库目录，拖入 MP3 后点刷新");
+};
+document.getElementById("btnRefreshLocal").onclick = () => {
+  if (bridge && bridge.refreshLocalPluginData) bridge.refreshLocalPluginData();
+  showStatus("正在重新扫描本地曲库…");
 };
 
 // Scene Filter Tabs
@@ -943,19 +993,30 @@ document.querySelectorAll("#sceneRow .scene-tab").forEach(btn => {
       else updateCard(current);
     } else {
       renderSheet();
+      if (!pool.length && scene === "symphony") {
+        document.getElementById("trackSheet").classList.add("open");
+      }
     }
   };
 });
 
 // Data Loading (Host Injection -> HTTP Fallback)
-function loadTracksData(d) {
+function loadTracksData(d, keepCurrent) {
   if (!d || !Array.isArray(d.tracks)) return;
   allTracks = d.tracks.filter(t => t.src);
-  if (allTracks.length) {
+  if (allTracks.length && (!keepCurrent || !current)) {
     current = allTracks[0];
     updateCard(current);
+  } else {
+    renderSheet();
   }
 }
+
+window.onLingChuangDataUpdated = function(d) {
+  loadTracksData(d, true);
+  const localCount = allTracks.filter(t => t.is_local).length;
+  showStatus(localCount ? `已加载 ${localCount} 首本地曲目` : "曲库已刷新");
+};
 
 window.onLingChuangBridgeReady = function() {
   bridge = window.LingChuangBridge || bridge;

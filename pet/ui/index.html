@@ -878,6 +878,15 @@ window.onCliResult = function(reqId, result) {
   if (fn) { delete cliPending[reqId]; fn(result); }
 };
 
+window.onLocalPluginDataUpdated = function(pluginId, data) {
+  try {
+    const ifr = pluginFrames[pluginId];
+    if (ifr && ifr.contentWindow && ifr.contentWindow.onLingChuangDataUpdated) {
+      ifr.contentWindow.onLingChuangDataUpdated(data);
+    }
+  } catch {}
+};
+
 function makePluginBridge(pluginId) {
   return {
     getPluginData() {
@@ -885,6 +894,8 @@ function makePluginBridge(pluginId) {
     },
     copyText(text) { postNative({ type: "copyText", text: String(text || "") }); },
     openExternal(url) { postNative({ type: "openUrl", url: String(url || "") }); },
+    openLocalMusicDir() { postNative({ type: "openLocalMusicDir" }); },
+    refreshLocalPluginData() { postNative({ type: "refreshLocalPluginData" }); },
     setBubble(title, sub) {
       if (title) {
         document.getElementById("bubbleTitle").textContent = title;
