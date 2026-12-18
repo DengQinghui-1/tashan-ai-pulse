@@ -289,6 +289,30 @@
     transform: rotate(9deg);
   }
 
+  /* Minimalist Audio-Reactive Motion Toggle (Bottom-Left of Stage) */
+  .motion-btn {
+    position: absolute;
+    left: 0;
+    bottom: 2px;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: var(--pill-bg);
+    color: var(--ink-faint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 4;
+    transition: all 0.18s ease;
+  }
+  .motion-btn:hover { color: var(--ink); background: var(--icon-hover-bg); }
+  .motion-btn.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
   /* 3. Track Title Row (Volume | Title + Sub | Quick Shuffle) */
   .info-row {
     display: flex;
@@ -625,6 +649,14 @@
         <rect x="-7.5" y="-1.2" width="3.5" height="2.4" rx="0.8" fill="var(--arm-stroke)"/>
       </g>
     </svg>
+
+    <button class="motion-btn active" id="btnMotion" title="小玉随乐律动：已开启（点击关闭）" aria-label="开关小玉随乐律动">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+        <line x1="5" y1="10" x2="5" y2="14"/>
+        <line x1="12" y1="5" x2="12" y2="19"/>
+        <line x1="19" y1="9" x2="19" y2="15"/>
+      </svg>
+    </button>
   </div>
 
   <!-- 3. Track Meta Row: Volume | Centered Title | Instant Random Jump -->
@@ -719,6 +751,7 @@ let audio = null;
 // Play modes: "loop" (列表循环) | "shuffle" (随机播放) | "single" (单曲循环)
 let playMode = localStorage.getItem("tashan_radio_mode") || "loop";
 let theme = localStorage.getItem("tashan_radio_theme") || "day"; // "day" (Scheme A) | "night" (Scheme B)
+let motionEnabled = localStorage.getItem("tashan_radio_motion") !== "0";
 let statusTimer = null;
 
 const MODE_META = {
@@ -851,9 +884,16 @@ function stopMotionLoop() {
   if (bridge && bridge.setMusicMotion) bridge.setMusicMotion({ playing: false });
 }
 
+function applyMotionUI() {
+  const btn = document.getElementById("btnMotion");
+  if (!btn) return;
+  btn.classList.toggle("active", motionEnabled);
+  btn.title = motionEnabled ? "小玉随乐律动：已开启（点击关闭）" : "小玉随乐律动：已关闭（点击开启）";
+}
+
 function startMotionLoop(track) {
   stopMotionLoop();
-  if (!bridge || !bridge.setMusicMotion) return;
+  if (!motionEnabled || !bridge || !bridge.setMusicMotion) return;
   const tick = () => {
     if (!audio || audio.paused || audio.ended) {
       stopMotionLoop();
@@ -1006,6 +1046,20 @@ document.getElementById("btnTheme").onclick = () => {
   showStatus(theme === "night" ? "暖黛黑胶剧场 · 方案 B" : "浅色玉石唱机 · 方案 A");
 };
 
+// Audio-Reactive Pet Motion Toggle
+document.getElementById("btnMotion").onclick = () => {
+  motionEnabled = !motionEnabled;
+  localStorage.setItem("tashan_radio_motion", motionEnabled ? "1" : "0");
+  applyMotionUI();
+  if (!motionEnabled) {
+    stopMotionLoop();
+    showStatus("小玉随乐律动：已关闭");
+  } else {
+    if (audio && !audio.paused && current) startMotionLoop(current);
+    showStatus("小玉随乐律动：已开启");
+  }
+};
+
 // Volume Popover
 document.getElementById("btnVol").onclick = e => {
   e.stopPropagation();
@@ -1073,6 +1127,7 @@ window.onLingChuangBridgeReady = function() {
 };
 
 applyTheme();
+applyMotionUI();
 applyPlayModeUI();
 setPlayingUI(false);
 
