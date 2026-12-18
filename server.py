@@ -369,11 +369,15 @@ def render_join_markdown(base_url: str) -> str:
 - **Linux**：写入 `crontab`（`*/5 * * * *`）或 `systemd --user` timer。
 - **Windows**：用 `schtasks /Create /F /SC MINUTE /MO 5 /TN "TashanQuotaSync" ...` 创建每 5 分钟静默计划任务。
 
-### 第 5 步：向用户汇报
+### 第 5 步：向用户汇报并提示修改密码
 告知用户：
-1. 本机已完成接入并成功上报首次数据（附本次返回确认）；
-2. 监控台查看地址：`{base_url}`，以及自动分配的个人查看账号与密码（如有）；
-3. 重申已配置每 5 分钟静默同步，只传纯数字不传对话正文。
+1. 本机已完成接入并成功上报首次数据（附本次返回确认），覆盖本机 **Antigravity / Codex / Claude Code** 三个工具；
+2. **监控台登录信息**：
+   - 登录地址：`{base_url}`
+   - 自动注册的账号：`viewer_account.username`
+   - 自动生成的初始密码：`viewer_account.password`（若 `created=false` 则提示沿用原账号密码）
+3. **安全提示**：明确提醒用户**登录后请点击右上角「改密」按钮，将初始密码修改为自己的常用密码**；
+4. 重申已配置每 5 分钟静默同步，只统计并上传纯 Token 数字与剩余额度 %，绝不上传任何对话正文或代码。
 """
 
 
