@@ -558,8 +558,9 @@
               <button type="button" class="chip-btn" id="webPetShowBtn" style="flex:1; border-color:var(--t1-primary); color:var(--t1-primary-deep);">显示 / 唤回桌宠</button>
               <button type="button" class="chip-btn" id="webPetHideBtn" style="flex:1;">隐藏桌宠</button>
             </div>
-            <div style="margin-top:8px; font-size:11px; color:var(--ink-3); line-height:1.5;">
-              网页修改会实时同步至云端并秒级唤醒本机桌宠。首次安装或开启开机自启：<code class="mono" style="background:var(--surface-muted);padding:1px 4px;border-radius:4px;">bash pet/run_mac.sh</code>
+            <div id="webPetFeedback" style="margin-top:6px; font-size:11.5px; color:var(--t1-primary-deep); min-height:16px;"></div>
+            <div style="margin-top:4px; font-size:11px; color:var(--ink-3); line-height:1.5;">
+              提示：右键点「隐藏桌宠」后可从本页一键唤回；若点了「彻底退出进程」，需在本机运行 <code class="mono" style="background:var(--surface-muted);padding:1px 4px;border-radius:4px;">bash pet/run_mac.sh</code> 重新拉起。
             </div>
           </section>
         </div>
@@ -898,6 +899,7 @@
     ];
 
     async function updateWebPetPrefs(patch, localPath) {
+      const fb = $("webPetFeedback");
       try {
         const r = await fetch("api/my/pet-prefs", {
           method: "POST", credentials: "same-origin",
@@ -905,8 +907,22 @@
           body: JSON.stringify(patch),
         });
         if (r.ok) {
-          // Best-effort instant local loopback wake/sync (<50ms)
-          try { fetch("http://127.0.0.1:18799" + (localPath || "/sync"), { mode: "no-cors" }).catch(() => {}); } catch (e) {}
+          let woke = false;
+          try {
+            const ctrl = new AbortController();
+            setTimeout(() => ctrl.abort(), 1200);
+            const lr = await fetch("http://127.0.0.1:18799" + (localPath || "/sync"), { signal: ctrl.signal });
+            woke = lr.ok;
+          } catch (e) { woke = false; }
+          if (fb) {
+            if (woke) {
+              fb.style.color = "var(--t1-primary-deep)";
+              fb.textContent = localPath === "/show" ? "✓ 已唤回本机桌宠" : localPath === "/hide" ? "✓ 已隐藏本机桌宠" : "✓ 已实时同步到本机桌宠";
+            } else {
+              fb.style.color = "#B45309";
+              fb.textContent = "已保存到云端；但未检测到本机桌宠进程（若刚才点了「彻底退出」，请重新运行 bash pet/run_mac.sh）";
+            }
+          }
           fetchDashboard();
         }
       } catch (e) {}
