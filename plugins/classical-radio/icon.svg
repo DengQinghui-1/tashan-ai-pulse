@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="crBg" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2b2520"/>
+      <stop offset="100%" stop-color="#131416"/>
+    </linearGradient>
+    <radialGradient id="crLabel" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#76cbc2"/>
+      <stop offset="100%" stop-color="#3f8f87"/>
+    </radialGradient>
+    <linearGradient id="crSheen" x1="14" y1="14" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.14"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#crBg)" stroke="rgba(255,255,255,0.12)" stroke-width="1.2"/>
+  <!-- Vinyl Disc -->
+  <circle cx="30" cy="33" r="20" fill="#0d0e10" stroke="rgba(255,255,255,0.14)" stroke-width="1"/>
+  <circle cx="30" cy="33" r="16.2" stroke="rgba(255,255,255,0.08)" stroke-width="0.9"/>
+  <circle cx="30" cy="33" r="13" stroke="rgba(255,255,255,0.07)" stroke-width="0.9"/>
+  <circle cx="30" cy="33" r="19.5" fill="url(#crSheen)"/>
+  <!-- Jade Center Label -->
+  <circle cx="30" cy="33" r="8.2" fill="url(#crLabel)" stroke="#0c0d0e" stroke-width="1.5"/>
+  <circle cx="30" cy="33" r="2.2" fill="#f4efe8"/>
+  <!-- Minimalist Tonearm -->
+  <circle cx="49.5" cy="14.5" r="3.2" fill="#2d2926" stroke="#dfd9ce" stroke-width="1.2"/>
+  <path d="M49.2 16.5 L46.2 31.5 Q45.5 35 42.5 37.2 L38.5 40" stroke="#eae4d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="35.6" y="38.8" width="5.2" height="3.2" rx="1" transform="rotate(34 38.2 40.4)" fill="#f4efe8"/>
+</svg>

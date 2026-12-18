@@ -2,10 +2,12 @@
   "schema": 1,
   "id": "classical-radio",
   "name": "古典专注曲库",
-  "version": "0.2.0",
+  "category": "音乐与氛围",
+  "version": "0.3.0",
   "author": "郑博元 & 孙宇涵",
-  "icon": "🎻",
-  "description": "面向科研、写代码与休息放空的古典室内乐随机曲库（方案 1A 玉石黑胶微窗）。",
+  "icon_svg": "plugins/classical-radio/icon.svg",
+  "tagline": "桌面上的黑胶室内乐唱机，陪你科研、编码与片刻留白",
+  "description": "内置 7 首他山社区共创古典室内乐，提供大号黑胶唱盘、落针唱臂与昼夜双风格一键切换；支持科研、代码、留白三场景筛选，纯本地零延迟播放。",
   "slots": ["web_card", "pet_bubble"],
   "permissions": ["audio_playback", "pet_bubble"],
   "default_enabled": false,
@@ -13,6 +15,11 @@
   "widget": "plugins/classical-radio/widget.html",
   "design_doc": "plugins/classical-radio/DESIGN.md",
   "tracks_file": "plugins/classical-radio/tracks.json",
+  "screenshots": [
+    "plugins/classical-radio/assets/preview_day.png",
+    "plugins/classical-radio/assets/preview_night.png"
+  ],
+  "homepage": "https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins/classical-radio",
   "repo": "https://github.com/TashanGKD/tashan-ai-pulse",
   "readme": "plugins/classical-radio/README.md"
 }

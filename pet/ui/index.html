@@ -293,6 +293,82 @@
   }
   .mp-inbox-btn:hover { background: #fff; }
   .mp-inbox-btn.primary { background: var(--teal); color: #fff; }
+  .p-card {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: transform 0.14s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  }
+  .p-card:hover {
+    background: #ffffff;
+    border-color: rgba(79, 166, 157, 0.38);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
+    transform: translateY(-1px);
+  }
+  .p-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    flex-shrink: 0;
+    object-fit: cover;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  }
+  .p-meta { flex: 1; min-width: 0; }
+  .p-top {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .p-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .p-ver {
+    font-size: 9.5px;
+    color: var(--teal-dark);
+    background: rgba(79, 166, 157, 0.12);
+    padding: 1px 5px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .p-tag {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.38;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .p-chev {
+    color: #94A3B8;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, color 0.15s ease;
+  }
+  .p-card:hover .p-chev { color: var(--teal-dark); transform: translateX(2px); }
+  .p-head-icon {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--teal-dark);
+  }
+  .p-head-icon img { width: 18px; height: 18px; border-radius: 5px; display: block; }
 </style>
 </head>
 <body>
@@ -382,14 +458,17 @@
       </div>
     </div>
 
-    <!-- Plugins Library Body (v3.0 Pet-First Mini-App Host) -->
+    <!-- Plugins Store Body (v3.0 Pet-First Mini-App Host) -->
     <div id="pluginsBody" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
       <div class="mp-head" data-drag="1">
-        <div class="mp-title" style="gap:6px;">
-          <button class="mp-icon-btn hidden" id="btnPluginBack" title="返回插件库" style="width:22px;height:22px;font-size:12px;">←</button>
-          <span id="pluginHeaderTitle">🧩 灵窗插件库</span>
+        <div class="mp-title" style="gap:7px;">
+          <button class="mp-icon-btn hidden" id="btnPluginBack" title="返回插件商店" style="width:22px;height:22px;font-size:12px;">←</button>
+          <span class="p-head-icon" id="pluginHeaderIcon">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>
+          </span>
+          <span id="pluginHeaderTitle">灵窗插件商店</span>
         </div>
-        <button class="mp-icon-btn" id="btnClosePlugins" title="关闭插件库">✕</button>
+        <button class="mp-icon-btn" id="btnClosePlugins" title="关闭插件商店">✕</button>
       </div>
 
       <!-- Plugin Catalog List -->
@@ -399,8 +478,8 @@
       <div id="pluginStage" class="hidden" style="width:100%;"></div>
 
       <div class="mp-footer" id="pluginListFooter">
-        <button class="mp-btn mp-btn-ghost" id="btnPluginSpec">插件规范 v1 ↗</button>
-        <button class="mp-btn mp-btn-primary" id="btnOpenWebPlugins">灵窗后台 ↗</button>
+        <button class="mp-btn mp-btn-ghost" id="btnPluginSpec">GitHub 商店 ↗</button>
+        <button class="mp-btn mp-btn-primary" id="btnOpenWebPlugins">网页商店 ↗</button>
       </div>
     </div>
   </div>
@@ -427,9 +506,9 @@
       </svg>
     </button>
     <div class="cap-sep"></div>
-    <button class="cap-btn" id="capPlugins" title="灵窗插件库（古典曲库 / CLI）" aria-label="灵窗插件库">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M19.439 7.85c-.049.322.059.648.289.878l1.568 1.568c.47.47.706 1.087.706 1.704s-.235 1.233-.706 1.704l-1.611 1.611a.98.98 0 0 1-.837.276c-.47-.07-.802-.48-.968-.925a2.501 2.501 0 1 0-3.214 3.214c.446.166.855.497.925.968a.979.979 0 0 1-.276.837l-1.61 1.61a2.404 2.404 0 0 1-1.705.707 2.402 2.402 0 0 1-1.704-.706l-1.568-1.568a1.026 1.026 0 0 0-.877-.29c-.493.074-.84.504-1.02.968a2.5 2.5 0 1 1-3.237-3.237c.464-.18.894-.527.967-1.02a1.026 1.026 0 0 0-.289-.877l-1.568-1.568A2.402 2.402 0 0 1 1.998 12c0-.617.236-1.234.706-1.704L4.315 8.685a.98.98 0 0 1 .837-.276c.47.07.802.48.968.925a2.501 2.501 0 1 0 3.214-3.214c-.446-.166-.855-.497-.925-.968a.979.979 0 0 1 .276-.837l1.61-1.61a2.404 2.404 0 0 1 1.705-.707 2.402 2.402 0 0 1 1.704.706l1.568 1.568c.23.23.556.338.877.29.493-.074.84-.504 1.02-.968a2.5 2.5 0 1 1 3.237 3.237c-.464.18-.894.527-.967 1.02Z"/>
+    <button class="cap-btn" id="capPlugins" title="灵窗插件商店" aria-label="灵窗插件商店">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/>
       </svg>
     </button>
     <div class="cap-sep"></div>
@@ -453,7 +532,8 @@
   <!-- Right-Click Context Menu (Codex-style) -->
   <div class="ctx-menu" id="ctxMenu">
     <button class="ctx-item" id="ctxPlugins">
-      <span>🧩 插件库（古典曲库 / CLI）</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>
+      <span>灵窗插件商店</span>
     </button>
     <button class="ctx-item" id="ctxSettings">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -782,7 +862,7 @@ document.querySelectorAll(".mp-head").forEach(h => attachDrag(h));
 document.getElementById("capPanel").onclick = () => togglePanel("monitor");
 document.getElementById("capPlugins").onclick = () => togglePanel("plugins");
 document.getElementById("btnClosePlugins").onclick = () => closePanel();
-document.getElementById("btnPluginSpec").onclick = () => postNative({ type: "openUrl", url: dashboardUrl.replace(/\/$/, "") + "/plugins/README.md" });
+document.getElementById("btnPluginSpec").onclick = () => postNative({ type: "openUrl", url: "https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" });
 document.getElementById("btnOpenWebPlugins").onclick = () => postNative({ type: "openUrl", url: dashboardUrl });
 
 // v3.0 Pet-First Plugin Host (discovers plugins/registry.json, loads widget.html in persistent iframes)
@@ -814,6 +894,13 @@ function makePluginBridge(pluginId) {
         applyVisualState();
       }
     },
+    setPetBubble(text) {
+      if (text) {
+        document.getElementById("bubbleSub").textContent = text;
+      } else {
+        applyVisualState();
+      }
+    },
     runWhitelistedCli(cmdId, arg) {
       return new Promise(resolve => {
         const reqId = "cli_" + (++cliSeq);
@@ -827,10 +914,17 @@ function makePluginBridge(pluginId) {
   };
 }
 
+const STORE_ICON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>`;
+
+function pluginIconPath(p) {
+  return p && p.icon_svg ? ("../../" + String(p.icon_svg).replace(/^\/+/, "")) : "../../plugins/store-icon.svg";
+}
+
 function showPluginList() {
   activePluginId = null;
   document.getElementById("btnPluginBack").classList.add("hidden");
-  document.getElementById("pluginHeaderTitle").textContent = "🧩 灵窗插件库";
+  document.getElementById("pluginHeaderIcon").innerHTML = STORE_ICON_SVG;
+  document.getElementById("pluginHeaderTitle").textContent = "灵窗插件商店";
   document.getElementById("pluginListView").classList.remove("hidden");
   document.getElementById("pluginListFooter").classList.remove("hidden");
   document.getElementById("pluginStage").classList.add("hidden");
@@ -839,7 +933,8 @@ function showPluginList() {
 function openPluginWidget(plugin) {
   activePluginId = plugin.id;
   document.getElementById("btnPluginBack").classList.remove("hidden");
-  document.getElementById("pluginHeaderTitle").textContent = `${plugin.icon || "🧩"} ${plugin.name}`;
+  document.getElementById("pluginHeaderIcon").innerHTML = `<img src="${pluginIconPath(plugin)}" alt="" />`;
+  document.getElementById("pluginHeaderTitle").textContent = plugin.name;
   document.getElementById("pluginListView").classList.add("hidden");
   document.getElementById("pluginListFooter").classList.add("hidden");
   const stage = document.getElementById("pluginStage");
@@ -891,12 +986,16 @@ async function initPluginHost() {
     return;
   }
   list.innerHTML = pluginRegistry.map(p => `
-    <div data-open-plugin="${p.id}" style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-radius:11px; background:rgba(248,250,252,0.92); border:1px solid rgba(148,163,184,0.24);">
-      <div style="min-width:0;">
-        <div style="font-size:12.5px; font-weight:700; color:var(--ink);">${p.icon || "🧩"} ${p.name} <span class="mono" style="font-size:10px; color:var(--teal-dark); font-weight:500;">● 本地缓存</span></div>
-        <div style="font-size:10.5px; color:var(--muted); margin-top:2px; line-height:1.35;">${p.description || ""}</div>
+    <div class="p-card" data-open-plugin="${p.id}">
+      <img class="p-icon" src="${pluginIconPath(p)}" alt="${p.name}" />
+      <div class="p-meta">
+        <div class="p-top">
+          <span class="p-name">${p.name}</span>
+          <span class="p-ver mono">v${p.version || "0.1.0"}</span>
+        </div>
+        <div class="p-tag">${p.tagline || p.description || ""}</div>
       </div>
-      <span style="font-size:12px; color:var(--teal-dark); flex-shrink:0;">打开 ›</span>
+      <svg class="p-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
     </div>
   `).join("");
   list.querySelectorAll("[data-open-plugin]").forEach(el => {

@@ -1,29 +1,44 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-19T03:20:00+08:00",
+  "updated_at": "2026-12-19T03:40:00+08:00",
   "plugins": [
     {
       "id": "classical-radio",
       "name": "古典专注曲库",
-      "version": "0.2.0",
-      "icon": "🎻",
+      "category": "音乐与氛围",
+      "version": "0.3.0",
       "author": "郑博元 & 孙宇涵",
-      "description": "面向深度科研、深夜写代码与留白放空的古典室内乐随身听（方案 1A 玉石黑胶微窗）",
+      "icon_svg": "plugins/classical-radio/icon.svg",
+      "tagline": "桌面上的黑胶室内乐唱机，陪你科研、编码与片刻留白",
+      "description": "内置 7 首他山社区共创古典室内乐，提供大号黑胶唱盘、落针唱臂与昼夜双风格一键切换。",
       "manifest": "plugins/classical-radio/plugin.json",
       "widget": "plugins/classical-radio/widget.html",
       "design_doc": "plugins/classical-radio/DESIGN.md",
+      "readme": "plugins/classical-radio/README.md",
+      "homepage": "https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins/classical-radio",
+      "screenshots": [
+        "plugins/classical-radio/assets/preview_day.png",
+        "plugins/classical-radio/assets/preview_night.png"
+      ],
       "permissions": ["audio_playback", "pet_bubble"]
     },
     {
       "id": "tashancli",
       "name": "他山组织 CLI",
+      "category": "组织协作",
       "version": "0.2.0",
-      "icon": "🧭",
       "author": "房泽锐 & 他山社区",
-      "description": "无命令行小助手：顶部身份状态 + 组织技能速搜 + 待审批代办微条（方案 2A）",
+      "icon_svg": "plugins/tashancli/icon.svg",
+      "tagline": "把组织身份、技能速搜与审批待办收进小玉，告别背命令",
+      "description": "将 TashanGKD/tashancli 封装为无命令行小助手，支持身份核验、技能速搜与一键交给 AI。",
       "manifest": "plugins/tashancli/plugin.json",
       "widget": "plugins/tashancli/widget.html",
       "design_doc": "plugins/tashancli/DESIGN.md",
+      "readme": "plugins/tashancli/README.md",
+      "homepage": "https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins/tashancli",
+      "screenshots": [
+        "plugins/tashancli/assets/preview.png"
+      ],
       "permissions": ["readonly_cli", "clipboard", "open_url", "pet_bubble"]
     }
   ]

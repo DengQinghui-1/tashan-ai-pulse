@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="tcBg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b3238"/>
+      <stop offset="100%" stop-color="#0f1b20"/>
+    </linearGradient>
+    <linearGradient id="tcJade" x1="16" y1="20" x2="48" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7cd4cb"/>
+      <stop offset="100%" stop-color="#48a097"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#tcBg)" stroke="rgba(124,212,203,0.22)" stroke-width="1.2"/>
+  <!-- Subtle Tashan Ridge Arc -->
+  <path d="M12 46 L24 34 L31 41 L42 28 L52 46" stroke="rgba(124,212,203,0.16)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Crisp Terminal Prompt Chevron -->
+  <path d="M18 22 L29 31.5 L18 41" stroke="url(#tcJade)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Command Cursor Bar -->
+  <line x1="33" y1="41" x2="46" y2="41" stroke="#eef5f4" stroke-width="3.6" stroke-linecap="round"/>
+  <!-- Status Dot -->
+  <circle cx="46" cy="20" r="2.8" fill="#64c5bb"/>
+</svg>
