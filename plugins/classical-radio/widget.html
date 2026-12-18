@@ -1,135 +1,686 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>古典专注曲库 · 方案 1A</title>
-<link rel="stylesheet" href="../pet-tokens.css" />
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>古典专注曲库</title>
 <style>
-  body { padding: 2px 0; display: flex; flex-direction: column; gap: 8px; }
-  .scene-row { display: flex; gap: 5px; flex-wrap: nowrap; }
-  .scene-row .lc-pill { flex: 1; text-align: center; padding: 3px 4px; font-size: 11px; }
-
-  .vinyl-card {
-    display: flex; align-items: center; gap: 11px;
-    background: linear-gradient(135deg, rgba(255,255,255,0.96), rgba(236,248,248,0.92));
-    border: 1px solid var(--lc-border);
-    border-radius: var(--lc-radius);
-    padding: 10px 11px;
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
   }
-  .vinyl-disc {
-    position: relative; width: 48px; height: 48px; flex-shrink: 0;
+
+  /* =========================================================
+     Dual Theme Tokens: Scheme A (Day Jade) & Scheme B (Night Vinyl)
+     ========================================================= */
+  .deck {
+    --deck-bg: linear-gradient(168deg, #fcfdfd 0%, #f1f6f5 100%);
+    --deck-border: rgba(15, 23, 42, 0.07);
+    --ink: #182329;
+    --ink-soft: rgba(24, 35, 41, 0.56);
+    --ink-faint: rgba(24, 35, 41, 0.34);
+    --accent: #4fa69d;
+    --accent-soft: rgba(79, 166, 157, 0.14);
+    --pill-bg: rgba(15, 23, 42, 0.045);
+    --pill-active-bg: #182329;
+    --pill-active-fg: #ffffff;
+    --platter-ring: rgba(15, 23, 42, 0.06);
+    --platter-glow: rgba(79, 166, 157, 0.14);
+    --arm-stroke: #c7d1d6;
+    --arm-head: #243036;
+    --arm-pivot-bg: #eef2f3;
+    --arm-pivot-ring: #94a3b8;
+    --prog-track: rgba(15, 23, 42, 0.10);
+    --prog-fill: #4fa69d;
+    --play-bg: #182329;
+    --play-fg: #ffffff;
+    --icon-hover-bg: rgba(15, 23, 42, 0.06);
+    --drawer-bg: rgba(249, 251, 251, 0.96);
+    --drawer-item-hover: rgba(79, 166, 157, 0.10);
+    --popover-bg: rgba(255, 255, 255, 0.96);
+
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    background: var(--deck-bg);
+    border: 1px solid var(--deck-border);
+    padding: 8px 12px 9px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    color: var(--ink);
+    transition: background 0.32s ease, border-color 0.32s ease, color 0.25s ease;
+  }
+
+  .deck.theme-night {
+    --deck-bg: radial-gradient(circle at 50% 38%, #2e251d 0%, #191716 58%, #101011 100%);
+    --deck-border: rgba(255, 245, 230, 0.10);
+    --ink: #f4efe8;
+    --ink-soft: rgba(244, 239, 232, 0.54);
+    --ink-faint: rgba(244, 239, 232, 0.34);
+    --accent: #73c4bc;
+    --accent-soft: rgba(115, 196, 188, 0.18);
+    --pill-bg: rgba(255, 255, 255, 0.07);
+    --pill-active-bg: rgba(244, 239, 232, 0.92);
+    --pill-active-fg: #141414;
+    --platter-ring: rgba(255, 245, 230, 0.08);
+    --platter-glow: rgba(217, 168, 108, 0.18);
+    --arm-stroke: #eae6df;
+    --arm-head: #f5f2ec;
+    --arm-pivot-bg: #2a2623;
+    --arm-pivot-ring: #d6cfc4;
+    --prog-track: rgba(255, 255, 255, 0.14);
+    --prog-fill: #e9e2d6;
+    --play-bg: #f4efe8;
+    --play-fg: #141414;
+    --icon-hover-bg: rgba(255, 255, 255, 0.10);
+    --drawer-bg: rgba(22, 20, 19, 0.96);
+    --drawer-item-hover: rgba(255, 255, 255, 0.08);
+    --popover-bg: rgba(30, 27, 25, 0.96);
+  }
+
+  .mono {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 1. Top Slim Scene & Theme Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    z-index: 4;
+  }
+  .scene-tabs {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .scene-tab {
+    border: none;
+    background: var(--pill-bg);
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    line-height: 1.2;
+  }
+  .scene-tab:hover { color: var(--ink); }
+  .scene-tab.active {
+    background: var(--pill-active-bg);
+    color: var(--pill-active-fg);
+    font-weight: 600;
+  }
+
+  .theme-btn {
+    width: 24px;
+    height: 24px;
+    border: none;
     border-radius: 50%;
+    background: var(--pill-bg);
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    flex-shrink: 0;
+  }
+  .theme-btn:hover { color: var(--ink); background: var(--icon-hover-bg); }
+
+  /* 2. Hero Vinyl Turntable Stage */
+  .stage {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 134px;
+    margin: 2px 0;
+  }
+
+  .platter-aura {
+    position: absolute;
+    width: 138px;
+    height: 138px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--platter-glow) 0%, transparent 72%);
+    opacity: 0.65;
+    transition: opacity 0.4s ease, transform 0.6s ease;
+    pointer-events: none;
+  }
+  .deck.playing .platter-aura {
+    opacity: 1;
+    animation: auraBreath 4.2s ease-in-out infinite;
+  }
+  @keyframes auraBreath {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50%      { transform: scale(1.07); opacity: 1; }
+  }
+
+  .platter-ring {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    padding: 4px;
+    background: var(--platter-ring);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.20), 0 2px 6px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    position: relative;
+  }
+
+  .vinyl {
+    width: 122px;
+    height: 122px;
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     background:
-      radial-gradient(circle at center, #FFFFFF 0 7px, #2E7D7F 7.5px 11px, #1B3A40 11.5px 17px, #245259 17.5px 19px, #132A30 19.5px 24px);
-    box-shadow: 0 4px 12px rgba(46, 125, 127, 0.22), inset 0 0 0 1px rgba(255,255,255,0.25);
-    animation: spinVinyl 14s linear infinite;
+      repeating-radial-gradient(
+        circle at center,
+        rgba(255, 255, 255, 0.045) 0px,
+        rgba(255, 255, 255, 0.045) 0.8px,
+        transparent 0.8px,
+        transparent 2.7px
+      ),
+      radial-gradient(circle at center, #1f2224 0%, #111315 58%, #0a0b0c 92%, #1e2124 100%);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+      inset 0 0 12px rgba(0, 0, 0, 0.85);
+    animation: spinVinyl 18s linear infinite;
     animation-play-state: paused;
   }
-  .vinyl-disc.playing { animation-play-state: running; }
-  .vinyl-disc::after {
-    content: ""; position: absolute; inset: 4px; border-radius: 50%;
-    background: conic-gradient(from 40deg, rgba(255,255,255,0.22), transparent 22%, rgba(255,255,255,0.14) 48%, transparent 72%);
+  .deck.playing .vinyl { animation-play-state: running; }
+  @keyframes spinVinyl {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
   }
-  @keyframes spinVinyl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-  .track-meta { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  /* Stationary anisotropic specular sheen across the spinning grooves */
+  .vinyl-sheen {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: conic-gradient(
+      from 25deg,
+      transparent 0deg,
+      rgba(255, 255, 255, 0.11) 24deg,
+      rgba(255, 255, 255, 0.03) 44deg,
+      transparent 75deg,
+      transparent 180deg,
+      rgba(255, 255, 255, 0.09) 205deg,
+      rgba(255, 255, 255, 0.02) 228deg,
+      transparent 260deg
+    );
+  }
+
+  /* Inner vinyl center label (rotates with disc) */
+  .vinyl-label {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    position: relative;
+    background: radial-gradient(circle at 35% 30%, #f6f3ec 0%, #e5e0d4 72%, #d3cdc0 100%);
+    box-shadow:
+      0 0 0 2px #0c0d0e,
+      0 0 0 3px rgba(255, 255, 255, 0.09),
+      inset 0 0 0 3px rgba(79, 166, 157, 0.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #1f2e32;
+  }
+  .label-mark {
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #2f6f68;
+    margin-bottom: 11px;
+  }
+  .label-sub {
+    font-size: 6px;
+    letter-spacing: 0.08em;
+    color: rgba(31, 46, 50, 0.58);
+    text-transform: uppercase;
+  }
+  .spindle {
+    position: absolute;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #141618;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.65);
+  }
+
+  /* Animated Tonearm (top-right pivot) */
+  .tonearm-wrap {
+    position: absolute;
+    top: -4px;
+    right: 26px;
+    width: 58px;
+    height: 82px;
+    pointer-events: none;
+    z-index: 3;
+    transform-origin: 45px 11px;
+    transform: rotate(-22deg);
+    transition: transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .deck.playing .tonearm-wrap {
+    transform: rotate(9deg);
+  }
+
+  /* 3. Track Title Row (Volume | Title + Sub | Quick Shuffle) */
+  .info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    position: relative;
+    z-index: 4;
+  }
+  .info-center {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+  }
   .track-title {
-    font-size: 12.5px; font-weight: 700; color: var(--lc-ink);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
   }
-  .track-mood {
-    font-size: 10.5px; color: var(--lc-ink-3); line-height: 1.35;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .track-sub {
+    font-size: 10px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
   }
-  .prog-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
-  .prog-bar {
-    flex: 1; height: 3px; border-radius: 99px;
-    background: rgba(79, 168, 170, 0.2); overflow: hidden; cursor: pointer;
-  }
-  .prog-fill { height: 100%; width: 0%; background: var(--lc-primary); border-radius: 99px; transition: width 0.2s linear; }
-  .prog-time { font-size: 9.5px; color: var(--lc-ink-3); flex-shrink: 0; }
 
-  .ctrl-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding: 2px 2px 0;
+  .mini-icon-btn {
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.16s ease;
   }
-  .ctrl-main { display: flex; align-items: center; gap: 7px; }
-  .icon-btn {
-    width: 28px; height: 28px; border-radius: 50%;
-    border: 1px solid var(--lc-border); background: #fff; color: var(--lc-ink-2);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 12px; cursor: pointer; transition: all 0.15s ease;
+  .mini-icon-btn:hover {
+    background: var(--icon-hover-bg);
+    color: var(--ink);
   }
-  .icon-btn:hover { border-color: var(--lc-border-strong); color: var(--lc-primary-deep); }
-  .play-btn {
-    width: 34px; height: 34px; border-radius: 50%;
-    border: none; background: var(--lc-primary); color: #fff;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 13px; cursor: pointer;
-    box-shadow: 0 4px 12px rgba(79, 168, 170, 0.34);
-    transition: transform 0.14s ease, background 0.15s ease;
+  .mini-icon-btn.accent {
+    color: var(--accent);
   }
-  .play-btn:hover { background: var(--lc-primary-deep); transform: scale(1.04); }
 
-  .ctrl-right { display: flex; align-items: center; gap: 6px; }
-  .vol-slider { width: 46px; accent-color: var(--lc-primary); cursor: pointer; }
-  .drawer-btn {
-    border: none; background: transparent; color: var(--lc-ink-2);
-    font-size: 11px; font-weight: 600; cursor: pointer; padding: 3px 4px; border-radius: 6px;
+  /* Floating Volume Popover */
+  .vol-popover {
+    position: absolute;
+    left: 0;
+    bottom: 30px;
+    background: var(--popover-bg);
+    border: 1px solid var(--deck-border);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    border-radius: 999px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 10;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
-  .drawer-btn:hover { background: var(--lc-surface-tint); color: var(--lc-primary-deep); }
+  .vol-popover.hidden { display: none; }
+  .vol-slider {
+    width: 72px;
+    height: 3px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .vol-pct {
+    font-size: 9.5px;
+    color: var(--ink-soft);
+    width: 24px;
+    text-align: right;
+  }
 
-  .track-drawer {
-    display: flex; flex-direction: column; gap: 4px;
-    max-height: 116px; overflow-y: auto;
-    border-top: 1px solid var(--lc-border); padding-top: 6px;
+  /* 4. Slim Progress Bar */
+  .prog-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: 4px;
   }
+  .prog-hit {
+    padding: 4px 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+  .prog-track {
+    width: 100%;
+    height: 2.5px;
+    border-radius: 999px;
+    background: var(--prog-track);
+    position: relative;
+  }
+  .prog-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 999px;
+    background: var(--prog-fill);
+    position: relative;
+    transition: width 0.12s linear;
+  }
+  .prog-thumb {
+    position: absolute;
+    right: -3.5px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--prog-fill);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .prog-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 9.5px;
+    color: var(--ink-faint);
+    line-height: 1;
+  }
+  .prog-status {
+    color: var(--ink-soft);
+    font-size: 9.5px;
+    transition: opacity 0.2s ease;
+  }
+
+  /* 5. Classic 5-Slot Transport Bar (NetEase Style, All Monochrome SVG) */
+  .transport {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 0;
+  }
+  .t-btn {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .t-btn:hover {
+    background: var(--icon-hover-bg);
+    color: var(--ink);
+  }
+  .t-btn.active {
+    color: var(--accent);
+  }
+  .t-play {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: var(--play-bg);
+    color: var(--play-fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+  .t-play:hover { transform: scale(1.06); }
+  .t-play:active { transform: scale(0.96); }
+
+  /* Slide-up Frosted Tracklist Sheet */
+  .sheet {
+    position: absolute;
+    inset: 0;
+    background: var(--drawer-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    z-index: 20;
+    transform: translateY(100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+  .sheet.open {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .sheet-hd {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--deck-border);
+  }
+  .sheet-title {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .sheet-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-right: 2px;
+  }
+  .sheet-list::-webkit-scrollbar { width: 3px; }
+  .sheet-list::-webkit-scrollbar-thumb { background: var(--ink-faint); border-radius: 99px; }
+
   .t-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    padding: 5px 7px; border-radius: 8px; cursor: pointer;
-    font-size: 11px; color: var(--lc-ink-2); background: rgba(255,255,255,0.72);
-    border: 1px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.14s ease;
   }
-  .t-row:hover { border-color: var(--lc-border-strong); color: var(--lc-ink); }
-  .t-row.active { background: var(--lc-surface-tint); border-color: var(--lc-border-strong); color: var(--lc-primary-deep); font-weight: 600; }
-  .t-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
-  .t-tag { font-size: 9.5px; color: var(--lc-ok); flex-shrink: 0; }
+  .t-row:hover { background: var(--drawer-item-hover); }
+  .t-row.active { background: var(--accent-soft); }
+  .t-row-l {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .t-idx {
+    font-size: 9.5px;
+    color: var(--ink-faint);
+    width: 14px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .t-row.active .t-idx { color: var(--accent); font-weight: 700; }
+  .t-name {
+    font-size: 11px;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .t-row.active .t-name { color: var(--accent); font-weight: 600; }
+  .t-dur {
+    font-size: 9.5px;
+    color: var(--ink-faint);
+    flex-shrink: 0;
+  }
 </style>
 </head>
 <body>
-  <div class="scene-row" id="sceneRow">
-    <button class="lc-pill active" data-scene="all">全部</button>
-    <button class="lc-pill" data-scene="research">科研</button>
-    <button class="lc-pill" data-scene="coding">代码</button>
-    <button class="lc-pill" data-scene="rest">留白</button>
+<div class="deck" id="deck">
+  <!-- 1. Top Scene Tabs + Day/Night Turntable Toggle -->
+  <div class="top-bar">
+    <div class="scene-tabs" id="sceneRow">
+      <button class="scene-tab active" data-scene="all">全部</button>
+      <button class="scene-tab" data-scene="research">科研</button>
+      <button class="scene-tab" data-scene="coding">代码</button>
+      <button class="scene-tab" data-scene="rest">留白</button>
+    </div>
+    <button class="theme-btn" id="btnTheme" title="切换浅色桌面唱机 / 暖黛黑胶剧场" aria-label="切换昼夜唱机风格"></button>
   </div>
 
-  <div class="vinyl-card">
-    <div class="vinyl-disc" id="vinylDisc"></div>
-    <div class="track-meta">
+  <!-- 2. Hero Vinyl Turntable Stage -->
+  <div class="stage">
+    <div class="platter-aura"></div>
+    <div class="platter-ring" id="platterHit" title="点击播放 / 暂停">
+      <div class="vinyl" id="vinylDisc">
+        <div class="vinyl-label">
+          <div class="label-mark">TASHAN</div>
+          <div class="spindle"></div>
+          <div class="label-sub" id="labelScene">CHAMBER</div>
+        </div>
+      </div>
+      <div class="vinyl-sheen"></div>
+    </div>
+
+    <!-- Minimalist Pivoting Tonearm SVG -->
+    <svg class="tonearm-wrap" viewBox="0 0 58 82" fill="none" aria-hidden="true">
+      <!-- Pivot base -->
+      <circle cx="45" cy="11" r="7.5" fill="var(--arm-pivot-bg)" stroke="var(--arm-pivot-ring)" stroke-width="1.2"/>
+      <circle cx="45" cy="11" r="2.8" fill="var(--arm-pivot-ring)"/>
+      <!-- Curved arm tube -->
+      <path d="M44.5 14 L38 48 Q36.5 55.5 30.5 60.5 L20 68.5" stroke="var(--arm-stroke)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Headshell / stylus cartridge -->
+      <g transform="translate(18.5, 69.5) rotate(38)">
+        <rect x="-4.5" y="-2.8" width="9" height="5.6" rx="1.5" fill="var(--arm-head)"/>
+        <rect x="-7.5" y="-1.2" width="3.5" height="2.4" rx="0.8" fill="var(--arm-stroke)"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- 3. Track Meta Row: Volume | Centered Title | Instant Random Jump -->
+  <div class="info-row">
+    <button class="mini-icon-btn" id="btnVol" title="调节音量" aria-label="音量">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+    </button>
+
+    <div class="vol-popover hidden" id="volPopover">
+      <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="60" />
+      <span class="vol-pct mono" id="volPct">60%</span>
+    </div>
+
+    <div class="info-center">
       <div class="track-title" id="trackTitle">他山·庭前小叙（古典室内乐版）</div>
-      <div class="track-mood" id="trackMood">孙宇涵音乐 Agent 共创 · 雅致室内乐</div>
-      <div class="prog-row">
-        <div class="prog-bar" id="progBar"><div class="prog-fill" id="progFill"></div></div>
-        <span class="prog-time mono" id="progTime">00:00 / 00:52</span>
+      <div class="track-sub" id="trackSub">孙宇涵音乐 Agent 共创 · 室内乐</div>
+    </div>
+
+    <button class="mini-icon-btn" id="btnQuickJump" title="随心换一首" aria-label="随心换一首">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6L12 3z"/>
+        <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 4. Slim Progress Bar -->
+  <div class="prog-wrap">
+    <div class="prog-hit" id="progBar">
+      <div class="prog-track">
+        <div class="prog-fill" id="progFill"><div class="prog-thumb"></div></div>
       </div>
     </div>
-  </div>
-
-  <div class="ctrl-bar">
-    <div class="ctrl-main">
-      <button class="icon-btn" id="btnShuffle" title="随机一首">🎲</button>
-      <button class="play-btn" id="btnPlay" title="播放 / 暂停">▶</button>
-      <button class="icon-btn" id="btnNext" title="下一首">⏭</button>
-    </div>
-    <div class="ctrl-right">
-      <input class="vol-slider" id="volSlider" type="range" min="0" max="100" value="55" title="音量" />
-      <button class="drawer-btn" id="btnDrawer">曲目 (7) ▾</button>
+    <div class="prog-meta">
+      <span class="mono" id="timeCur">00:00</span>
+      <span class="prog-status" id="progStatus">古典室内乐 · 列表循环</span>
+      <span class="mono" id="timeTot">00:52</span>
     </div>
   </div>
 
-  <div class="track-drawer lc-hidden" id="trackDrawer"></div>
+  <!-- 5. Classic 5-Slot Monochrome SVG Transport Bar -->
+  <div class="transport">
+    <button class="t-btn" id="btnMode" title="播放模式：列表循环" aria-label="切换播放模式"></button>
+    <button class="t-btn" id="btnPrev" title="上一首" aria-label="上一首">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="4" y="5" width="2.2" height="14" rx="1.1"/>
+        <path d="M18.5 5.6a1 1 0 0 1 1.5.86v11.08a1 1 0 0 1-1.5.86L9.2 12.86a1 1 0 0 1 0-1.72L18.5 5.6z"/>
+      </svg>
+    </button>
+    <button class="t-play" id="btnPlay" title="播放 / 暂停" aria-label="播放或暂停"></button>
+    <button class="t-btn" id="btnNext" title="下一首" aria-label="下一首">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="17.8" y="5" width="2.2" height="14" rx="1.1"/>
+        <path d="M5.5 5.6a1 1 0 0 0-1.5.86v11.08a1 1 0 0 0 1.5.86l9.3-5.54a1 1 0 0 0 0-1.72L5.5 5.6z"/>
+      </svg>
+    </button>
+    <button class="t-btn" id="btnList" title="曲目列表" aria-label="曲目列表">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="4" y1="7" x2="20" y2="7"/>
+        <line x1="4" y1="12" x2="20" y2="12"/>
+        <line x1="4" y1="17" x2="14" y2="17"/>
+        <polygon points="17 15 21 17.5 17 20" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Slide-up Tracklist Sheet -->
+  <div class="sheet" id="trackSheet">
+    <div class="sheet-hd">
+      <span class="sheet-title" id="sheetTitle">古典专注曲单 (7)</span>
+      <button class="mini-icon-btn" id="btnCloseSheet" title="收起曲单">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="sheet-list" id="sheetList"></div>
+  </div>
+</div>
 
 <script>
 let bridge = window.LingChuangBridge || null;
@@ -137,6 +688,44 @@ let allTracks = [];
 let scene = "all";
 let current = null;
 let audio = null;
+
+// Play modes: "loop" (列表循环) | "shuffle" (随机播放) | "single" (单曲循环)
+let playMode = localStorage.getItem("tashan_radio_mode") || "loop";
+let theme = localStorage.getItem("tashan_radio_theme") || "day"; // "day" (Scheme A) | "night" (Scheme B)
+let statusTimer = null;
+
+const MODE_META = {
+  loop: {
+    label: "列表循环",
+    svg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="17 2 21 6 17 10"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+      <polyline points="7 22 3 18 7 14"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+    </svg>`
+  },
+  shuffle: {
+    label: "随机播放",
+    svg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+      <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+      <line x1="4" y1="4" x2="9" y2="9"/>
+    </svg>`
+  },
+  single: {
+    label: "单曲循环",
+    svg: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="17 2 21 6 17 10"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+      <polyline points="7 22 3 18 7 14"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+      <path d="M11 10.5l1.3-1v5" stroke-width="1.7"/>
+    </svg>`
+  }
+};
+
+const ICON_PLAY = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><path d="M6.5 4.8a1.2 1.2 0 0 1 1.82-1.03l12.2 7.2a1.2 1.2 0 0 1 0 2.06l-12.2 7.2A1.2 1.2 0 0 1 6.5 19.2V4.8z"/></svg>`;
+const ICON_PAUSE = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.2" height="15" rx="1.4"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.4"/></svg>`;
+const ICON_SUN = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.7" y2="6.7"/><line x1="17.3" y1="17.3" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.7" y2="17.3"/><line x1="17.3" y1="6.7" x2="19.07" y2="4.93"/></svg>`;
+const ICON_MOON = `<svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+
+const SCENE_LABEL = { all: "CHAMBER", research: "RESEARCH", coding: "CODING", rest: "REST" };
 
 function fmtSec(s) {
   if (!isFinite(s) || s < 0) return "00:00";
@@ -148,7 +737,6 @@ function fmtSec(s) {
 function resolveAudioSrc(src) {
   if (!src) return "";
   if (src.startsWith("http://") || src.startsWith("https://")) return src;
-  // Relative to plugins/classical-radio/widget.html -> ../../plugins/classical-radio/audio/...
   return "../../" + src.replace(/^\/+/, "");
 }
 
@@ -156,41 +744,76 @@ function getPool() {
   return allTracks.filter(t => t.src && (scene === "all" || t.scene === scene));
 }
 
-function renderDrawer() {
-  const pool = getPool();
-  document.getElementById("btnDrawer").textContent =
-    `曲目 (${pool.length}) ` + (document.getElementById("trackDrawer").classList.contains("lc-hidden") ? "▾" : "▴");
-  const drawer = document.getElementById("trackDrawer");
-  drawer.innerHTML = pool.map(t => `
-    <div class="t-row ${current && current.id === t.id ? "active" : ""}" data-tid="${t.id}">
-      <span class="t-name">${t.title}</span>
-      <span class="t-tag mono">● ${fmtSec(t.duration_sec || 52)}</span>
-    </div>
-  `).join("");
-  drawer.querySelectorAll(".t-row").forEach(el => {
-    el.onclick = () => {
-      const t = allTracks.find(x => x.id === el.dataset.tid);
-      if (t) playTrack(t);
-    };
-  });
+function applyTheme() {
+  const deck = document.getElementById("deck");
+  deck.classList.toggle("theme-night", theme === "night");
+  const btn = document.getElementById("btnTheme");
+  btn.innerHTML = theme === "night" ? ICON_SUN : ICON_MOON;
+  btn.title = theme === "night" ? "切换到浅色玉石桌面唱机（方案 A）" : "切换到暖黛黑胶剧场（方案 B）";
+}
+
+function applyPlayModeUI(flashText) {
+  const m = MODE_META[playMode] || MODE_META.loop;
+  const btn = document.getElementById("btnMode");
+  btn.innerHTML = m.svg;
+  btn.title = `播放模式：${m.label}（点击切换）`;
+  btn.classList.toggle("active", playMode !== "loop");
+  if (flashText) {
+    showStatus(flashText);
+  } else {
+    document.getElementById("progStatus").textContent = `古典室内乐 · ${m.label}`;
+  }
+}
+
+function showStatus(msg) {
+  const el = document.getElementById("progStatus");
+  el.textContent = msg;
+  if (statusTimer) clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => {
+    const m = MODE_META[playMode] || MODE_META.loop;
+    el.textContent = `古典室内乐 · ${m.label}`;
+  }, 1800);
+}
+
+function setPlayingUI(isPlaying) {
+  document.getElementById("deck").classList.toggle("playing", isPlaying);
+  document.getElementById("btnPlay").innerHTML = isPlaying ? ICON_PAUSE : ICON_PLAY;
+  if (bridge && bridge.setPetBubble && current) {
+    bridge.setPetBubble(isPlaying ? `正在聆听 · ${current.title}` : "");
+  }
 }
 
 function updateCard(track) {
   if (!track) return;
   document.getElementById("trackTitle").textContent = track.title;
-  document.getElementById("trackMood").textContent = `${track.composer || "他山曲库"} · ${track.mood || ""}`;
-  document.getElementById("progTime").textContent = `00:00 / ${fmtSec(track.duration_sec || 52)}`;
-  document.getElementById("progFill").style.width = "0%";
-  renderDrawer();
+  document.getElementById("trackSub").textContent = `${track.composer || "古典曲库"} · ${track.mood || ""}`;
+  document.getElementById("timeTot").textContent = fmtSec(track.duration_sec || 0);
+  document.getElementById("labelScene").textContent = SCENE_LABEL[track.scene] || "CHAMBER";
+  renderSheet();
 }
 
-function setPlayingUI(on) {
-  document.getElementById("vinylDisc").classList.toggle("playing", on);
-  document.getElementById("btnPlay").textContent = on ? "⏸" : "▶";
-  if (bridge && bridge.setBubble) {
-    if (on && current) bridge.setBubble(`🎻 ${current.title}`, current.composer || "古典专注曲库");
-    else bridge.setBubble("", "");
-  }
+function renderSheet() {
+  const pool = getPool();
+  document.getElementById("sheetTitle").textContent = `古典专注曲单 (${pool.length})`;
+  const list = document.getElementById("sheetList");
+  list.innerHTML = pool.map((t, i) => `
+    <div class="t-row ${current && current.id === t.id ? "active" : ""}" data-tid="${t.id}">
+      <div class="t-row-l">
+        <span class="t-idx mono">${current && current.id === t.id ? "♪" : String(i + 1).padStart(2, "0")}</span>
+        <span class="t-name">${t.title}</span>
+      </div>
+      <span class="t-dur mono">${fmtSec(t.duration_sec || 0)}</span>
+    </div>
+  `).join("");
+  list.querySelectorAll("[data-tid]").forEach(el => {
+    el.onclick = () => {
+      const hit = pool.find(x => x.id === el.dataset.tid);
+      if (hit) {
+        playTrack(hit);
+        document.getElementById("trackSheet").classList.remove("open");
+      }
+    };
+  });
 }
 
 function playTrack(track) {
@@ -199,52 +822,119 @@ function playTrack(track) {
   updateCard(track);
   if (audio) { audio.pause(); audio = null; }
   audio = new Audio(resolveAudioSrc(track.src));
-  audio.volume = Number(document.getElementById("volSlider").value || 55) / 100;
+  audio.volume = Math.max(0, Math.min(1, Number(document.getElementById("volSlider").value) / 100));
   audio.ontimeupdate = () => {
     if (!audio || !isFinite(audio.duration) || !audio.duration) return;
     const pct = Math.min(100, (audio.currentTime / audio.duration) * 100);
-    document.getElementById("progFill").style.width = pct.toFixed(1) + "%";
-    document.getElementById("progTime").textContent = `${fmtSec(audio.currentTime)} / ${fmtSec(audio.duration)}`;
+    document.getElementById("progFill").style.width = pct + "%";
+    document.getElementById("timeCur").textContent = fmtSec(audio.currentTime);
+    document.getElementById("timeTot").textContent = fmtSec(audio.duration);
   };
-  audio.onended = () => nextTrack(true);
-  audio.play().then(() => setPlayingUI(true)).catch(() => setPlayingUI(false));
+  audio.onplay = () => setPlayingUI(true);
+  audio.onpause = () => setPlayingUI(false);
+  audio.onended = () => {
+    if (playMode === "single") {
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    } else {
+      stepTrack(1, playMode === "shuffle");
+    }
+  };
+  audio.onerror = () => {
+    setPlayingUI(false);
+    showStatus("本地音频加载失败");
+  };
+  audio.play().catch(() => setPlayingUI(false));
 }
 
-function nextTrack(randomMode) {
+function stepTrack(dir, forceRandom) {
   const pool = getPool();
   if (!pool.length) return;
-  if (randomMode && pool.length > 1) {
-    const others = pool.filter(t => !current || t.id !== current.id);
+  if (forceRandom && pool.length > 1) {
+    const others = pool.filter(x => !current || x.id !== current.id);
     playTrack(others[Math.floor(Math.random() * others.length)]);
     return;
   }
-  const idx = pool.findIndex(t => current && t.id === current.id);
-  playTrack(pool[(idx + 1) % pool.length]);
+  const idx = pool.findIndex(x => current && x.id === current.id);
+  const nextIdx = (idx + dir + pool.length) % pool.length;
+  playTrack(pool[nextIdx]);
 }
 
-document.getElementById("btnPlay").onclick = () => {
-  if (audio && !audio.paused) { audio.pause(); setPlayingUI(false); return; }
-  if (audio && audio.paused && current) { audio.play().then(() => setPlayingUI(true)).catch(() => {}); return; }
-  if (current) playTrack(current);
+function togglePlay() {
+  if (!audio) {
+    const pool = getPool();
+    if (!pool.length) return;
+    playTrack(current || pool[0]);
+    return;
+  }
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+}
+
+// Event Bindings
+document.getElementById("btnPlay").onclick = togglePlay;
+document.getElementById("platterHit").onclick = togglePlay;
+document.getElementById("btnPrev").onclick = () => stepTrack(-1, playMode === "shuffle");
+document.getElementById("btnNext").onclick = () => stepTrack(1, playMode === "shuffle");
+
+// Play Mode Cycle: loop -> shuffle -> single
+document.getElementById("btnMode").onclick = () => {
+  const order = ["loop", "shuffle", "single"];
+  playMode = order[(order.indexOf(playMode) + 1) % order.length];
+  localStorage.setItem("tashan_radio_mode", playMode);
+  applyPlayModeUI(`已切换：${MODE_META[playMode].label}`);
 };
-document.getElementById("btnShuffle").onclick = () => nextTrack(true);
-document.getElementById("btnNext").onclick = () => nextTrack(false);
+
+// Dedicated Instant Random Jump ("随心换一首")
+document.getElementById("btnQuickJump").onclick = () => {
+  stepTrack(1, true);
+  showStatus("随心为你换了一首");
+};
+
+// Day / Night Turntable Theme Toggle
+document.getElementById("btnTheme").onclick = () => {
+  theme = theme === "day" ? "night" : "day";
+  localStorage.setItem("tashan_radio_theme", theme);
+  applyTheme();
+  showStatus(theme === "night" ? "暖黛黑胶剧场 · 方案 B" : "浅色玉石唱机 · 方案 A");
+};
+
+// Volume Popover
+document.getElementById("btnVol").onclick = e => {
+  e.stopPropagation();
+  document.getElementById("volPopover").classList.toggle("hidden");
+};
+document.getElementById("volPopover").onclick = e => e.stopPropagation();
+document.addEventListener("click", () => {
+  document.getElementById("volPopover").classList.add("hidden");
+});
 document.getElementById("volSlider").oninput = e => {
-  if (audio) audio.volume = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+  const v = Number(e.target.value);
+  document.getElementById("volPct").textContent = `${v}%`;
+  if (audio) audio.volume = Math.max(0, Math.min(1, v / 100));
 };
+
+// Progress Bar Seek
 document.getElementById("progBar").onclick = e => {
   if (!audio || !isFinite(audio.duration) || !audio.duration) return;
   const r = e.currentTarget.getBoundingClientRect();
   audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
 };
-document.getElementById("btnDrawer").onclick = () => {
-  document.getElementById("trackDrawer").classList.toggle("lc-hidden");
-  renderDrawer();
+
+// Tracklist Sheet
+document.getElementById("btnList").onclick = () => {
+  renderSheet();
+  document.getElementById("trackSheet").classList.add("open");
 };
-document.querySelectorAll("#sceneRow .lc-pill").forEach(btn => {
+document.getElementById("btnCloseSheet").onclick = () => {
+  document.getElementById("trackSheet").classList.remove("open");
+};
+
+// Scene Filter Tabs
+document.querySelectorAll("#sceneRow .scene-tab").forEach(btn => {
   btn.onclick = () => {
     scene = btn.dataset.scene;
-    document.querySelectorAll("#sceneRow .lc-pill").forEach(x => x.classList.toggle("active", x === btn));
+    document.querySelectorAll("#sceneRow .scene-tab").forEach(x => x.classList.toggle("active", x === btn));
     const pool = getPool();
     if (pool.length && (!current || !pool.some(t => t.id === current.id))) {
       const wasPlaying = Boolean(audio && !audio.paused);
@@ -252,15 +942,19 @@ document.querySelectorAll("#sceneRow .lc-pill").forEach(btn => {
       if (wasPlaying) playTrack(current);
       else updateCard(current);
     } else {
-      renderDrawer();
+      renderSheet();
     }
   };
 });
 
+// Data Loading (Host Injection -> HTTP Fallback)
 function loadTracksData(d) {
   if (!d || !Array.isArray(d.tracks)) return;
   allTracks = d.tracks.filter(t => t.src);
-  if (allTracks.length) { current = allTracks[0]; updateCard(current); }
+  if (allTracks.length) {
+    current = allTracks[0];
+    updateCard(current);
+  }
 }
 
 window.onLingChuangBridgeReady = function() {
@@ -271,7 +965,12 @@ window.onLingChuangBridgeReady = function() {
   }
 };
 
-const initData = (window.LingChuangBridge && window.LingChuangBridge.getPluginData) ? window.LingChuangBridge.getPluginData() : null;
+applyTheme();
+applyPlayModeUI();
+setPlayingUI(false);
+
+const initData = (window.LingChuangBridge && window.LingChuangBridge.getPluginData)
+  ? window.LingChuangBridge.getPluginData() : null;
 if (initData) {
   loadTracksData(initData);
 } else {
@@ -279,7 +978,7 @@ if (initData) {
     .then(r => r.json())
     .then(loadTracksData)
     .catch(() => {
-      if (!allTracks.length) document.getElementById("trackMood").textContent = "等待宿主加载曲库…";
+      if (!allTracks.length) document.getElementById("trackSub").textContent = "等待宿主加载曲库…";
     });
 }
 </script>
