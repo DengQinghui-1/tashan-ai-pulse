@@ -98,7 +98,7 @@
   <div class="toast" id="toast"></div>
 
 <script>
-const bridge = window.LingChuangBridge || null;
+let bridge = window.LingChuangBridge || null;
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -200,6 +200,11 @@ document.getElementById("btnCliDrawer").onclick = () => {
 document.querySelectorAll("#cliDrawer [data-cmd]").forEach(btn => {
   btn.onclick = () => copyText(btn.dataset.cmd);
 });
+
+window.onLingChuangBridgeReady = function() {
+  bridge = window.LingChuangBridge || bridge;
+  checkIdentity();
+};
 
 checkIdentity();
 </script>

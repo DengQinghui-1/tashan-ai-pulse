@@ -154,7 +154,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        injectLocalPluginData()
         fetchAndPushData()
+    }
+
+    func injectLocalPluginData() {
+        let repoRoot = resolvePetDir().deletingLastPathComponent()
+        let regPath = repoRoot.appendingPathComponent("plugins/registry.json")
+        if let data = try? Data(contentsOf: regPath), let txt = String(data: data, encoding: .utf8) {
+            webView.evaluateJavaScript("window.__LOCAL_PLUGINS__ = (\(txt)).plugins || [];", completionHandler: nil)
+        }
+        let tracksPath = repoRoot.appendingPathComponent("plugins/classical-radio/tracks.json")
+        if let data = try? Data(contentsOf: tracksPath), let txt = String(data: data, encoding: .utf8) {
+            webView.evaluateJavaScript("window.__LOCAL_PLUGIN_DATA__ = window.__LOCAL_PLUGIN_DATA__ || {}; window.__LOCAL_PLUGIN_DATA__['classical-radio'] = \(txt);", completionHandler: nil)
+        }
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {

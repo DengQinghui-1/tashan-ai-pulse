@@ -798,8 +798,11 @@ window.onCliResult = function(reqId, result) {
   if (fn) { delete cliPending[reqId]; fn(result); }
 };
 
-function makePluginBridge() {
+function makePluginBridge(pluginId) {
   return {
+    getPluginData() {
+      return (window.__LOCAL_PLUGIN_DATA__ && window.__LOCAL_PLUGIN_DATA__[pluginId]) || null;
+    },
     copyText(text) { postNative({ type: "copyText", text: String(text || "") }); },
     openExternal(url) { postNative({ type: "openUrl", url: String(url || "") }); },
     setBubble(title, sub) {
@@ -847,7 +850,10 @@ function openPluginWidget(plugin) {
     ifr.style.cssText = "width:100%; height:268px; border:none; background:transparent; display:block;";
     ifr.src = "../../" + String(plugin.widget || "").replace(/^\/+/, "");
     ifr.onload = () => {
-      try { ifr.contentWindow.LingChuangBridge = makePluginBridge(); } catch {}
+      try {
+        ifr.contentWindow.LingChuangBridge = makePluginBridge(plugin.id);
+        if (ifr.contentWindow.onLingChuangBridgeReady) ifr.contentWindow.onLingChuangBridgeReady();
+      } catch {}
     };
     stage.appendChild(ifr);
     pluginFrames[plugin.id] = ifr;
@@ -857,15 +863,28 @@ function openPluginWidget(plugin) {
 document.getElementById("btnPluginBack").onclick = showPluginList;
 
 async function initPluginHost() {
-  if (pluginHostLoaded) return;
+  if (pluginHostLoaded && pluginRegistry.length) return;
   pluginHostLoaded = true;
-  try {
-    const r = await fetch("../../plugins/registry.json");
-    if (r.ok) {
-      const d = await r.json();
-      pluginRegistry = d.plugins || [];
+  if (Array.isArray(window.__LOCAL_PLUGINS__) && window.__LOCAL_PLUGINS__.length) {
+    pluginRegistry = window.__LOCAL_PLUGINS__;
+  } else {
+    try {
+      const r = await fetch("../../plugins/registry.json");
+      if (r.ok) {
+        const d = await r.json();
+        pluginRegistry = d.plugins || [];
+      }
+    } catch {}
+    if (!pluginRegistry.length) {
+      try {
+        const r2 = await fetch(dashboardUrl.replace(/\/$/, "") + "/plugins/registry.json");
+        if (r2.ok) {
+          const d2 = await r2.json();
+          pluginRegistry = d2.plugins || [];
+        }
+      } catch {}
     }
-  } catch {}
+  }
   const list = document.getElementById("pluginListView");
   if (!pluginRegistry.length) {
     list.innerHTML = `<div style="font-size:11.5px; color:var(--muted); padding:8px;">暂无已安装的本地插件</div>`;

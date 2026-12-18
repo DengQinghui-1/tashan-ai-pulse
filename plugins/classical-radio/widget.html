@@ -132,7 +132,7 @@
   <div class="track-drawer lc-hidden" id="trackDrawer"></div>
 
 <script>
-const bridge = window.LingChuangBridge || null;
+let bridge = window.LingChuangBridge || null;
 let allTracks = [];
 let scene = "all";
 let current = null;
@@ -257,15 +257,31 @@ document.querySelectorAll("#sceneRow .lc-pill").forEach(btn => {
   };
 });
 
-fetch("tracks.json")
-  .then(r => r.json())
-  .then(d => {
-    allTracks = (d.tracks || []).filter(t => t.src);
-    if (allTracks.length) { current = allTracks[0]; updateCard(current); }
-  })
-  .catch(() => {
-    document.getElementById("trackMood").textContent = "未能加载 tracks.json";
-  });
+function loadTracksData(d) {
+  if (!d || !Array.isArray(d.tracks)) return;
+  allTracks = d.tracks.filter(t => t.src);
+  if (allTracks.length) { current = allTracks[0]; updateCard(current); }
+}
+
+window.onLingChuangBridgeReady = function() {
+  bridge = window.LingChuangBridge || bridge;
+  if (bridge && bridge.getPluginData) {
+    const injected = bridge.getPluginData();
+    if (injected) loadTracksData(injected);
+  }
+};
+
+const initData = (window.LingChuangBridge && window.LingChuangBridge.getPluginData) ? window.LingChuangBridge.getPluginData() : null;
+if (initData) {
+  loadTracksData(initData);
+} else {
+  fetch("tracks.json")
+    .then(r => r.json())
+    .then(loadTracksData)
+    .catch(() => {
+      if (!allTracks.length) document.getElementById("trackMood").textContent = "等待宿主加载曲库…";
+    });
+}
 </script>
 </body>
 </html>
