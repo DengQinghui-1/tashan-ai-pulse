@@ -1,0 +1,67 @@
+name: Release Windows 小玉
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v2.5.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows-pet:
+    name: Build & publish TashanPet.exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build TashanPet.exe and verify with PetTests.exe
+        shell: pwsh
+        run: |
+          $builder = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe"
+          & $builder pet\windows\TashanPet.csproj
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $builder pet\windows\TashanPet.csproj /p:Tests=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Push-Location pet\windows\bin
+          try {
+            .\PetTests.exe
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+          }
+
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Path "pet\windows\bin\TashanPet.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  TashanPet.exe" | Out-File -FilePath "pet\windows\bin\SHA256SUMS.txt" -Encoding ascii -NoNewline
+          Get-Content "pet\windows\bin\SHA256SUMS.txt"
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          $tag = if ("$env:GITHUB_REF_TYPE" -eq "tag") { "$env:GITHUB_REF_NAME" } else { "$env:INPUT_TAG" }
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            Write-Error "Missing release tag"
+            exit 1
+          }
+          $exists = $true
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -ne 0) { $exists = $false }
+          if ($exists) {
+            gh release upload $tag "pet\windows\bin\TashanPet.exe" "pet\windows\bin\SHA256SUMS.txt" --clobber
+          } else {
+            gh release create $tag "pet\windows\bin\TashanPet.exe" "pet\windows\bin\SHA256SUMS.txt" `
+              --title "他山灵窗 $tag（含 Windows 版小玉）" `
+              --generate-notes
+          }

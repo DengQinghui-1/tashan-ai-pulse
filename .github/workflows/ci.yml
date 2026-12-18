@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-tests:
+    name: Python tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Syntax check
+        run: python -B -m py_compile server.py agent.py
+      - name: Run unit tests
+        run: python -B -m unittest discover -v
+
+  macos-pet-build:
+    name: macOS 小玉 build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile TashanPet (AppKit + WKWebView)
+        run: |
+          swiftc -parse-as-library -O \
+            -framework Cocoa -framework WebKit -framework Network \
+            pet/mac/TashanPet.swift pet/mac/PetProtocol.swift \
+            -o /tmp/TashanPet
+          ls -lh /tmp/TashanPet
+
+  windows-pet-build:
+    name: Windows 小玉 build & tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build TashanPet.exe and run PetTests.exe
+        shell: pwsh
+        run: |
+          $builder = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe"
+          & $builder pet\windows\TashanPet.csproj
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $builder pet\windows\TashanPet.csproj /p:Tests=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Push-Location pet\windows\bin
+          try {
+            .\PetTests.exe
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Pop-Location
+          }
+          Get-Item pet\windows\bin\TashanPet.exe | Format-Table Name, Length, LastWriteTime
