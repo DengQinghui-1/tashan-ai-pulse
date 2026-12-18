@@ -392,17 +392,17 @@
           <div class="kpi-sub mono" id="kpiOnline">在线 -- 台</div>
         </div>
         <div class="card">
-          <div class="kpi-label">全池新输入 Input</div>
+          <div class="kpi-label" id="kpiInLabel">新输入 Input</div>
           <div class="kpi-val mono" id="kpiIn">--</div>
           <div class="kpi-sub mono" id="kpiCalls">-- 次调用</div>
         </div>
         <div class="card">
-          <div class="kpi-label">全池输出 Output</div>
+          <div class="kpi-label" id="kpiOutLabel">输出 Output</div>
           <div class="kpi-val mono" id="kpiOut">--</div>
           <div class="kpi-sub">含推理与回复生成</div>
         </div>
         <div class="card">
-          <div class="kpi-label">全池缓存命中 Cache</div>
+          <div class="kpi-label" id="kpiCacheLabel">缓存命中 Cache</div>
           <div class="kpi-val mono" id="kpiCache">--</div>
           <div class="kpi-sub">低权重历史上下文复用</div>
         </div>
@@ -747,6 +747,9 @@
           const db = (dev.scopes || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 };
           const dTot = (db.input || 0) + (db.output || 0);
           const dShare = aTot > 0 ? Math.round((dTot / aTot) * 100) : 0;
+          const devSharePill = (a.devices || []).length > 1
+            ? `<span class="pill mono" style="font-size:10.5px;">${dShare}%</span>`
+            : "";
           const isOwnerSelf = Boolean(myAcctId && dev.account_id === myAcctId);
           const renameBtn = isOwnerSelf
             ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-rename-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">改名</button>
@@ -772,7 +775,7 @@
                 <span style="display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px;">
                   <span class="dot ${dev.online ? 'on' : 'off'}"></span>
                   ${esc(dev.device_name)}
-                  <span class="pill mono" style="font-size:10.5px;">${dShare}%</span>
+                  ${devSharePill}
                 </span>
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   <span class="mono" style="font-weight:600; font-size:12.5px;">${fmtNum(dTot)}</span>
@@ -812,7 +815,6 @@
                 <div class="acct-name">
                   ${esc(a.account_name)}
                   ${roleTag}
-                  <span class="pill mono">占团队 ${share}%</span>
                 </div>
               </div>
               <div class="acct-total">
