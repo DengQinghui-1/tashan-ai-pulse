@@ -1,0 +1,60 @@
+using System;
+using System.Reflection;
+using System.Threading;
+using System.Windows;
+using Microsoft.Win32;
+
+[assembly: AssemblyTitle("他山灵窗 · 小玉")]
+[assembly: AssemblyProduct("他山灵窗")]
+[assembly: AssemblyVersion("1.1.0.0")]
+
+namespace TashanStone
+{
+    internal static class Program
+    {
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string Value = "TashanPet";
+        static string Command { get { return "\"" + Assembly.GetExecutingAssembly().Location + "\" --autostart"; } }
+
+        internal static bool AutoStart()
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
+                return k != null && String.Equals(k.GetValue(Value) as string, Command, StringComparison.OrdinalIgnoreCase);
+        }
+        internal static void AutoStart(bool enable)
+        {
+            if (AutoStart() == enable) return;
+            using (var k = Registry.CurrentUser.CreateSubKey(RunKey)){
+                if (enable) k.SetValue(Value, Command, RegistryValueKind.String);
+                else k.DeleteValue(Value, false);
+            }
+        }
+        [STAThread]
+        static void Main(string[] args)
+        {
+            try {
+                bool first;
+                using (var single = new Mutex(true, @"Local\TashanAI.Pet.Windows", out first))
+                using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\TashanAI.Pet.Wake")){
+                    if (!first) {
+                        if (Array.IndexOf(args,"--autostart") < 0) wake.Set();
+                        return;
+                    }
+                    var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                    using (var pet = new Pet()){
+                        var wait = ThreadPool.RegisterWaitForSingleObject(wake, delegate {
+                            app.Dispatcher.BeginInvoke(new Action(pet.Wake));
+                        }, null, Timeout.Infinite, false);
+                        try {
+                            pet.Start();
+                            app.Run();
+                        } finally { wait.Unregister(null); }
+                    }
+                }
+            } catch (Exception ex) {
+                MessageBox.Show("桌宠启动失败。请检查 .NET Framework 和仓库版本。\n" +
+                    ex.GetBaseException().GetType().Name, "他山灵窗 · 小玉", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+}

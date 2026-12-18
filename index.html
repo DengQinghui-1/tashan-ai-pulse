@@ -325,10 +325,38 @@
     }
 
     .mobile-nav { display: none; }
+    .user-name { max-width: 11em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .acct-name, #milestoneText, #toolSummaryTitle, #activityTimelineTitle { overflow-wrap: anywhere; }
+    .acct-top > div { min-width: 0; max-width: 100%; }
+    .chip-btn.nickname-edit { height: 25px; padding: 0 8px; font-size: 12px; color: #246D6D; }
+    #nicknameDialog {
+      margin: auto; max-width: min(414px, calc(100vw - 28px)); border: 1px solid var(--border);
+      color: var(--ink); padding: 23px; box-shadow: 0 22px 70px #102C3130;
+    }
+    #nicknameDialog::backdrop { background: rgba(8,33,37,.36); backdrop-filter: blur(3px); }
+    #nicknameDialog h2 { margin: 0; font-size: 18px; }
+    #nicknameHint { color: var(--ink-2); font-size: 13px; margin: 7px 0 20px; }
+    #nicknameDialog label { display: flex; justify-content: space-between; }
+    #nicknameDialog footer { display: flex; justify-content: end; gap: 9px; margin-top: 19px; }
+    #nicknameDialog footer button { width: auto; height: 37px; padding: 0 17px; border-radius: 8px; }
+    #nicknameDialog .btn-primary { background: #226F70; }
+    #nicknameDialog .btn-primary:hover { background: #15585A; }
+    #nicknameError:empty { display: none; }
+    #nicknameError { margin-top: 10px; color: #AE3535; font-size: 13px; }
+    #nicknameCount { color: var(--ink-2); font-weight: 400; }
+    #petControlCard { scroll-margin-top: 105px; }
+    #webPetName:focus { outline: 2px solid var(--t1-primary); outline-offset: 1px; }
+    @media (max-width: 1020px) {
+      .topbar { height: auto; }
+      .topbar-inner { padding-block: 8px; flex-wrap: wrap; gap: 6px; }
+      .top-actions { flex-wrap: wrap; gap: 6px; }
+    }
 
     @media (max-width: 767px) {
-      .topbar { height: 50px; }
-      .topbar-inner { padding: 0 12px; }
+      .topbar-inner { padding: 8px 12px; }
+      .top-actions { gap: 4px; }
+      .top-actions .chip-btn, .seg button { padding-inline: 6px; }
+      .chip-btn.nickname-edit { height: 32px; }
       .top-tag, .user-name { display: none; }
       .top-title { font-size: 14.5px; }
       .container { padding: 12px 12px calc(76px + env(safe-area-inset-bottom)); }
@@ -578,17 +606,17 @@
               <span class="pill t1" id="petCtrlStatus">已显示</span>
             </div>
             <div style="display:flex; gap:6px; margin-bottom:10px;">
-              <input id="webPetName" maxlength="14" placeholder="小玉" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:9px; padding:6px 10px; font-size:13px; background:var(--surface-muted); color:var(--ink-1);" />
-              <button type="button" class="chip-btn" id="webPetSaveName" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">保存昵称</button>
+              <input id="webPetName" aria-label="桌宠昵称" maxlength="14" placeholder="小玉" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:9px; padding:6px 10px; font-size:13px; background:var(--surface-muted); color:var(--ink);" />
+              <button type="button" class="chip-btn" id="webPetSaveName" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">保存桌宠昵称</button>
             </div>
             <div id="webPetSkins" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;"></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="chip-btn" id="webPetShowBtn" style="flex:1; border-color:var(--t1-primary); color:var(--t1-primary-deep);">显示 / 唤回桌宠</button>
               <button type="button" class="chip-btn" id="webPetHideBtn" style="flex:1;">隐藏桌宠</button>
             </div>
-            <div id="webPetFeedback" style="margin-top:6px; font-size:11.5px; color:var(--t1-primary-deep); min-height:16px;"></div>
+            <div id="webPetFeedback" role="status" style="margin-top:6px; font-size:11.5px; color:var(--t1-primary-deep); min-height:16px;"></div>
             <div style="margin-top:4px; font-size:11px; color:var(--ink-3); line-height:1.5;">
-              提示：右键点「隐藏桌宠」后可从本页一键唤回；若点了「彻底退出进程」，需在本机运行 <code class="mono" style="background:var(--surface-muted);padding:1px 4px;border-radius:4px;">bash pet/run_mac.sh</code> 重新拉起。
+              本页可唤回已隐藏的桌宠。首次启动或彻底退出后，Windows 请双击已下载的 <code class="mono">TashanPet.exe</code>，macOS 请运行 <code class="mono">bash pet/run_mac.sh</code>。浏览器如询问本地网络权限，允许后可立即同步。
             </div>
           </section>
         </div>
@@ -674,6 +702,22 @@
       </button>
     </nav>
   </div>
+
+  <dialog id="nicknameDialog" class="modal" aria-labelledby="nicknameTitle" aria-describedby="nicknameHint">
+    <form id="nicknameForm">
+      <h2 id="nicknameTitle">修改成员昵称</h2>
+      <p id="nicknameHint">新昵称会显示在个人画像和团队看板上。登录账号、设备代号和桌宠昵称保持不变。</p>
+      <div class="field">
+        <label for="nicknameInput">成员昵称 <span class="mono" id="nicknameCount"></span></label>
+        <input id="nicknameInput" autocomplete="off" required autofocus aria-describedby="nicknameCount nicknameError">
+      </div>
+      <div id="nicknameError" role="alert"></div>
+      <footer>
+        <button id="nicknameCancel" type="button" class="chip-btn">取消</button>
+        <button id="nicknameSave" type="submit" class="btn-primary">保存昵称</button>
+      </footer>
+    </form>
+  </dialog>
 
   <!-- Change Password Modal -->
   <div id="pwModalMask" class="modal-mask hidden">
@@ -779,6 +823,7 @@
     }
 
     function showLogin(msg) {
+      $("nicknameDialog").close();
       $("appView").classList.add("hidden");
       $("loginView").classList.remove("hidden");
       if (msg) { $("loginErr").textContent = msg; $("loginErr").classList.remove("hidden"); }
@@ -813,15 +858,83 @@
       showLogin();
     }
 
+    let dashboardSeq = 0;
     async function fetchDashboard() {
+      const seq = ++dashboardSeq;
       try {
         const r = await fetch("api/dashboard", { credentials: "same-origin" });
+        if (seq !== dashboardSeq) return;
         if (r.status === 401) { showLogin("登录已过期，请重新登录"); return; }
         if (!r.ok) return;
-        state.data = await r.json();
+        const data = await r.json();
+        if (seq !== dashboardSeq) return;
+        state.data = data;
         render(state.data);
       } catch {}
     }
+
+    const nicknameDialog = $("nicknameDialog");
+    const nicknameInput = $("nicknameInput");
+    const nicknameSave = $("nicknameSave");
+    function normalizedNickname() { return nicknameInput.value.normalize("NFC").trim(); }
+    function updateNameCount() {
+      const length = Array.from(normalizedNickname()).length;
+      $("nicknameCount").textContent = length + " / 40";
+      nicknameSave.disabled = length < 1 || length > 40 || nicknameInput.readOnly;
+      $("nicknameError").textContent = length > 40 ? "昵称最多 40 个字符。" : "";
+    }
+    nicknameInput.addEventListener("input", updateNameCount);
+    $("nicknameCancel").onclick = () => nicknameDialog.close();
+    nicknameDialog.oncancel = e => { if (nicknameInput.readOnly) e.preventDefault(); };
+    $("accountsList").addEventListener("click", e => {
+      if (!e.target.closest("[data-edit-member]") || !state.data) return;
+      const mine = state.data.accounts.find(a => a.account_id === state.data.my_account_id);
+      if (!mine || !mine.account_id) return;
+      nicknameInput.value = mine.account_name;
+      updateNameCount();
+      nicknameDialog.showModal();
+      nicknameInput.select();
+    });
+    $("nicknameForm").onsubmit = async e => {
+      e.preventDefault();
+      if (nicknameSave.disabled) return;
+      const display_name = normalizedNickname();
+      nicknameInput.readOnly = nicknameSave.disabled = $("nicknameCancel").disabled = true;
+      nicknameSave.textContent = "保存中…";
+      $("nicknameError").textContent = "";
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetch("api/my/rename-member", {
+          method: "POST", credentials: "same-origin", signal: controller.signal,
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ display_name })
+        });
+        if (response.status === 401) { showLogin("登录已过期，请重新登录"); return; }
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok !== true || typeof data.display_name !== "string") {
+          $("nicknameError").textContent = response.status === 404 ? "服务端还没有安装改名补丁。" :
+            (data.error || "保存失败，请稍后重试。");
+          return;
+        }
+        ++dashboardSeq;
+        state.user.display_name = data.display_name;
+        $("userName").textContent = data.display_name;
+        const mine = state.data.accounts.find(a => a.account_id === state.data.my_account_id);
+        if (mine) {
+          mine.account_name = data.display_name;
+          (mine.devices || []).forEach(d => d.account_name = data.display_name);
+        }
+        nicknameDialog.close();
+        render(state.data);
+        fetchDashboard();
+      } catch {
+        $("nicknameError").textContent = "连接中断，请刷新确认昵称是否已保存。";
+      } finally {
+        clearTimeout(timeout);
+        nicknameSave.textContent = "保存昵称";
+        nicknameInput.readOnly = nicknameSave.disabled = $("nicknameCancel").disabled = false;
+      }
+    };
 
     let selectedActivityDay = "";
 
@@ -928,18 +1041,34 @@
 
     async function updateWebPetPrefs(patch, localPath) {
       const fb = $("webPetFeedback");
+      if (patch.name && patch.name.length > 14) {
+        fb.style.color = "#B45309";
+        fb.textContent = "桌宠昵称最多 14 个字，部分表情占两格。";
+        return;
+      }
+      const card = $("petControlCard");
+      if (card.hasAttribute("aria-busy")) return;
+      card.setAttribute("aria-busy", "true");
+      card.querySelectorAll("button").forEach(btn => btn.disabled = true);
+      fb.style.color = "var(--t1-primary-deep)";
+      fb.textContent = "正在保存…";
+      const save = new AbortController();
+      const deadline = setTimeout(() => save.abort(), 12000);
       try {
         const r = await fetch("api/my/pet-prefs", {
           method: "POST", credentials: "same-origin",
+          signal: save.signal,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(patch),
         });
+        if (r.status === 401) { showLogin("登录已过期，请重新登录"); return; }
+        if (!r.ok) throw new Error("pet preferences");
         if (r.ok) {
           let woke = false;
           try {
             const ctrl = new AbortController();
             setTimeout(() => ctrl.abort(), 1200);
-            const lr = await fetch("http://127.0.0.1:18799" + (localPath || "/sync"), { signal: ctrl.signal });
+            const lr = await fetch("http://127.0.0.1:18799" + (localPath || "/sync"), { signal: ctrl.signal, credentials: "omit", redirect: "error" });
             woke = lr.ok;
           } catch (e) { woke = false; }
           if (fb) {
@@ -948,13 +1077,27 @@
               fb.textContent = localPath === "/show" ? "✓ 已唤回本机桌宠" : localPath === "/hide" ? "✓ 已隐藏本机桌宠" : "✓ 已实时同步到本机桌宠";
             } else {
               fb.style.color = "#B45309";
-              fb.textContent = "已保存到云端；但未检测到本机桌宠进程（若刚才点了「彻底退出」，请重新运行 bash pet/run_mac.sh）";
+              fb.textContent = "已保存到看板。暂时连不上本机桌宠，请检查程序和浏览器本地网络权限。已运行的桌宠每 30 秒会自动同步。";
             }
           }
           fetchDashboard();
         }
-      } catch (e) {}
+      } catch (e) {
+        fb.style.color = "#B45309";
+        fb.textContent = "暂时无法确认桌宠设置，请刷新看板后重试。";
+      } finally {
+        clearTimeout(deadline);
+        card.removeAttribute("aria-busy");
+        card.querySelectorAll("button").forEach(btn => btn.disabled = false);
+      }
     }
+    $("accountsList").addEventListener("click", e => {
+      if (!e.target.closest("[data-open-pet]")) return;
+      if (matchMedia("(max-width: 767px)").matches)
+        $("mobileNav").querySelector('[data-tab="overview"]').click();
+      $("petControlCard").scrollIntoView({block:"center"});
+      $("webPetName").focus({preventScroll:true});
+    });
 
     let inboxBox = "inbox";
     let inboxBound = false;
@@ -980,7 +1123,7 @@
             const r = await fetch("api/messages", {
               method: "POST", credentials: "same-origin",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ to_member: to, title, body, ref_url, via: "human", approved_by_human: true }),
+              body: JSON.stringify({ to_account_id: to, title, body, ref_url, via: "human", approved_by_human: true }),
             });
             const d = await r.json();
             if (!r.ok) { fb.style.color = "#B45309"; fb.textContent = d.error || "发送失败"; return; }
@@ -1009,8 +1152,10 @@
         const sel = $("inboxTo");
         const prev = sel.value;
         const members = d.members || [];
+        const memberLabel = m => members.some(x => x !== m && x.name === m.name)
+          ? m.name + " (" + m.account_id + ")" : m.name;
         sel.innerHTML = members.map(m =>
-          `<option value="${esc(m.account_id)}">${esc(m.name)}${m.kind === "agent" ? " 🤖" : ""}</option>`
+          `<option value="${esc(m.account_id)}">${esc(memberLabel(m))}${m.kind === "agent" ? " 🤖" : ""}</option>`
         ).join("");
         if (prev && members.some(m => m.account_id === prev)) sel.value = prev;
 
@@ -1047,7 +1192,7 @@
             const m = byId[btn.dataset.copyMsg];
             if (!m) return;
             const txt = [m.title ? `# ${m.title}` : "", `发件人：${m.from_name || m.from_account_id}`, m.ref_url ? `关联链接：${m.ref_url}` : "", "", m.body || ""].filter((x, i) => i >= 3 || x).join("\n");
-            try { await navigator.clipboard.writeText(txt); } catch {}
+            try { await navigator.clipboard.writeText(txt); } catch { btn.textContent = "复制失败，请重试"; return; }
             btn.textContent = "已复制 ✓";
             setTimeout(() => { btn.textContent = "复制给 AI"; }, 1200);
           };
@@ -1059,7 +1204,7 @@
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ id: btn.dataset.readMsg }),
             });
-            try { fetch("http://127.0.0.1:18799/sync"); } catch {}
+            fetch("http://127.0.0.1:18799/sync", { credentials: "omit", redirect: "error" }).catch(() => {});
             loadInbox(true);
           };
         });
@@ -1120,6 +1265,7 @@
       const accountsAll = data.accounts || [];
       const myAcctId = data.my_account_id || "";
       const myAcct = accountsAll.find(a => a.account_id === myAcctId) || null;
+      if (myAcct) $("userName").textContent = myAcct.account_name;
       const isMine = state.view === "mine" && myAcct;
 
       const activeTot = isMine
@@ -1230,7 +1376,7 @@
             : "";
           const isOwnerSelf = Boolean(myAcctId && dev.account_id === myAcctId);
           const actions = isOwnerSelf
-            ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-rename-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">改名</button>
+            ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-rename-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">改设备名</button>
                <button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-qs-dev="${esc(dev.device_id)}">额度来源</button>`
             : "";
 
@@ -1315,7 +1461,9 @@
                 <div class="acct-name">
                   ${esc(a.account_name)}
                   ${roleTag}
+                  ${isMyCard ? '<button class="chip-btn nickname-edit" type="button" data-edit-member aria-haspopup="dialog">改成员昵称</button>' : ''}
                   ${statusBtn}
+                  ${isMyCard && isMine ? '<button class="chip-btn nickname-edit" type="button" data-open-pet>桌宠设置</button>' : ''}
                 </div>
                 ${statusRow}
               </div>

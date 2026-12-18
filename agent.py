@@ -26,6 +26,7 @@ from pathlib import Path
 import re
 import socket
 import subprocess
+import tempfile
 import sys
 import time
 from typing import Any
@@ -343,6 +344,34 @@ def scan_claude_file(path: Path) -> dict[str, Any]:
     }
 
 
+def write_today_summary(cache_path: Path, day: str, totals: dict, activities: list) -> None:
+    """Only today's numeric aggregates, never identifiers, file paths or minute grids."""
+    target = cache_path.with_name("today_summary.json")
+    if target == cache_path:
+        return
+    active = next((row for row in activities if row["date"] == day), {})
+    member = {f"today_{field}": int(totals.get(field, 0)) for field in ("calls", "input", "output")}
+    member["today_cache"] = int(totals.get("cache_read", 0))
+    for field in ("human_min", "ai_min", "ai_only_min", "human_turns"):
+        member["today_" + field] = int(active.get(field, 0))
+    summary = {"version": 1, "date": day, "member": member}
+    temp = None
+    try:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile("w", dir=target.parent, prefix=".pet-", suffix=".tmp",
+                                         encoding="utf-8", delete=False) as handle:
+            temp = Path(handle.name)
+            json.dump(summary, handle, separators=(",", ":"))
+        os.replace(temp, target)
+    except OSError:
+        # A read-only cache must never interrupt reporting or corrupt the last snapshot.
+        if temp is not None:
+            try:
+                temp.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
 def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
     now = datetime.now(CST)
     today_str = now.strftime("%Y-%m-%d")
@@ -460,6 +489,7 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
             "ai_slots": build_slots_96(a_cov),
         })
 
+    write_today_summary(cache_path, today_str, scopes["today"], activity_by_day)
     return {
         "source_kind": "multi_ai_desktop",
         "scopes": scopes,
@@ -473,7 +503,7 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
     }
 
 
-def collect_from_ledger(ledger_path: Path) -> dict[str, Any]:
+def collect_from_ledger(ledger_path: Path, cache_path: Path | None = None) -> dict[str, Any]:
     now = datetime.now(CST)
     today_str = now.strftime("%Y-%m-%d")
     cutoff_7d = now - timedelta(days=7)
@@ -507,8 +537,8 @@ def collect_from_ledger(ledger_path: Path) -> dict[str, Any]:
                     "cache_read": int(d.get("cache_read_tokens") or 0),
                 }
                 ts_str = str(r.get("timestamp") or "")
-                day = ts_str[:10] if len(ts_str) >= 10 else "unknown"
                 dt = parse_iso_cst(ts_str)
+                day = dt.date().isoformat() if dt else "unknown"
 
                 add_bucket(scopes["all"], rec)
                 if day != "unknown":
@@ -543,6 +573,8 @@ def collect_from_ledger(ledger_path: Path) -> dict[str, Any]:
             "ai_slots": build_slots_96(a_cov),
         })
 
+    if cache_path is not None:
+        write_today_summary(cache_path, today_str, scopes["today"], activity_by_day)
     return {
         "source_kind": "agy_cli_ledger",
         "scopes": scopes,
@@ -566,7 +598,7 @@ def main() -> int:
     args = p.parse_args()
 
     if args.ledger:
-        data = collect_from_ledger(Path(args.ledger).expanduser())
+        data = collect_from_ledger(Path(args.ledger).expanduser(), Path(args.cache_file).expanduser())
     else:
         data = collect_desktop_all_tools(Path(args.cache_file).expanduser())
 

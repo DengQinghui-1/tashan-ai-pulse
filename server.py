@@ -25,6 +25,7 @@ import secrets
 import sys
 import threading
 import time
+import unicodedata
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -34,6 +35,8 @@ APP_DIR = Path(__file__).resolve().parent
 DEFAULT_DATA_DIR = Path(os.environ.get("QUOTA_MONITOR_DATA_DIR", str(Path.home() / "quota-monitor-data")))
 SESSION_COOKIE = "tashan_quota_session"
 SESSION_TTL_SECONDS = 7 * 86400
+DEFAULT_PET_NAME = "小玉"
+PET_NAME_LIMIT = 14
 
 _LOGIN_FAILS: dict[str, list[float]] = defaultdict(list)
 _MSG_SEND_LOG: dict[str, list[float]] = defaultdict(list)
@@ -85,6 +88,31 @@ def read_json(path: Path, default: Any) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         return default
+
+
+def member_label(data_dir: Path, user: dict[str, Any], fallback: str) -> str:
+    """Read the single override shared by login, /me and the dashboard."""
+    key = user.get("account_id")
+    if key:
+        profiles = read_json(data_dir / "profiles.json", {}).get("profiles") or {}
+        name = (profiles.get(key) or {}).get("display_name")
+        if name:
+            return name
+    return user.get("display_name") or fallback
+
+
+def clean_member_name(value: Any) -> str:
+    if not isinstance(value, str):
+        return ""
+    # Count Unicode code points after canonical normalization. Disallow controls,
+    # direction overrides, invisible-only strings and markup delimiters.
+    name = unicodedata.normalize("NFC", value)
+    if any(c in "<>" or unicodedata.category(c) in {"Cc", "Cf", "Cs", "Zl", "Zp"} for c in name):
+        return ""
+    name = name.strip()
+    if not 1 <= len(name) <= 40 or not any(unicodedata.category(c)[0] in "LNPS" for c in name):
+        return ""
+    return name
 
 
 def sign_session(secret: bytes, username: str, display_name: str, role: str) -> str:
@@ -225,7 +253,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             add_bucket(by_model_7d[mname], mrow)
 
         acct_id = str(meta.get("account_id") or "default")
-        acct_name = str(meta.get("account_name") or acct_id)
+        acct_name = str((profiles.get(acct_id) or {}).get("display_name") or meta.get("account_name") or acct_id)
         acct_email = str(meta.get("account_email") or "")
         # member_type: human | agent (backward compat with legacy account_type)
         member_type = str(meta.get("member_type") or ("agent" if meta.get("account_type") == "agent" else "human"))
@@ -238,7 +266,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
                 "account_email": acct_email,
                 "member_type": member_type,
                 "status_text": str((profiles.get(acct_id) or {}).get("status_text") or ""),
-                "pet_prefs": dict((profiles.get(acct_id) or {}).get("pet_prefs") or {"name": "他山之石", "skin": "auto", "visible": True}),
+                "pet_prefs": dict((profiles.get(acct_id) or {}).get("pet_prefs") or {"name": DEFAULT_PET_NAME, "skin": "auto", "visible": True}),
                 "last_active_at": "",
                 "scopes": {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()},
                 "by_tool": {},
@@ -799,7 +827,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     {
                         "authenticated": True,
                         "username": user.get("u"),
-                        "display_name": urec.get("display_name") or user.get("n"),
+                        "display_name": member_label(data_dir, urec, user.get("n") or user["u"]),
                         "role": user.get("r"),
                         "account_id": urec.get("account_id") or "",
                     },
@@ -877,7 +905,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     })
                 active_list.sort(key=lambda x: (not x["is_online"], -x["today_tokens"]))
                 m_act_today = (my_acct or {}).get("activity_today") or {}
-                m_pet_prefs = (my_acct or {}).get("pet_prefs") or {"name": "小玉", "skin": "auto", "visible": True}
+                m_pet_prefs = (my_acct or {}).get("pet_prefs") or {"name": DEFAULT_PET_NAME, "skin": "auto", "visible": True}
                 inbox_summary = get_inbox_summary(data_dir, my_acct_id)
                 self.send_json(200, {
                     "dashboard_url": os.environ.get("PUBLIC_BASE_URL", "https://preview.tashan.ac.cn/quota").rstrip("/") + "/",
@@ -962,6 +990,29 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
             except Exception:
                 self.send_json(400, {"error": "invalid_json"})
                 return
+
+            if path.startswith("/api/my/") or path in {"/api/messages", "/api/messages/read"}:
+                # Cookie-backed writes share this guard. Native pet clients use
+                # JSON with a device bearer token but have no browser Origin.
+                if self.headers.get_content_type() != "application/json":
+                    self.send_json(415, {"error": "请使用 JSON 提交"})
+                    return
+                origin = self.headers.get("Origin")
+                public = urlparse(os.environ.get("PUBLIC_BASE_URL", ""))
+                expected = (f"{public.scheme}://{public.netloc}" if public.scheme and public.netloc
+                            else f"{'https' if secure_cookie else 'http'}://{self.headers.get('Host', '')}")
+                origins = {expected.lower()}
+                host = self.headers.get("Host", "").lower()
+                if not public.netloc and host.split(":")[0] in {"localhost", "127.0.0.1"}:
+                    origins.add("http://" + host)
+                if (origin is not None and origin.lower() not in origins) or (
+                    self.headers.get("Sec-Fetch-Site", "same-origin") not in {"same-origin", "none"}
+                ):
+                    self.send_json(403, {"error": "请从灵窗本站操作"})
+                    return
+                if not isinstance(body, dict):
+                    self.send_json(400, {"error": "请提交 JSON 对象"})
+                    return
 
             if path == "/api/ingest":
                 auth = self.headers.get("Authorization", "")
@@ -1098,7 +1149,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         _LOGIN_FAILS[ip].append(now)
                     self.send_json(401, {"error": "账号或密码错误"})
                     return
-                token = sign_session(secret, username, rec.get("display_name", username), rec.get("role", "viewer"))
+                display_name = member_label(data_dir, rec, username)
+                token = sign_session(secret, username, display_name, rec.get("role", "viewer"))
                 cookie_parts = [
                     f"{SESSION_COOKIE}={token}",
                     "Path=/",
@@ -1110,7 +1162,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     cookie_parts.append("Secure")
                 self.send_json(
                     200,
-                    {"authenticated": True, "username": username, "display_name": rec.get("display_name", username), "role": rec.get("role", "viewer")},
+                    {"authenticated": True, "username": username, "display_name": display_name, "role": rec.get("role", "viewer")},
                     extra_headers=[("Set-Cookie", "; ".join(cookie_parts))],
                 )
                 return
@@ -1244,6 +1296,51 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "device": devices[device_id], "viewer_account": viewer_info})
                 return
 
+            if path == "/api/my/rename-member":
+                # Only the signed session and its server-side binding identify the
+                # member. Never accept a target user, account ID or ingest token.
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"error": "请先登录"})
+                    return
+                if not isinstance(body, dict) or set(body) != {"display_name"}:
+                    self.send_json(400, {"error": "请只提交 display_name"})
+                    return
+                name = clean_member_name(body["display_name"])
+                if not name:
+                    self.send_json(400, {"error": "请填写 1 至 40 个可见字符，避免尖括号、换行或隐藏字符"})
+                    return
+                with _STORE_LOCK:
+                    users = read_json(users_file, {}).get("users") or {}
+                    urec = users.get(str(user.get("u") or "").lower())
+                    if not urec:
+                        self.send_json(401, {"error": "账号已失效，请重新登录"})
+                        return
+                    key = urec.get("account_id")
+                    if not isinstance(key, str) or not key.strip():
+                        self.send_json(403, {"error": "当前账号尚未关联成员"})
+                        return
+                    if sum(u.get("account_id") == key for u in users.values()) != 1:
+                        self.send_json(409, {"error": "成员关联了多个登录账号，请先联系维护者确认归属"})
+                        return
+                    # One atomic update protects existing names, status and pet
+                    # preferences, without touching passwords or device records.
+                    pf_file = data_dir / "profiles.json"
+                    try:
+                        pf = json.loads(pf_file.read_text(encoding="utf-8")) if pf_file.exists() else {"profiles": {}}
+                        profiles = pf["profiles"]
+                        if not isinstance(profiles, dict) or not isinstance(profiles.get(key, {}), dict):
+                            raise ValueError("Invalid member profiles")
+                        current = profiles.setdefault(key, {})
+                        if current.get("display_name") != name:
+                            current.update(display_name=name, updated_at=now_iso())
+                            atomic_write_json(pf_file, pf)
+                    except (OSError, ValueError, KeyError, TypeError):
+                        self.send_json(500, {"error": "无法保存成员资料，请联系维护者检查数据文件"})
+                        return
+                self.send_json(200, {"ok": True, "display_name": name})
+                return
+
             if path == "/api/my/rename-device":
                 user = self.get_current_user()
                 if not user:
@@ -1365,10 +1462,20 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     pf = read_json(pf_file, {"profiles": {}})
                     p_map = pf.setdefault("profiles", {})
                     cur_p = dict(p_map.get(my_acct) or {})
-                    prefs = dict(cur_p.get("pet_prefs") or {"name": "他山之石", "skin": "auto", "visible": True})
+                    prefs = dict(cur_p.get("pet_prefs") or {"name": DEFAULT_PET_NAME, "skin": "auto", "visible": True})
                     if "name" in body:
-                        nm = str(body.get("name") or "").strip()[:14]
-                        prefs["name"] = nm or "他山之石"
+                        raw_name = body["name"]
+                        if not isinstance(raw_name, str) or any(
+                            unicodedata.category(ch) in {"Cc", "Cs", "Zl", "Zp"} for ch in raw_name
+                        ):
+                            self.send_json(400, {"error": "桌宠昵称含有无效字符"})
+                            return
+                        nm = raw_name.strip()
+                        # HTML maxlength and WPF MaxLength both count UTF-16 units.
+                        if len(nm.encode("utf-16-le")) > PET_NAME_LIMIT * 2:
+                            self.send_json(400, {"error": "桌宠昵称最多 14 个字，部分表情占两格"})
+                            return
+                        prefs["name"] = nm or DEFAULT_PET_NAME
                     if "skin" in body:
                         sk = str(body.get("skin") or "auto").strip()
                         if sk in valid_skins:
@@ -1388,12 +1495,12 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     self.send_json(401, {"error": "unauthorized"})
                     return
                 from_id, from_name, from_kind = ident
-                to_raw = str(body.get("to_member") or body.get("to_account_id") or "").strip()
+                to_raw = str(body.get("to_account_id") or body.get("to_member") or "").strip()
                 title = str(body.get("title") or "").strip()[:80]
                 msg_body = str(body.get("body") or "").strip()
                 ref_url = str(body.get("ref_url") or "").strip()[:500]
                 via = str(body.get("via") or "human").strip()[:40]
-                approved = bool(body.get("approved_by_human", True))
+                approved = body.get("approved_by_human") is True
                 if not to_raw:
                     self.send_json(400, {"error": "请指定收件人 to_member"})
                     return
@@ -1408,10 +1515,17 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     return
 
                 members = list_known_members(data_dir)
-                target = next(
-                    (m for m in members if m["account_id"].lower() == to_raw.lower() or m["name"].lower() == to_raw.lower()),
-                    None,
-                )
+                # A nickname can change or duplicate another member's. The web
+                # picker supplies a stable ID, which always takes precedence.
+                matches = [m for m in members if m["account_id"] == to_raw]
+                if not matches:
+                    matches = [m for m in members if m["account_id"].casefold() == to_raw.casefold()]
+                if not matches and not body.get("to_account_id"):
+                    matches = [m for m in members if m["name"].casefold() == to_raw.casefold()]
+                if len(matches) > 1:
+                    self.send_json(409, {"error": "存在同名成员，请使用成员账号 ID"})
+                    return
+                target = matches[0] if matches else None
                 if not target:
                     self.send_json(404, {"error": f"未找到收件人：{to_raw}"})
                     return
@@ -1457,7 +1571,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     return
                 my_acct_id, _my_name, _my_kind = ident
                 msg_id = str(body.get("id") or "").strip()
-                mark_all = bool(body.get("all", False))
+                mark_all = body.get("all") is True
                 if not msg_id and not mark_all:
                     self.send_json(400, {"error": "请提供 id 或 all=true"})
                     return

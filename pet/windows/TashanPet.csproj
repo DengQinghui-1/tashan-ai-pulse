@@ -1,0 +1,30 @@
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Windows 10/11, inbox .NET Framework v4 MSBuild. No SDK or package restore. -->
+  <PropertyGroup>
+    <Fx>$(MSBuildToolsPath)</Fx>
+    <OutputPath Condition="'$(OutputPath)'==''">bin</OutputPath>
+    <TargetName>TashanPet</TargetName>
+    <Kind>winexe</Kind>
+    <Entry>TashanStone.Program</Entry>
+    <TargetName Condition="'$(Tests)'=='true'">PetTests</TargetName>
+    <Kind Condition="'$(Tests)'=='true'">exe</Kind>
+    <Entry Condition="'$(Tests)'=='true'">TashanStone.Tests</Entry>
+  </PropertyGroup>
+  <ItemGroup>
+    <Source Include="Manifest.cs;Program.cs;Pet.cs;Cloud.cs;Connection.cs;Bridge.cs"/>
+    <Source Include="Tests.cs" Condition="'$(Tests)'=='true'"/>
+    <Reference Include="$(Fx)\System.dll;$(Fx)\System.Core.dll;$(Fx)\System.Security.dll;$(Fx)\System.Xml.dll;$(Fx)\Microsoft.CSharp.dll"/>
+    <Reference Include="$(Fx)\System.Runtime.Serialization.dll;$(Fx)\System.Drawing.dll;$(Fx)\System.Windows.Forms.dll;$(Fx)\System.Xaml.dll"/>
+    <Reference Include="$(Fx)\WPF\WindowsBase.dll;$(Fx)\WPF\PresentationCore.dll;$(Fx)\WPF\PresentationFramework.dll"/>
+    <Asset Include="Pet.xaml;..\manifest.json;..\assets\sprites\*.png;..\..\LICENSE">
+      <LogicalName>%(Filename)%(Extension)</LogicalName>
+    </Asset>
+  </ItemGroup>
+  <Target Name="Build">
+    <MakeDir Directories="$(OutputPath)"/>
+    <Csc Sources="@(Source)" References="@(Reference)" Resources="@(Asset)"
+         OutputAssembly="$(OutputPath)\$(TargetName).exe" TargetType="$(Kind)"
+         MainEntryPoint="$(Entry)" Platform="anycpu" CodePage="65001"
+         Optimize="true" DisabledWarnings="0649" WarningLevel="4" TreatWarningsAsErrors="true"/>
+  </Target>
+</Project>

@@ -1,6 +1,7 @@
 import Cocoa
 import WebKit
 import Network
+import Darwin
 
 class PetPanel: NSPanel {
     override var canBecomeKey: Bool { true }
@@ -14,6 +15,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var refreshTimer: Timer?
     var localListener: NWListener?
     var lastCloudPrefsTs: String = ""
+    var allowedOrigin: String?
+    var busy = false
+    var refreshPending = false
+    var pending = [String: Any]()
+    var revision: UInt = 0
+    var pendingReadID: String?
+    var displayedMessageID: String?
+    let session = URLSession(configuration: .ephemeral, delegate: PetSessionDelegate(), delegateQueue: nil)
 
     let collapsedSize = NSSize(width: 284, height: 228)
     let expandedSize  = NSSize(width: 316, height: 530)
@@ -44,6 +53,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         window.hidesOnDeactivate = false
 
         let cfg = WKWebViewConfiguration()
+        let manifestFile = resolvePetDir().appendingPathComponent("manifest.json")
+        guard let raw = try? Data(contentsOf: manifestFile),
+              let manifest = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+              manifest["version"] as? Int == 1,
+              let seconds = manifest["refresh_seconds"] as? Int, seconds > 0,
+              let json = String(data: raw, encoding: .utf8) else {
+            NSLog("他山灵窗需要随仓库提供的 pet/manifest.json")
+            NSApp.terminate(nil)
+            return
+        }
+        cfg.userContentController.addUserScript(WKUserScript(
+            source: "window.tashanManifest = \(json);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController.add(self, name: "pet")
         cfg.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
 
@@ -55,11 +76,13 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         window.contentView = webView
         window.orderFrontRegardless()
 
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(wakePet(_:)),
+            name: Notification.Name("cn.ac.tashan.pet.wake"), object: nil)
         setupMenuBar()
         startLocalControlServer()
         loadUI()
 
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: TimeInterval(seconds), repeats: true) { [weak self] _ in
             self?.fetchAndPushData()
         }
     }
@@ -99,7 +122,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
 
     @objc func openDashboard() {
-        if let u = URL(string: "https://preview.tashan.ac.cn/quota/") {
+        let site = discoverCredentials().baseUrl
+        if PetProtocol.origin(site) != nil, let u = URL(string: site + "/") {
             NSWorkspace.shared.open(u)
         }
     }
@@ -132,7 +156,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
+              let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
         case "startDrag":
             if let evt = NSApp.currentEvent {
@@ -142,9 +167,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             let expanded = (body["expanded"] as? Bool) ?? false
             resizeWindow(expanded: expanded)
         case "openUrl":
-            if let s = body["url"] as? String, let u = URL(string: s) {
-                NSWorkspace.shared.open(u)
-            }
+            openDashboard()
         case "refresh":
             fetchAndPushData()
         case "hide":
@@ -166,7 +189,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             }
         case "markMessageRead":
             if let msgId = body["id"] as? String, !msgId.isEmpty {
-                markMessageRead(id: msgId)
+                guard msgId == displayedMessageID, pendingReadID == nil else { return }
+                pendingReadID = msgId
+                revision &+= 1
+                fetchAndPushData()
             }
         case "quit":
             NSApp.terminate(nil)
@@ -227,217 +253,164 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         return ("https://preview.tashan.ac.cn/quota", nil)
     }
 
+    // Only the main queue mutates the pending patch, revision and window.
     func fetchAndPushData() {
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            guard let self = self else { return }
-            let creds = self.discoverCredentials()
-            if let tok = creds.token,
-               let url = URL(string: "\(creds.baseUrl)/api/pet-summary") {
-                var req = URLRequest(url: url, timeoutInterval: 8)
-                req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-                let sem = DispatchSemaphore(value: 0)
-                var fetchedJSON: String?
-                URLSession.shared.dataTask(with: req) { data, resp, _ in
-                    if let http = resp as? HTTPURLResponse, http.statusCode == 200,
-                       let data = data, let txt = String(data: data, encoding: .utf8) {
-                        fetchedJSON = txt
-                    }
-                    sem.signal()
-                }.resume()
-                sem.wait()
-                if let json = fetchedJSON {
-                    self.applyCloudVisibilityIfChanged(jsonString: json)
-                    DispatchQueue.main.async {
-                        self.webView.evaluateJavaScript("window.onPetData && window.onPetData(\(json));", completionHandler: nil)
-                    }
-                    return
-                }
-            }
-            // Fallback: run local agent.py --dry-run
-            if let fallbackJSON = self.runLocalFallback() {
-                DispatchQueue.main.async {
-                    self.webView.evaluateJavaScript("window.onPetData && window.onPetData(\(fallbackJSON));", completionHandler: nil)
-                }
-            }
-        }
-    }
-
-    func applyCloudVisibilityIfChanged(jsonString: String) {
-        guard let data = jsonString.data(using: .utf8),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let prefs = obj["pet_prefs"] as? [String: Any] else { return }
-        let ts = (prefs["updated_at"] as? String) ?? ""
-        if !ts.isEmpty && ts != lastCloudPrefsTs {
-            lastCloudPrefsTs = ts
-            if let vis = prefs["visible"] as? Bool {
-                DispatchQueue.main.async {
-                    if vis {
-                        self.window.orderFrontRegardless()
-                    } else {
-                        self.window.orderOut(nil)
-                    }
-                }
-            }
-        }
+        refreshPending = true
+        drain()
     }
 
     func pushPrefsToCloud(_ payload: [String: Any]) {
         guard !payload.isEmpty else { return }
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            guard let self = self else { return }
-            let creds = self.discoverCredentials()
-            guard let tok = creds.token,
-                  let url = URL(string: "\(creds.baseUrl)/api/my/pet-prefs"),
-                  let body = try? JSONSerialization.data(withJSONObject: payload) else { return }
-            var req = URLRequest(url: url, timeoutInterval: 8)
-            req.httpMethod = "POST"
-            req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.httpBody = body
-            URLSession.shared.dataTask(with: req) { data, _, _ in
-                if let data = data,
-                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                   let prefs = obj["pet_prefs"] as? [String: Any],
-                   let ts = prefs["updated_at"] as? String {
-                    self.lastCloudPrefsTs = ts
+        pending.merge(payload) { _, new in new }
+        revision &+= 1
+        fetchAndPushData()
+    }
+
+    func drain() {
+        guard !busy, refreshPending else { return }
+        refreshPending = false
+        let creds = discoverCredentials()
+        allowedOrigin = creds.token == nil ? nil : PetProtocol.origin(creds.baseUrl)
+        let patch = pending
+        pending.removeAll()
+        let readID = patch.isEmpty ? pendingReadID : nil
+        if readID != nil { pendingReadID = nil }
+        let isWrite = !patch.isEmpty || readID != nil
+        let path = readID != nil ? "/api/messages/read" : (isWrite ? "/api/my/pet-prefs" : "/api/pet-summary")
+        guard allowedOrigin != nil, let token = creds.token, let url = URL(string: creds.baseUrl + path) else {
+            render(nil)
+            return
+        }
+        var request = URLRequest(url: url, timeoutInterval: 8)
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        if isWrite {
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            var body = patch
+            if let readID = readID { body["id"] = readID }
+            request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        }
+        busy = true
+        let ticket = revision
+        session.dataTask(with: request) { [weak self] data, response, _ in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.busy = false
+                defer {
+                    if self.pendingReadID != nil || !self.pending.isEmpty { self.refreshPending = true }
+                    self.drain()
                 }
-            }.resume()
-        }
+                guard ticket == self.revision else { return }
+                guard (response as? HTTPURLResponse)?.statusCode == 200, let data = data,
+                      data.count <= 2097152,
+                      let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    self.render(nil)
+                    return
+                }
+                if readID != nil {
+                    self.refreshPending = true
+                    return
+                }
+                guard let prefs = object["pet_prefs"] as? [String: Any],
+                      isWrite || (object["member"] is [String: Any] && object["team"] is [String: Any]) else {
+                    self.render(nil)
+                    return
+                }
+                if let visible = prefs["visible"] as? Bool {
+                    let version = (prefs["updated_at"] as? String ?? "") + String(visible)
+                    if version != self.lastCloudPrefsTs {
+                        self.lastCloudPrefsTs = version
+                        if visible { self.window.orderFrontRegardless() }
+                        else { self.window.orderOut(nil) }
+                    }
+                }
+                if isWrite { self.refreshPending = true }
+                else { self.render(object) }
+            }
+        }.resume()
     }
 
-    func markMessageRead(id: String) {
-        DispatchQueue.global(qos: .utility).async { [weak self] in
-            guard let self = self else { return }
-            let creds = self.discoverCredentials()
-            guard let tok = creds.token,
-                  let url = URL(string: "\(creds.baseUrl)/api/messages/read"),
-                  let body = try? JSONSerialization.data(withJSONObject: ["id": id]) else { return }
-            var req = URLRequest(url: url, timeoutInterval: 8)
-            req.httpMethod = "POST"
-            req.setValue("Bearer \(tok)", forHTTPHeaderField: "Authorization")
-            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            req.httpBody = body
-            URLSession.shared.dataTask(with: req) { _, _, _ in
-                self.fetchAndPushData()
-            }.resume()
-        }
+    func render(_ online: [String: Any]?) {
+        let inbox = online?["inbox"] as? [String: Any]
+        let latest = inbox?["latest"] as? [String: Any]
+        displayedMessageID = latest?["id"] as? String
+        let payload = online ?? PetProtocol.offline()
+        let text = payload.flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+            .flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+        webView.evaluateJavaScript("window.onPetData && window.onPetData(\(text))", completionHandler: nil)
     }
 
-    // Lightweight loopback HTTP bridge on 127.0.0.1:18799 for instant web-to-pet wake/sync
-    // Enforces Host + configured Origin whitelist + Private Network Access preflight.
     func startLocalControlServer() {
+        let creds = discoverCredentials()
+        allowedOrigin = creds.token == nil ? nil : PetProtocol.origin(creds.baseUrl)
         guard let port = NWEndpoint.Port(rawValue: 18799) else { return }
         let params = NWParameters.tcp
         params.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: port)
         guard let listener = try? NWListener(using: params) else { return }
         listener.newConnectionHandler = { [weak self] conn in
-            conn.start(queue: .global(qos: .utility))
-            conn.receive(minimumIncompleteLength: 1, maximumLength: 4096) { data, _, _, _ in
-                let reqStr = data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
-                let lines = reqStr.components(separatedBy: "\r\n")
-                let firstLine = lines.first ?? ""
-                let parts = firstLine.split(separator: " ")
-                let method = parts.count >= 1 ? String(parts[0]) : ""
-                let path = parts.count >= 2 ? String(parts[1]) : "/"
-
-                var headers: [String: String] = [:]
-                for line in lines.dropFirst() {
-                    if line.isEmpty { break }
-                    if let idx = line.firstIndex(of: ":") {
-                        let k = line[..<idx].trimmingCharacters(in: .whitespaces).lowercased()
-                        let v = line[line.index(after: idx)...].trimmingCharacters(in: .whitespaces)
-                        headers[k] = v
-                    }
-                }
-
-                let hostOk = (headers["host"] == "127.0.0.1:18799")
-                let origin = headers["origin"] ?? ""
-                var allowedOrigins: Set<String> = ["https://preview.tashan.ac.cn"]
-                if let baseStr = self?.discoverCredentials().baseUrl, let u = URL(string: baseStr),
-                   let scheme = u.scheme, let h = u.host {
-                    let portPart = u.port.map { ":\($0)" } ?? ""
-                    allowedOrigins.insert("\(scheme)://\(h)\(portPart)")
-                }
-                let originOk = allowedOrigins.contains(origin) || origin.hasPrefix("http://127.0.0.1:") || origin.hasPrefix("http://localhost:")
-                let pathOk = (path == "/show" || path == "/hide" || path == "/sync")
-
-                let resp: String
-                if !hostOk || !originOk || !pathOk {
-                    resp = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                } else if method == "OPTIONS" {
-                    resp = "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: \(origin)\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nVary: Origin\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                } else if method == "GET" || method == "POST" {
-                    DispatchQueue.main.async {
-                        if path == "/show" {
-                            self?.window.orderFrontRegardless()
-                            self?.fetchAndPushData()
-                        } else if path == "/hide" {
-                            self?.window.orderOut(nil)
-                        } else if path == "/sync" {
-                            self?.fetchAndPushData()
-                        }
-                    }
-                    let body = "{\"ok\":true}"
-                    resp = "HTTP/1.1 200 OK\r\nAccess-Control-Allow-Origin: \(origin)\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nVary: Origin\r\nCache-Control: no-store\r\nContent-Type: application/json\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
-                } else {
-                    resp = "HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                }
-                conn.send(content: resp.data(using: .utf8), completion: .contentProcessed { _ in
-                    conn.cancel()
-                })
-            }
+            conn.start(queue: .main)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { conn.cancel() }
+            self?.receive(conn, Data())
         }
-        listener.start(queue: .global(qos: .utility))
+        listener.start(queue: .main)
         self.localListener = listener
     }
 
-    func runLocalFallback() -> String? {
-        let petDir = resolvePetDir()
-        let agentPath = petDir.deletingLastPathComponent().appendingPathComponent("agent.py").path
-        guard FileManager.default.fileExists(atPath: agentPath) else { return nil }
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
-        proc.arguments = [agentPath, "--server", "http://127.0.0.1", "--token", "dry-run", "--dry-run"]
-        let pipe = Pipe()
-        proc.standardOutput = pipe
-        proc.standardError = FileHandle.nullDevice
-        do {
-            try proc.run()
-            proc.waitUntilExit()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let byDay = obj["by_day"] as? [String: [String: Any]] else { return nil }
-            let df = DateFormatter()
-            df.dateFormat = "yyyy-MM-dd"
-            let todayKey = df.string(from: Date())
-            let td = byDay[todayKey] ?? [:]
-            let payload: [String: Any] = [
-                "dashboard_url": "https://preview.tashan.ac.cn/quota/",
-                "member": [
-                    "display_name": "本机",
-                    "today_input": td["input"] ?? 0,
-                    "today_output": td["output"] ?? 0,
-                    "today_cache": td["cache_read"] ?? 0,
-                    "today_calls": td["calls"] ?? 0,
-                    "last_seen_sec_ago": 0
-                ],
-                "team": [
-                    "total_members": 0,
-                    "active_members_20m": 0,
-                    "today_total_tokens": ((td["input"] as? Int) ?? 0) + ((td["output"] as? Int) ?? 0),
-                    "active_list": []
-                ]
-            ]
-            if let out = try? JSONSerialization.data(withJSONObject: payload),
-               let str = String(data: out, encoding: .utf8) {
-                return str
+    func receive(_ conn: NWConnection, _ buffer: Data) {
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 8192 - buffer.count) { [weak self] data, _, done, error in
+            guard let self = self, let data = data, !data.isEmpty, error == nil else { conn.cancel(); return }
+            let all = buffer + data
+            guard let header = String(data: all, encoding: .ascii) else { conn.cancel(); return }
+            if !header.contains("\r\n\r\n") && all.count < 8192 && !done {
+                self.receive(conn, all)
+                return
             }
-        } catch {}
-        return nil
+            let (status, path) = PetProtocol.validate(header, origin: self.allowedOrigin)
+            if let command = path {
+                self.revision &+= 1
+                if command == "/show" { self.window.orderFrontRegardless() }
+                if command == "/hide" { self.window.orderOut(nil) }
+                self.fetchAndPushData()
+            }
+            let body = status == 200 ? "{\"ok\":true}" : ""
+            let reason = status == 200 ? "200 OK" : (status == 204 ? "204 No Content" : "403 Forbidden")
+            var reply = "HTTP/1.1 \(reason)\r\n"
+            if status != 403, let origin = self.allowedOrigin {
+                reply += "Access-Control-Allow-Origin: \(origin)\r\nVary: Origin\r\n"
+                reply += "Access-Control-Allow-Methods: GET, OPTIONS\r\nAccess-Control-Allow-Private-Network: true\r\n"
+            }
+            reply += "Content-Type: application/json\r\nCache-Control: no-store\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
+            conn.send(content: Data(reply.utf8), completion: .contentProcessed { _ in conn.cancel() })
+        }
+    }
+
+    @objc func wakePet(_ notification: Notification) {
+        let hidden = !window.isVisible
+        resetPosition()
+        if hidden { pushPrefsToCloud(["visible": true]) }
     }
 }
 
-let app = NSApplication.shared
-let delegate = AppDelegate()
-app.delegate = delegate
-app.run()
+// A second launch wakes the existing user session without killing it.
+@main
+struct TashanPetApp {
+    static func main() {
+        let lockPath = (NSTemporaryDirectory() as NSString).appendingPathComponent("cn.ac.tashan.pet.lock")
+        let lockFD = Darwin.open(lockPath, O_CREAT | O_RDWR | O_NOFOLLOW, 0o600)
+        guard lockFD >= 0 else { exit(1) }
+        if flock(lockFD, LOCK_EX | LOCK_NB) != 0 {
+            guard errno == EWOULDBLOCK else { exit(1) }
+            DistributedNotificationCenter.default().postNotificationName(
+                Notification.Name("cn.ac.tashan.pet.wake"), object: nil, userInfo: nil, deliverImmediately: true)
+            exit(0)
+        }
+        if CommandLine.arguments.contains("--wake-if-running") { exit(2) }
+
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.run()
+        withExtendedLifetime(delegate) {}
+    }
+}
