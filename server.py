@@ -189,14 +189,16 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
         acct_id = str(meta.get("account_id") or "default")
         acct_name = str(meta.get("account_name") or acct_id)
         acct_email = str(meta.get("account_email") or "")
-        acct_type = str(meta.get("account_type") or "family")  # owner | family
+        # member_type: human | agent (backward compat with legacy account_type)
+        member_type = str(meta.get("member_type") or ("agent" if meta.get("account_type") == "agent" else "human"))
+        quota_sources = meta.get("quota_sources") if isinstance(meta.get("quota_sources"), dict) else {}
 
         if acct_id not in accounts_map:
             accounts_map[acct_id] = {
                 "account_id": acct_id,
                 "account_name": acct_name,
                 "account_email": acct_email,
-                "account_type": acct_type,
+                "member_type": member_type,
                 "scopes": {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()},
                 "by_tool": {},
                 "quota": {},
@@ -229,7 +231,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             "device_name": str(meta.get("device_name") or dev_id),
             "account_id": acct_id,
             "account_name": acct_name,
-            "account_type": acct_type,
+            "member_type": member_type,
             "platform": str(report.get("platform") or meta.get("platform") or ""),
             "source_kind": str(report.get("source_kind") or meta.get("source_kind") or "antigravity"),
             "updated_at": updated_at,
@@ -237,6 +239,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             "stale_minutes": stale_minutes,
             "scopes": scopes,
             "by_tool": rep_by_tool,
+            "quota_sources": quota_sources,
             "quota": rep_quota,
         }
         if include_tokens:
@@ -244,12 +247,43 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
         acct["devices"].append(dev_item)
         all_devices_out.append(dev_item)
 
+    # Derived secondary view: aggregate by shared quota source (only non-self sources)
+    by_quota_source: dict[str, dict[str, Any]] = {}
+    for dev in all_devices_out:
+        qs_map = dev.get("quota_sources") or {}
+        for tname, tscopes in (dev.get("by_tool") or {}).items():
+            src_label = str(qs_map.get(tname) or "").strip()
+            if not src_label or src_label in ("self", "本人"):
+                continue
+            if src_label not in by_quota_source:
+                by_quota_source[src_label] = {
+                    "source": src_label,
+                    "members": set(),
+                    "scopes": {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()},
+                }
+            by_quota_source[src_label]["members"].add(dev["account_name"])
+            for sc in ("today", "7d", "all"):
+                add_bucket(by_quota_source[src_label]["scopes"][sc], (tscopes or {}).get(sc) or {})
+
+    quota_source_list = [
+        {
+            "source": v["source"],
+            "members": sorted(v["members"]),
+            "scopes": v["scopes"],
+        }
+        for v in sorted(
+            by_quota_source.values(),
+            key=lambda x: x["scopes"]["7d"]["input"] + x["scopes"]["7d"]["output"],
+            reverse=True,
+        )
+    ]
+
     accounts_list = list(accounts_map.values())
     for a in accounts_list:
         a["devices"].sort(key=lambda d: (d["scopes"].get("7d", {}).get("input", 0) + d["scopes"].get("7d", {}).get("output", 0)), reverse=True)
     accounts_list.sort(
         key=lambda a: (
-            0 if a["account_type"] == "owner" else 1,
+            1 if a["member_type"] == "agent" else 0,
             -(a["scopes"]["7d"]["input"] + a["scopes"]["7d"]["output"]),
         )
     )
@@ -270,6 +304,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             "by_tool": {k: v for k, v in totals_by_tool.items()},
         },
         "accounts": accounts_list,
+        "by_quota_source": quota_source_list,
         "by_day": days_list,
         "by_model_7d": models_list,
     }
@@ -790,7 +825,6 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 if not dev_id or not new_name:
                     self.send_json(400, {"error": "请填写新的设备代号"})
                     return
-                is_admin = user.get("r") == "admin"
                 uname = str(user.get("u") or "").lower()
                 with _STORE_LOCK:
                     ureg = read_json(users_file, {"users": {}}).get("users") or {}
@@ -801,12 +835,46 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     if not dev:
                         self.send_json(404, {"error": "设备不存在"})
                         return
-                    if not is_admin and dev.get("account_id") != my_acct:
-                        self.send_json(403, {"error": "只能修改自己名下的设备代号"})
+                    # Strictly owner-only: even admin cannot rename other members' devices
+                    if not my_acct or dev.get("account_id") != my_acct:
+                        self.send_json(403, {"error": "仅限本人账号修改自己的设备代号"})
                         return
                     dev["device_name"] = new_name
                     atomic_write_json(registry_file, reg)
                 self.send_json(200, {"ok": True, "device_id": dev_id, "device_name": new_name})
+                return
+
+            if path == "/api/my/set-quota-source":
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                dev_id = str(body.get("device_id") or "").strip()
+                tool = str(body.get("tool") or "").strip().lower()
+                source = str(body.get("source") or "").strip()[:32]
+                if not dev_id or tool not in ("antigravity", "codex", "claude"):
+                    self.send_json(400, {"error": "参数无效"})
+                    return
+                uname = str(user.get("u") or "").lower()
+                with _STORE_LOCK:
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    my_acct = str((ureg.get(uname) or {}).get("account_id") or "")
+                    reg = read_json(registry_file, {"devices": {}})
+                    devices = reg.get("devices") or {}
+                    dev = devices.get(dev_id)
+                    if not dev:
+                        self.send_json(404, {"error": "设备不存在"})
+                        return
+                    if not my_acct or dev.get("account_id") != my_acct:
+                        self.send_json(403, {"error": "仅限本人账号设置自己设备的额度来源"})
+                        return
+                    qs = dev.setdefault("quota_sources", {})
+                    if not source or source in ("self", "本人"):
+                        qs.pop(tool, None)
+                    else:
+                        qs[tool] = source
+                    atomic_write_json(registry_file, reg)
+                self.send_json(200, {"ok": True, "device_id": dev_id, "quota_sources": dev.get("quota_sources", {})})
                 return
 
             if path == "/api/admin/invite/reset":
