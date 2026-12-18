@@ -406,33 +406,45 @@
 
           <section class="card" id="onboardCard" data-section="onboard">
             <div class="card-hd">
-              <h2 class="card-title">新增家庭组成员 / 设备</h2>
-              <span class="pill t1">仅传数字 · 零正文</span>
+              <h2 class="card-title">一句话让成员的 AI 自动接入</h2>
+              <span class="pill t1">零手工 · 仅传数字</span>
             </div>
-            <form id="addDeviceForm">
-              <div class="field">
-                <label>成员名称（同账号多设备填相同名称）</label>
-                <input id="fAcctName" placeholder="例如：张三 / 郑博元（主号）" required />
-              </div>
-              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <p style="font-size:12.5px; color:var(--ink-2); margin:0 0 8px;">
+              直接把下面这句话发给家庭组成员，他们复制发给自己的本地 AI（Antigravity / Claude Code / Codex），AI 会自动完成注册、开通查看账号密码、首次上报与每 5 分钟定时同步：
+            </p>
+            <div class="cmd-box" id="aiInvitePrompt" style="margin-top:6px;">加载邀请码中...</div>
+            <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+              <button type="button" class="btn-primary" id="copyInvitePromptBtn" style="flex:1; min-width:140px;">复制发给成员</button>
+              <button type="button" class="chip-btn" id="resetInviteBtn" style="height:40px; padding:0 12px;">重置邀请码</button>
+            </div>
+
+            <details style="margin-top:14px; border-top:1px dashed var(--border); padding-top:12px;">
+              <summary style="cursor:pointer; font-size:12.5px; color:var(--ink-3);">高级：手动登记单个设备并生成命令</summary>
+              <form id="addDeviceForm" style="margin-top:10px;">
                 <div class="field">
-                  <label>账号归属</label>
-                  <select id="fAcctType">
-                    <option value="family">家庭组成员账号</option>
-                    <option value="owner">主号共用设备</option>
-                  </select>
+                  <label>成员名称（同账号多设备填相同名称）</label>
+                  <input id="fAcctName" placeholder="例如：张三 / 郑博元（主号）" required />
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                  <div class="field">
+                    <label>账号归属</label>
+                    <select id="fAcctType">
+                      <option value="family">家庭组成员账号</option>
+                      <option value="owner">主号共用设备</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>设备名称</label>
+                    <input id="fDevName" placeholder="例如：MacBook Pro / Windows" required />
+                  </div>
                 </div>
                 <div class="field">
-                  <label>设备名称</label>
-                  <input id="fDevName" placeholder="例如：MacBook Pro / Windows" required />
+                  <label>Google 账号备注（可选）</label>
+                  <input id="fAcctEmail" placeholder="例如：member@gmail.com" />
                 </div>
-              </div>
-              <div class="field">
-                <label>Google 账号备注（可选）</label>
-                <input id="fAcctEmail" placeholder="例如：member@gmail.com" />
-              </div>
-              <button type="submit" class="btn-primary">生成专属一键接入命令</button>
-            </form>
+                <button type="submit" class="btn-primary">生成专属一键接入命令</button>
+              </form>
+            </details>
           </section>
         </div>
       </div>
@@ -569,6 +581,11 @@
       $("kpiOut").textContent = fmtNum(tot.output);
       $("kpiCache").textContent = fmtNum(tot.cache_read);
       $("syncTime").textContent = (data.server_time || "").slice(11, 19);
+
+      if (data.invite_code && $("aiInvitePrompt")) {
+        const joinUrl = `${baseUrl()}join.md`;
+        $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，帮我把当前电脑接入他山 AI 额度监控（只统计本地 Token 数字，不传聊天内容）。邀请码：${data.invite_code}`;
+      }
 
       // Accounts
       const accounts = data.accounts || [];
@@ -785,6 +802,13 @@
     }
     bindCopy("copyUnixBtn", "cmdUnix");
     bindCopy("copyWinBtn", "cmdWin");
+    bindCopy("copyInvitePromptBtn", "aiInvitePrompt");
+
+    $("resetInviteBtn").addEventListener("click", async () => {
+      if (!confirm("重置后旧邀请码将立即失效（已接入设备不受影响）。确定重置吗？")) return;
+      const r = await fetch("api/admin/invite/reset", { method: "POST", credentials: "same-origin" });
+      if (r.ok) fetchDashboard();
+    });
 
     $("mobileNav").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-tab]");

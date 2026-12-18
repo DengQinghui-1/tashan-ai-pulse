@@ -254,6 +254,80 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
     }
 
 
+def load_or_create_invite(data_dir: Path) -> str:
+    inv_file = data_dir / "invite.json"
+    data = read_json(inv_file, {})
+    code = str(data.get("invite_code") or "").strip()
+    if len(code) >= 8:
+        return code
+    code = "TS-" + secrets.token_hex(4).upper()
+    atomic_write_json(inv_file, {"invite_code": code, "updated_at": now_iso()})
+    return code
+
+
+def reset_invite(data_dir: Path) -> str:
+    inv_file = data_dir / "invite.json"
+    code = "TS-" + secrets.token_hex(4).upper()
+    atomic_write_json(inv_file, {"invite_code": code, "updated_at": now_iso()})
+    return code
+
+
+def render_join_markdown(base_url: str) -> str:
+    return f"""# 他山 AI 额度监控 · 智能体一键接入指南
+
+你是用户本机的 AI 智能体。请按以下步骤全自动完成本机接入，无需让用户手工敲命令。
+
+## 隐私边界（向用户说明）
+- 本机脚本 `{base_url}agent.py` 纯 Python 标准库、零依赖、完全透明可读。
+- **只统计并上传数字指标**（`input_tokens`、`output_tokens`、`cache_read_tokens`、模型名、调用次数、以及可选 `agy usage` 剩余百分比）。
+- **绝不读取或上传任何对话正文、提示词、代码或文件内容**。
+
+## 执行步骤
+
+### 第 1 步：收集本机基本信息
+- 获取本机主机名（`hostname`）与操作系统（`darwin` / `win32` / `linux`）。
+- 确定 `member_name`（成员姓名，若用户消息里未说明，可从系统用户名推断或礼貌确认一句）、`device_name`（如 `MacBook` / `Windows 笔记本` / `Linux 主机`）、`account_type`（若使用主号填 `owner`，否则填 `family`）、`account_email`（可选）。
+
+### 第 2 步：调用自助注册接口（使用用户消息里提供的邀请码）
+向 `{base_url}api/join` 发送 `POST` JSON：
+
+```json
+{{
+  "invite_code": "<用户提供的邀请码>",
+  "member_name": "<成员姓名>",
+  "device_name": "<设备名称>",
+  "account_email": "<可选，成员 Google 邮箱>",
+  "account_type": "family",
+  "hostname": "<本机主机名>",
+  "platform": "<darwin|win32|linux>"
+}}
+```
+
+接口返回 JSON 包含：
+- `device.ingest_token`：本设备专属上报令牌（`tq_...`）
+- `viewer_account`：自动为该成员开通的监控台查看账号（`username` 与初始 `password`，若已存在则提示复用原账号）
+
+### 第 3 步：下载 `agent.py` 并完成首次上报
+1. 下载 `{base_url}agent.py` 到 `~/.tashan-quota/agent.py`（Windows 放到 `$HOME\\.tashan-quota\\agent.py`）。
+2. 立即执行一次上报验证返回 `OK (200)`：
+   - macOS / Linux：
+     `python3 ~/.tashan-quota/agent.py --server "{base_url}api/ingest" --token "<ingest_token>" --fetch-quota`
+   - Windows PowerShell：
+     `python "$HOME\\.tashan-quota\\agent.py" --server "{base_url}api/ingest" --token "<ingest_token>" --fetch-quota`
+
+### 第 4 步：配置每 5 分钟静默自动同步
+- **macOS**：创建并加载 `~/Library/LaunchAgents/cn.ac.tashan.quota-sync.plist`（`StartInterval=300`，`RunAtLoad=true`），或写入 `crontab`（`*/5 * * * *`）。
+- **Linux**：写入 `crontab`（`*/5 * * * *`）或 `systemd --user` timer。
+- **Windows**：用 `schtasks /Create /F /SC MINUTE /MO 5 /TN "TashanQuotaSync" ...` 创建每 5 分钟静默计划任务。
+
+### 第 5 步：向用户汇报
+告知用户：
+1. 本机已完成接入并成功上报首次数据（附本次返回确认）；
+2. 监控台查看地址：`{base_url}`，以及自动分配的个人查看账号与密码（如有）；
+3. 重申已配置每 5 分钟静默同步，只传纯数字不传对话正文。
+"""
+
+
 def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
     users_file = data_dir / "users.json"
     registry_file = data_dir / "registry.json"
@@ -318,6 +392,19 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if path in ("/join.md", "/JOIN.md"):
+                host = self.headers.get("Host") or "preview.tashan.ac.cn"
+                proto = self.headers.get("X-Forwarded-Proto") or "https"
+                base = f"{proto}://{host}/quota/"
+                body = render_join_markdown(base).encode("utf-8")
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", "text/markdown; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if path in ("/", "/index.html"):
                 if not index_path.exists():
                     self.send_json(500, {"error": "index.html missing"})
@@ -352,7 +439,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     self.send_json(401, {"error": "unauthorized"})
                     return
                 is_admin = user.get("r") == "admin"
-                self.send_json(200, build_dashboard(data_dir, include_tokens=is_admin))
+                dash = build_dashboard(data_dir, include_tokens=is_admin)
+                if is_admin:
+                    dash["invite_code"] = load_or_create_invite(data_dir)
+                self.send_json(200, dash)
                 return
             self.send_json(404, {"error": "not_found"})
 
@@ -441,6 +531,85 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 if secure_cookie:
                     cookie_parts.append("Secure")
                 self.send_json(200, {"ok": True}, extra_headers=[("Set-Cookie", "; ".join(cookie_parts))])
+                return
+
+            if path == "/api/join":
+                ip = self.client_ip()
+                now = time.time()
+                with _LOGIN_LOCK:
+                    _LOGIN_FAILS[ip] = [t for t in _LOGIN_FAILS[ip] if now - t < 60]
+                    if len(_LOGIN_FAILS[ip]) >= 10:
+                        self.send_json(429, {"error": "请求过于频繁，请 1 分钟后再试"})
+                        return
+                code = str(body.get("invite_code") or "").strip()
+                expected_code = load_or_create_invite(data_dir)
+                if not code or not hmac.compare_digest(code.upper(), expected_code.upper()):
+                    with _LOGIN_LOCK:
+                        _LOGIN_FAILS[ip].append(now)
+                    self.send_json(403, {"error": "邀请码无效或已重置，请联系管理员获取最新邀请码"})
+                    return
+
+                member_name = str(body.get("member_name") or body.get("account_name") or "").strip()
+                device_name = str(body.get("device_name") or body.get("hostname") or "").strip()
+                if not member_name:
+                    member_name = str(body.get("hostname") or "家庭组成员").strip()
+                if not device_name:
+                    device_name = "默认设备"
+                account_email = str(body.get("account_email") or "").strip()
+                account_type = "owner" if body.get("account_type") == "owner" else "family"
+                account_id = sanitize_id(str(body.get("account_id") or account_email.split("@")[0] or member_name))
+                device_id = sanitize_id(str(body.get("device_id") or f"{account_id}-{device_name}"))
+
+                with _STORE_LOCK:
+                    reg = read_json(registry_file, {"devices": {}})
+                    devices = reg.setdefault("devices", {})
+                    if device_id in devices:
+                        device_id = f"{device_id}-{secrets.token_hex(2)}"
+                    ingest_token = "tq_" + secrets.token_urlsafe(24)
+                    devices[device_id] = {
+                        "device_id": device_id,
+                        "device_name": device_name[:40],
+                        "account_id": account_id,
+                        "account_name": member_name[:40],
+                        "account_email": account_email[:80],
+                        "account_type": account_type,
+                        "hostname": str(body.get("hostname") or "")[:80],
+                        "platform": str(body.get("platform") or "")[:40],
+                        "ingest_token": ingest_token,
+                        "created_at": now_iso(),
+                    }
+                    atomic_write_json(registry_file, reg)
+
+                    # Auto-provision a viewer login account if not yet created for this member
+                    ureg = read_json(users_file, {"users": {}})
+                    users = ureg.setdefault("users", {})
+                    uname = sanitize_id(account_id)[:24]
+                    viewer_info: dict[str, Any]
+                    if uname in users:
+                        viewer_info = {"username": uname, "created": False, "note": "账号已存在，沿用原密码"}
+                    else:
+                        pw = "Tashan@" + secrets.token_hex(4)
+                        salt, digest = hash_password(pw)
+                        users[uname] = {
+                            "display_name": member_name[:40],
+                            "role": "viewer",
+                            "salt": salt,
+                            "password_hash": digest,
+                            "updated_at": now_iso(),
+                        }
+                        atomic_write_json(users_file, ureg)
+                        viewer_info = {"username": uname, "password": pw, "created": True}
+
+                self.send_json(200, {"ok": True, "device": devices[device_id], "viewer_account": viewer_info})
+                return
+
+            if path == "/api/admin/invite/reset":
+                user = self.get_current_user()
+                if not user or user.get("r") != "admin":
+                    self.send_json(403, {"error": "admin_required"})
+                    return
+                new_code = reset_invite(data_dir)
+                self.send_json(200, {"ok": True, "invite_code": new_code})
                 return
 
             if path == "/api/admin/devices":
