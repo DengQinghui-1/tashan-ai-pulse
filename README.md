@@ -207,7 +207,8 @@ python3 agent.py --dry-run
 
 | 仓库 | 定位 | 链接 |
 |---|---|---|
-| **tashan-ai-pulse（他山灵窗）** | 连接你与智能体的日常小窗（桌宠、个人节律、人与数字员工同屏） | 当前 |
+| **tashan-ai-pulse（他山灵窗）** | 连接你与智能体的日常小窗（小玉桌宠、个人节律、同伴同屏、灵窗传书） | 当前 |
+| tashancli | 他山组织命令行底座、统一认证与技能目录（与灵窗采用「平级薄桥」联动，见 [联动规划](docs/TASHANCLI_INTEGRATION_PLAN.md)） | [TashanGKD/tashancli](https://github.com/TashanGKD/tashancli) |
 | tashan-ai-secretary | 7×24 数字员工「吾愿」的架构与可复用协作框架 | [TashanGKD/tashan-ai-secretary](https://github.com/TashanGKD/tashan-ai-secretary) |
 | tashan-wechat-skills | 公众号写作 / 排版 / 预览发布智能体技能包 | [TashanGKD/tashan-wechat-skills](https://github.com/TashanGKD/tashan-wechat-skills) |
 | tashan-research-skills | 学术科研 skill 集（文献 / 写作 / 图表 / 审稿） | [TashanGKD/tashan-research-skills](https://github.com/TashanGKD/tashan-research-skills) |
@@ -231,6 +232,7 @@ python3 agent.py --dry-run
 
 计划中：
 
+- [ ] **`tashancli` 平级薄桥联动（方案 A + B）**：官方引导 Skill 已就绪（[skills/tashan-lingchuang/SKILL.md](skills/tashan-lingchuang/SKILL.md)），下一步推进可选的统一身份免邀请码接入与小玉只读组织待办轻提醒（详见 [联动规划](docs/TASHANCLI_INTEGRATION_PLAN.md)）
 - [ ] **人文关怀提醒**：基于人 / AI 分开统计，在深夜或长时间连续协作时轻声提醒休息（只对自己，不做排行）
 - [ ] 将灵窗作为「把自己的智能体接入微信、管理多个 Agent / sub-agent」的入口（来自社区建议）
 - [ ] 更多采集器（Cursor、Ollama、OpenCode、Gemini CLI 等）
