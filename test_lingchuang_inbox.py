@@ -19,6 +19,7 @@ class LingChuangInboxTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.data_dir = Path(self.tmp.name)
         server._MSG_SEND_LOG.clear()
+        server._AUTO_MSG_LOG.clear()
         server.atomic_write_json(
             self.data_dir / "registry.json",
             {
@@ -143,6 +144,84 @@ class LingChuangInboxTests(unittest.TestCase):
         code, ps2 = self._req("/api/pet-summary", token="tok_sunyuhan_123456")
         self.assertEqual(ps2["inbox"]["unread_count"], 0)
         self.assertIsNone(ps2["inbox"]["latest"])
+
+    def test_l1_graded_circuit_breaker_policy_and_attribution(self) -> None:
+        # L1 agent_auto succeeds up to 3 times per pair per 10 min, carrying device & agent attribution
+        for idx in range(3):
+            code, res = self._req(
+                "/api/messages",
+                token="tok_boyuan_123456",
+                payload={
+                    "to_account_id": "sunyuhan",
+                    "title": f"L1 ping {idx}",
+                    "body": "构建完成",
+                    "level": "L1",
+                    "via": "agent_auto",
+                    "source_agent": "Codex",
+                },
+            )
+            self.assertEqual(code, 201)
+            msg = res["message"]
+            self.assertEqual(msg["level"], "L1")
+            self.assertEqual(msg["from_device_name"], "MacA")
+            self.assertEqual(msg["from_agent"], "Codex")
+            self.assertTrue(msg["untrusted_external_content"])
+
+        # 4th consecutive L1 message triggers anti-loop circuit breaker (429)
+        code, _ = self._req(
+            "/api/messages",
+            token="tok_boyuan_123456",
+            payload={"to_account_id": "sunyuhan", "body": "第4条", "level": "L1", "via": "agent_auto"},
+        )
+        self.assertEqual(code, 429)
+
+        # Recipient sets inbox_policy=human_only -> L1 blocked (403), L2 still allowed (201)
+        server._AUTO_MSG_LOG.clear()
+        server.atomic_write_json(self.data_dir / "profiles.json", {"profiles": {"sunyuhan": {"inbox_policy": "human_only"}}})
+        code, _ = self._req(
+            "/api/messages",
+            token="tok_boyuan_123456",
+            payload={"to_account_id": "sunyuhan", "body": "L1被拒", "level": "L1", "via": "agent_auto"},
+        )
+        self.assertEqual(code, 403)
+        code, _ = self._req(
+            "/api/messages",
+            token="tok_boyuan_123456",
+            payload={"to_account_id": "sunyuhan", "body": "L2放行", "level": "L2", "approved_by_human": True},
+        )
+        self.assertEqual(code, 201)
+
+    def test_revoke_device_token(self) -> None:
+        salt, pw_hash = server.hash_password("Pass123456")
+        server.atomic_write_json(
+            self.data_dir / "users.json",
+            {"users": {"boyuan": {"display_name": "郑博元", "role": "viewer", "account_id": "boyuan", "salt": salt, "password_hash": pw_hash}}},
+        )
+        cookie = f"{server.SESSION_COOKIE}={server.sign_session(b'test-secret-key', 'boyuan', '郑博元', 'viewer')}"
+        # Cannot revoke another member's device (403)
+        req_other = urllib.request.Request(
+            self.base + "/api/my/revoke-device",
+            data=json.dumps({"device_id": "dev_b"}).encode("utf-8"),
+            headers={"Cookie": cookie, "Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(req_other, timeout=5)
+        self.assertEqual(ctx.exception.code, 403)
+
+        # Revoke own device -> old token immediately returns 401, new token works
+        req_self = urllib.request.Request(
+            self.base + "/api/my/revoke-device",
+            data=json.dumps({"device_id": "dev_a"}).encode("utf-8"),
+            headers={"Cookie": cookie, "Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_self, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            new_tok = json.loads(resp.read().decode("utf-8"))["ingest_token"]
+        self.assertNotEqual(new_tok, "tok_boyuan_123456")
+        self.assertEqual(self._req("/api/messages", token="tok_boyuan_123456")[0], 401)
+        self.assertEqual(self._req("/api/messages", token=new_tok)[0], 200)
 
 
 if __name__ == "__main__":

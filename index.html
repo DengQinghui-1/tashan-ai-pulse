@@ -581,6 +581,18 @@
                 <button type="button" class="chip-btn" id="inboxComposeToggle" style="height:25px; padding:0 8px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 写传书</button>
               </div>
             </div>
+            <div id="inboxRenameHint" class="hidden" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.28); font-size:11.5px; color:#92400E; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span>提示：你的成员昵称仍为机器代号，传书署名将以「人」为主体。</span>
+              <button type="button" class="chip-btn" id="inboxGoRename" style="height:24px; padding:0 8px; font-size:11px; border-color:#D97706; color:#92400E;">改成员昵称</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-size:11.5px; color:var(--ink-3);">
+              <span>接收权限</span>
+              <select id="inboxPolicySel" aria-label="灵窗传书接收策略" style="border:1px solid var(--border); border-radius:7px; padding:2px 6px; font-size:11.5px; background:var(--surface-muted); color:var(--ink-2);">
+                <option value="all">全部（含 AI L1 轻消息）</option>
+                <option value="human_only">仅接收人审 L2 消息</option>
+                <option value="dnd">静默免打扰（不弹跳）</option>
+              </select>
+            </div>
             <div id="inboxCompose" class="hidden" style="display:flex; flex-direction:column; gap:7px; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:10px;">
               <div style="display:flex; gap:6px;">
                 <select id="inboxTo" style="flex:1; border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-size:12.5px; background:#fff; color:var(--ink-1);"></select>
@@ -1111,6 +1123,26 @@
         $("inboxTabIn").onclick = () => { inboxBox = "inbox"; loadInbox(true); };
         $("inboxTabSent").onclick = () => { inboxBox = "sent"; loadInbox(true); };
         $("inboxComposeToggle").onclick = () => { $("inboxCompose").classList.toggle("hidden"); };
+        $("inboxGoRename").onclick = () => {
+          const btn = document.querySelector("[data-edit-member]");
+          if (btn) btn.click();
+        };
+        $("inboxPolicySel").onchange = async () => {
+          const fb = $("inboxFeedback");
+          const val = $("inboxPolicySel").value;
+          try {
+            const r = await fetch("api/my/inbox-policy", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ inbox_policy: val }),
+            });
+            if (r.ok) {
+              fb.style.color = "var(--t1-primary-deep)";
+              fb.textContent = "✓ 接收权限已更新";
+              setTimeout(() => { if (fb.textContent === "✓ 接收权限已更新") fb.textContent = ""; }, 2000);
+            }
+          } catch {}
+        };
         $("inboxSendBtn").onclick = async () => {
           const fb = $("inboxFeedback");
           const to = $("inboxTo").value;
@@ -1142,6 +1174,10 @@
         const r = await fetch(`api/messages?box=${encodeURIComponent(inboxBox)}&limit=20`, { credentials: "same-origin" });
         if (!r.ok) return;
         const d = await r.json();
+        if (d.inbox_policy && $("inboxPolicySel")) $("inboxPolicySel").value = d.inbox_policy;
+        const myRec = (d.members || []).find(m => m.account_id === d.my_account_id);
+        const looksMachine = Boolean(myRec && /^(Windows|Mac|Linux|dev|探索者)-/i.test(myRec.name || ""));
+        $("inboxRenameHint").classList.toggle("hidden", !looksMachine);
         const pill = $("inboxUnreadPill");
         if (d.unread_count > 0) {
           pill.textContent = `${d.unread_count} 未读`;
@@ -1168,14 +1204,17 @@
         list.innerHTML = msgs.map(m => {
           const isUnread = inboxBox === "inbox" && !m.read_at;
           const peer = inboxBox === "inbox"
-            ? `来自 ${esc(m.from_name || m.from_account_id)}${m.from_member_type === "agent" ? " 🤖" : ""}`
+            ? `${esc(m.from_name || m.from_account_id)}${m.from_member_type === "agent" ? " 🤖" : ""}`
             : `发给 ${esc(m.to_name || m.to_account_id)}`;
+          const srcParts = [m.from_device_name, m.from_agent].filter(Boolean);
+          const srcTail = srcParts.length ? `<span style="font-weight:400; color:var(--ink-3); font-size:11px; margin-left:4px;">· 来自 ${esc(srcParts.join(" · "))}</span>` : "";
+          const lvlTag = m.level === "L1" ? `<span class="pill" style="font-size:10px; padding:0 5px; margin-left:4px;">L1 AI</span>` : "";
           const ts = esc((m.created_at || "").slice(5, 16).replace("T", " "));
           const linkHtml = m.ref_url ? `<a href="${esc(m.ref_url)}" target="_blank" rel="noopener" style="font-size:11px; color:var(--t1-primary-deep); word-break:break-all;">↗ ${esc(m.ref_url)}</a>` : "";
           return `<div style="border:1px solid ${isUnread ? "var(--t1-primary)" : "var(--border)"}; background:${isUnread ? "rgba(79,168,170,0.06)" : "var(--surface-muted)"}; border-radius:10px; padding:8px 10px;">
-            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-2); margin-bottom:4px;">
-              <strong>${peer}${isUnread ? " · 未读" : ""}</strong>
-              <span class="mono" style="color:var(--ink-3);">${ts}</span>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-size:11.5px; color:var(--ink-2); margin-bottom:4px;">
+              <div><strong>${peer}${isUnread ? " · 未读" : ""}</strong>${lvlTag}${srcTail}</div>
+              <span class="mono" style="color:var(--ink-3); flex-shrink:0;">${ts}</span>
             </div>
             ${m.title ? `<div style="font-size:12.5px; font-weight:600; color:var(--ink-1); margin-bottom:3px;">${esc(m.title)}</div>` : ""}
             <div style="font-size:12px; color:var(--ink-2); white-space:pre-wrap; word-break:break-word; line-height:1.5;">${esc(m.body || "")}</div>
@@ -1377,7 +1416,8 @@
           const isOwnerSelf = Boolean(myAcctId && dev.account_id === myAcctId);
           const actions = isOwnerSelf
             ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-rename-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">改设备名</button>
-               <button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-qs-dev="${esc(dev.device_id)}">额度来源</button>`
+               <button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-qs-dev="${esc(dev.device_id)}">额度来源</button>
+               <button class="chip-btn danger" style="height:24px; padding:0 7px; font-size:11px;" data-revoke-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">吊销令牌</button>`
             : "";
 
           const devToolsHtml = Object.entries(dev.by_tool || {}).map(([t, sc]) => {
@@ -1530,6 +1570,25 @@
           });
           if (r.ok) fetchDashboard();
           else { const d = await r.json().catch(() => ({})); alert(d.error || "设置失败"); }
+        });
+      });
+      $("accountsList").querySelectorAll("[data-revoke-dev]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.revokeDev;
+          const nm = btn.dataset.curName || id;
+          if (!confirm(`确定立即吊销「${nm}」的旧设备令牌并轮换新令牌吗？\n\n吊销后旧电脑上的旧令牌将立刻失效，无法再上报或发传书。`)) return;
+          const r = await fetch("api/my/revoke-device", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ device_id: id }),
+          });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok) {
+            alert(`已吊销「${nm}」旧令牌并生成新令牌：\n\n${d.ingest_token}\n\n请在本机更新 pet_config.json / 定时任务中的 --token。`);
+            fetchDashboard();
+          } else {
+            alert(d.error || "吊销失败");
+          }
         });
       });
       $("accountsList").querySelectorAll("[data-show-cmd]").forEach(btn => {

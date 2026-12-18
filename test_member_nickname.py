@@ -108,7 +108,7 @@ class MemberNicknameTests(unittest.TestCase):
 
     def test_all_my_writes_reject_foreign_origins(self):
         before = self.profiles.read_bytes()
-        for route in ("pet-prefs", "set-status", "rename-device", "set-quota-source", "rename-member"):
+        for route in ("pet-prefs", "set-status", "rename-device", "set-quota-source", "rename-member", "revoke-device", "inbox-policy"):
             with self.subTest(route=route):
                 path = "/api/my/" + route
                 self.assertEqual(self.req(path, {}, headers={"Origin":"https://other.invalid"})[0], 403)
@@ -140,7 +140,12 @@ class MemberNicknameTests(unittest.TestCase):
         code, result, _ = self.req("/api/messages", payload)
         self.assertEqual(code, 201)
         self.assertEqual(result["message"]["to_account_id"], "b")
-        self.assertEqual(self.req(body={"display_name":"同伴"})[0], 200)
+        # Unique member nickname is now enforced at rename time (409 on collision with b's "同伴")
+        self.assertEqual(self.req(body={"display_name":"同伴"})[0], 409)
+        # Even if legacy data on disk contains colliding names, /api/messages still fails closed
+        pf = json.loads(self.profiles.read_bytes())
+        pf["profiles"]["a"]["display_name"] = "同伴"
+        app.atomic_write_json(self.profiles, pf)
         self.assertEqual(self.req("/api/messages", dict(payload, to_member="同伴"))[0], 409)
         self.assertEqual(self.req("/api/messages", dict(payload, to_account_id="同伴"))[0], 404)
         self.assertEqual(self.req("/api/messages", dict(payload, to_account_id="b"))[0], 201)

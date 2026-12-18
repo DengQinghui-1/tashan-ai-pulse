@@ -596,8 +596,10 @@ function applyVisualState() {
     currentLatestMsg = inbox.latest;
     inboxCard.classList.remove("hidden");
     const sender = inbox.latest.from_name || inbox.latest.from_account_id || "伙伴";
+    const srcParts = [inbox.latest.from_device_name, inbox.latest.from_agent].filter(Boolean);
+    const srcNote = srcParts.length ? ` · ${srcParts.join("/")}` : "";
     const title = inbox.latest.title ? `「${inbox.latest.title}」\n` : "";
-    document.getElementById("mpInboxFrom").textContent = `✉ 来自 ${sender}${inbox.latest.from_member_type === "agent" ? " 🤖" : ""}`;
+    document.getElementById("mpInboxFrom").textContent = `✉ ${sender}${inbox.latest.from_member_type === "agent" ? " 🤖" : ""}${srcNote}`;
     document.getElementById("mpInboxCount").textContent = `${inbox.unread_count} 条未读`;
     const body = document.getElementById("mpInboxBody");
     const message = title + (inbox.latest.body || "");
@@ -607,7 +609,7 @@ function applyVisualState() {
       lastNotifiedMsgId = inbox.latest.id;
       document.getElementById("monitorBody").scrollTop = 0;
       body.scrollTop = 0;
-      triggerBoing();
+      if (!inbox.latest.silent) triggerBoing();
     }
   }
 
