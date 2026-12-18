@@ -254,21 +254,48 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
     }
 
 
-def load_or_create_invite(data_dir: Path) -> str:
+def load_invites(data_dir: Path) -> list[dict[str, Any]]:
     inv_file = data_dir / "invite.json"
     data = read_json(inv_file, {})
-    code = str(data.get("invite_code") or "").strip()
-    if len(code) >= 8:
-        return code
-    code = "TS-" + secrets.token_hex(4).upper()
-    atomic_write_json(inv_file, {"invite_code": code, "updated_at": now_iso()})
-    return code
+    codes = data.get("codes")
+    if isinstance(codes, list) and codes:
+        return codes
+    legacy = str(data.get("invite_code") or "").strip()
+    if len(legacy) >= 8:
+        entries = [{"code": legacy, "label": "默认邀请码", "uses": 0, "created_at": data.get("updated_at") or now_iso()}]
+    else:
+        entries = [{"code": "TS-" + secrets.token_hex(4).upper(), "label": "默认邀请码", "uses": 0, "created_at": now_iso()}]
+    atomic_write_json(inv_file, {"codes": entries, "updated_at": now_iso()})
+    return entries
+
+
+def load_or_create_invite(data_dir: Path) -> str:
+    return str(load_invites(data_dir)[0]["code"])
+
+
+def add_invites(data_dir: Path, count: int = 5, label: str = "家庭组邀请码") -> list[dict[str, Any]]:
+    inv_file = data_dir / "invite.json"
+    entries = load_invites(data_dir)
+    existing = {str(e.get("code", "")).upper() for e in entries}
+    created: list[dict[str, Any]] = []
+    for _ in range(max(1, min(count, 50))):
+        while True:
+            code = "TS-" + secrets.token_hex(4).upper()
+            if code not in existing:
+                existing.add(code)
+                break
+        item = {"code": code, "label": label, "uses": 0, "created_at": now_iso()}
+        entries.append(item)
+        created.append(item)
+    atomic_write_json(inv_file, {"codes": entries, "updated_at": now_iso()})
+    return created
 
 
 def reset_invite(data_dir: Path) -> str:
     inv_file = data_dir / "invite.json"
     code = "TS-" + secrets.token_hex(4).upper()
-    atomic_write_json(inv_file, {"invite_code": code, "updated_at": now_iso()})
+    entries = [{"code": code, "label": "默认邀请码", "uses": 0, "created_at": now_iso()}]
+    atomic_write_json(inv_file, {"codes": entries, "updated_at": now_iso()})
     return code
 
 
@@ -441,7 +468,9 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 is_admin = user.get("r") == "admin"
                 dash = build_dashboard(data_dir, include_tokens=is_admin)
                 if is_admin:
-                    dash["invite_code"] = load_or_create_invite(data_dir)
+                    invs = load_invites(data_dir)
+                    dash["invite_code"] = invs[0]["code"]
+                    dash["invite_codes"] = invs
                 self.send_json(200, dash)
                 return
             self.send_json(404, {"error": "not_found"})
@@ -541,13 +570,22 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     if len(_LOGIN_FAILS[ip]) >= 10:
                         self.send_json(429, {"error": "请求过于频繁，请 1 分钟后再试"})
                         return
-                code = str(body.get("invite_code") or "").strip()
-                expected_code = load_or_create_invite(data_dir)
-                if not code or not hmac.compare_digest(code.upper(), expected_code.upper()):
+                code = str(body.get("invite_code") or "").strip().upper()
+                invs = load_invites(data_dir)
+                matched_inv = next((e for e in invs if hmac.compare_digest(code, str(e.get("code", "")).upper())), None)
+                if not code or not matched_inv:
                     with _LOGIN_LOCK:
                         _LOGIN_FAILS[ip].append(now)
                     self.send_json(403, {"error": "邀请码无效或已重置，请联系管理员获取最新邀请码"})
                     return
+                with _STORE_LOCK:
+                    invs_latest = load_invites(data_dir)
+                    for e in invs_latest:
+                        if str(e.get("code", "")).upper() == code:
+                            e["uses"] = int(e.get("uses") or 0) + 1
+                            e["last_used_at"] = now_iso()
+                            break
+                    atomic_write_json(data_dir / "invite.json", {"codes": invs_latest, "updated_at": now_iso()})
 
                 member_name = str(body.get("member_name") or body.get("account_name") or "").strip()
                 device_name = str(body.get("device_name") or body.get("hostname") or "").strip()
@@ -742,11 +780,20 @@ def main() -> int:
     pd.add_argument("--account-type", choices=["owner", "family"], default="family")
     pd.add_argument("--token", default="")
 
+    pi = sub.add_parser("add-invite", help="Generate additional invite codes")
+    pi.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR))
+    pi.add_argument("--count", type=int, default=5)
+    pi.add_argument("--label", default="家庭组邀请码")
+
     args = p.parse_args()
     if args.cmd == "set-user":
         return cmd_set_user(args)
     if args.cmd == "add-device":
         return cmd_add_device(args)
+    if args.cmd == "add-invite":
+        created = add_invites(Path(args.data_dir).expanduser(), count=args.count, label=args.label)
+        print(json.dumps(created, ensure_ascii=False, indent=2))
+        return 0
 
     data_dir = Path(getattr(args, "data_dir", str(DEFAULT_DATA_DIR))).expanduser()
     data_dir.mkdir(parents=True, exist_ok=True)
