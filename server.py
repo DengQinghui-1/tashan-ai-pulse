@@ -1315,13 +1315,16 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     },
                 })
                 return
-            if path in ("/assets/promo_cover.png", "/assets/tashan.svg", "/assets/pet_working.png"):
+            if path in ("/assets/promo_cover.png", "/assets/tashan.svg", "/assets/pet_working.png", "/assets/qr_kechuang.png", "/assets/qr_wechat_official.jpg", "/downloads/TashanStone-macOS-arm64.dmg"):
                 asset_map = {
-                    "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png"),
-                    "/assets/tashan.svg": (APP_DIR / "docs" / "assets" / "tashan.svg", "image/svg+xml"),
-                    "/assets/pet_working.png": (APP_DIR / "pet" / "assets" / "sprites" / "pose_working.png", "image/png"),
+                    "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png", ""),
+                    "/assets/tashan.svg": (APP_DIR / "docs" / "assets" / "tashan.svg", "image/svg+xml", ""),
+                    "/assets/pet_working.png": (APP_DIR / "pet" / "assets" / "sprites" / "pose_working.png", "image/png", ""),
+                    "/assets/qr_kechuang.png": (APP_DIR / "docs" / "assets" / "qr_kechuang.png", "image/png", ""),
+                    "/assets/qr_wechat_official.jpg": (APP_DIR / "docs" / "assets" / "qr_wechat_official.jpg", "image/jpeg", ""),
+                    "/downloads/TashanStone-macOS-arm64.dmg": (APP_DIR / "docs" / "releases" / "TashanStone-macOS-arm64.dmg", "application/octet-stream", "TashanStone-macOS-arm64.dmg"),
                 }
-                apath, ctype = asset_map[path]
+                apath, ctype, dl_name = asset_map[path]
                 if not apath.is_file():
                     self.send_json(404, {"error": "not_found"})
                     return
@@ -1329,6 +1332,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_response(200)
                 self.send_common_headers()
                 self.send_header("Content-Type", ctype)
+                if dl_name:
+                    self.send_header("Content-Disposition", f'attachment; filename="{dl_name}"')
                 self.send_header("Cache-Control", "public, max-age=300")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -2276,13 +2281,16 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "account_id": my_acct, "pet_prefs": prefs})
                 return
 
-            if path in ("/assets/promo_cover.png", "/assets/tashan.svg", "/assets/pet_working.png"):
+            if path in ("/assets/promo_cover.png", "/assets/tashan.svg", "/assets/pet_working.png", "/assets/qr_kechuang.png", "/assets/qr_wechat_official.jpg", "/downloads/TashanStone-macOS-arm64.dmg"):
                 asset_map = {
-                    "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png"),
-                    "/assets/tashan.svg": (APP_DIR / "docs" / "assets" / "tashan.svg", "image/svg+xml"),
-                    "/assets/pet_working.png": (APP_DIR / "pet" / "assets" / "sprites" / "pose_working.png", "image/png"),
+                    "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png", ""),
+                    "/assets/tashan.svg": (APP_DIR / "docs" / "assets" / "tashan.svg", "image/svg+xml", ""),
+                    "/assets/pet_working.png": (APP_DIR / "pet" / "assets" / "sprites" / "pose_working.png", "image/png", ""),
+                    "/assets/qr_kechuang.png": (APP_DIR / "docs" / "assets" / "qr_kechuang.png", "image/png", ""),
+                    "/assets/qr_wechat_official.jpg": (APP_DIR / "docs" / "assets" / "qr_wechat_official.jpg", "image/jpeg", ""),
+                    "/downloads/TashanStone-macOS-arm64.dmg": (APP_DIR / "docs" / "releases" / "TashanStone-macOS-arm64.dmg", "application/octet-stream", "TashanStone-macOS-arm64.dmg"),
                 }
-                apath, ctype = asset_map[path]
+                apath, ctype, dl_name = asset_map[path]
                 if not apath.is_file():
                     self.send_json(404, {"error": "not_found"})
                     return
@@ -2290,6 +2298,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_response(200)
                 self.send_common_headers()
                 self.send_header("Content-Type", ctype)
+                if dl_name:
+                    self.send_header("Content-Disposition", f'attachment; filename="{dl_name}"')
                 self.send_header("Cache-Control", "public, max-age=300")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()

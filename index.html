@@ -683,32 +683,76 @@
       .mobile-nav button.active { color: var(--t1-primary-deep); font-weight: 600; }
     }
     /* =====================================================================
-       PUBLIC PRODUCT LANDING (MinerU-inspired Frosted Jade Open-Source Home)
+       PUBLIC PRODUCT LANDING (MinerU-Grade 5-View Open-Source Website)
        ===================================================================== */
     .landing-wrap { min-height: 100dvh; display: flex; flex-direction: column; }
+    .pub-banner {
+      background: linear-gradient(90deg, rgba(63, 158, 159, 0.10) 0%, rgba(59, 130, 246, 0.09) 50%, rgba(63, 158, 159, 0.10) 100%);
+      border-bottom: 1px solid rgba(15, 42, 45, 0.06);
+      padding: 8px 16px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-size: 12.5px; color: var(--ink-2); position: relative;
+    }
+    .pub-banner a {
+      color: var(--t1-primary-deep); font-weight: 600; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pub-banner a:hover { text-decoration: underline; }
+    .pub-banner-close {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+      border: none; background: transparent; color: var(--ink-3); cursor: pointer; font-size: 14px;
+    }
+
     .pub-nav {
-      position: sticky; top: 0; z-index: 35; height: 62px;
-      background: rgba(255, 255, 255, 0.72);
+      position: sticky; top: 0; z-index: 35; height: 68px;
+      background: rgba(255, 255, 255, 0.78);
       backdrop-filter: blur(24px) saturate(185%);
       -webkit-backdrop-filter: blur(24px) saturate(185%);
-      border-bottom: 1px solid rgba(15, 42, 45, 0.065);
+      border-bottom: 1px solid rgba(15, 42, 45, 0.055);
     }
     .pub-nav-inner {
-      max-width: 1180px; height: 100%; margin: 0 auto; padding: 0 24px;
+      max-width: 1220px; height: 100%; margin: 0 auto; padding: 0 24px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .pub-links { display: flex; align-items: center; gap: 22px; font-size: 13px; font-weight: 500; }
-    .pub-links a { color: var(--ink-2); text-decoration: none; transition: color 0.16s; }
-    .pub-links a:hover { color: var(--t1-primary-deep); }
-    .pub-cta-group { display: flex; align-items: center; gap: 8px; }
+    .pub-pill-nav {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 5px 6px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid rgba(15, 42, 45, 0.075);
+      box-shadow: 0 4px 18px -6px rgba(15, 42, 45, 0.10);
+    }
+    .pub-pill-nav button {
+      border: none; background: transparent;
+      padding: 6px 15px; border-radius: 999px;
+      font-size: 13.5px; font-weight: 500; color: var(--ink-2);
+      cursor: pointer; transition: all 0.16s var(--ease-apple);
+    }
+    .pub-pill-nav button:hover { color: var(--ink); }
+    .pub-pill-nav button.active {
+      background: rgba(15, 42, 45, 0.065); color: var(--ink); font-weight: 600;
+    }
+
+    .pub-cta-group { display: flex; align-items: center; gap: 9px; }
+    .pub-icon-link {
+      width: 34px; height: 34px; border-radius: 999px;
+      display: grid; place-items: center; color: var(--ink-2);
+      border: 1px solid transparent; transition: all 0.15s; text-decoration: none;
+    }
+    .pub-icon-link:hover { background: rgba(15, 42, 45, 0.06); color: var(--ink); }
     .pub-pill-btn {
-      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
-      border-radius: 999px; border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.8); color: var(--ink-2);
-      font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      height: 36px; padding: 0 16px;
+      border-radius: 999px; border: 1px solid rgba(15, 42, 45, 0.22);
+      background: rgba(255, 255, 255, 0.92); color: var(--ink);
+      font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none;
       transition: all 0.16s var(--ease-apple);
     }
-    .pub-pill-btn:hover { border-color: rgba(63, 158, 159, 0.48); color: var(--ink); background: #fff; }
+    .pub-pill-btn:hover { border-color: var(--ink); background: #fff; }
+    .pub-pill-btn.dark {
+      border: 1px solid #111827; background: #111827; color: #fff; font-weight: 600;
+      box-shadow: 0 4px 14px -4px rgba(17, 24, 39, 0.35);
+    }
+    .pub-pill-btn.dark:hover { background: #1F2937; border-color: #1F2937; color: #fff; }
     .pub-pill-btn.primary {
       border: none;
       background: linear-gradient(180deg, #4BAEAF 0%, #378D8F 100%);
@@ -717,35 +761,55 @@
     }
     .pub-pill-btn.primary:hover { filter: brightness(1.05); color: #fff; }
 
-    .pub-main { width: 100%; max-width: 1160px; margin: 0 auto; padding: 68px 24px 76px; flex: 1; }
-    .hero-box { text-align: center; max-width: 780px; margin: 0 auto 44px; }
+    .pub-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 62px 24px 72px; flex: 1; }
+    .hero-box { text-align: center; max-width: 820px; margin: 0 auto 44px; }
     .hero-eyebrow {
       display: inline-flex; align-items: center; gap: 7px;
       padding: 5px 14px; border-radius: 999px;
-      background: rgba(255, 255, 255, 0.78); border: 1px solid var(--glass-border);
-      outline: 1px solid rgba(63, 158, 159, 0.18);
-      font-size: 12px; font-weight: 500; color: var(--t1-primary-deep);
-      box-shadow: var(--shadow-sm); margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.88); border: 1px solid rgba(15, 42, 45, 0.08);
+      font-size: 12px; font-weight: 500; color: var(--ink-2);
+      box-shadow: 0 2px 10px -4px rgba(15, 42, 45, 0.08); margin-bottom: 22px;
     }
     .hero-h1 {
-      font-family: var(--font-display); font-size: clamp(34px, 4.4vw, 50px);
-      font-weight: 700; line-height: 1.18; letter-spacing: -0.025em;
-      color: var(--ink); margin: 0 0 16px; text-wrap: balance;
+      font-family: var(--font-display); font-size: clamp(36px, 4.8vw, 54px);
+      font-weight: 700; line-height: 1.16; letter-spacing: -0.028em;
+      background: linear-gradient(92deg, #1E7E80 0%, #389FA1 48%, #3B82F6 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      margin: 0 0 18px; text-wrap: balance;
     }
     .hero-sub {
-      font-size: 15.5px; color: var(--ink-2); line-height: 1.7;
-      max-width: 600px; margin: 0 auto 28px; text-wrap: balance;
+      font-size: 16px; color: var(--ink); font-weight: 500; line-height: 1.65;
+      max-width: 680px; margin: 0 auto 30px; text-wrap: balance;
     }
-    .hero-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 12px; }
-    .hero-actions .pub-pill-btn { height: 44px; padding: 0 22px; font-size: 14px; }
+    .hero-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; }
+    .hero-actions .pub-pill-btn { height: 44px; padding: 0 24px; font-size: 14px; }
+
+    /* MinerU-style Client Download Dropdown */
+    .dl-wrap { position: relative; display: inline-block; }
+    .dl-menu {
+      position: absolute; top: calc(100% + 8px); left: 0; min-width: 226px; z-index: 45;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(20px);
+      border: 1px solid rgba(15, 42, 45, 0.09); border-radius: 16px;
+      padding: 6px; box-shadow: 0 18px 46px -12px rgba(15, 42, 45, 0.18);
+      text-align: left;
+    }
+    .dl-item {
+      width: 100%; display: flex; align-items: center; gap: 11px;
+      padding: 10px 12px; border: none; border-radius: 11px;
+      background: transparent; color: var(--ink); text-decoration: none;
+      cursor: pointer; text-align: left; font-size: 13px; font-weight: 500;
+      transition: background 0.14s;
+    }
+    .dl-item:hover { background: rgba(15, 42, 45, 0.055); }
+    .dl-item small { display: block; font-size: 11px; color: var(--ink-3); font-weight: 400; margin-top: 1px; }
 
     .showcase-frame {
-      position: relative; max-width: 980px; margin: 0 auto 76px;
+      position: relative; max-width: 980px; margin: 0 auto 82px;
       border-radius: 22px; padding: 12px;
-      background: rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.72);
       backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
       border: 1px solid var(--glass-border); outline: 1px solid var(--border);
-      box-shadow: 0 24px 60px -20px rgba(15, 42, 45, 0.16), inset 0 1px 0 #fff;
+      box-shadow: 0 26px 64px -20px rgba(15, 42, 45, 0.15), inset 0 1px 0 #fff;
     }
     .showcase-media {
       position: relative; border-radius: 14px; overflow: hidden;
@@ -756,29 +820,52 @@
       position: absolute; bottom: 14px; left: 14px;
       display: inline-flex; align-items: center; gap: 8px;
       padding: 7px 14px; border-radius: 999px;
-      background: rgba(15, 29, 30, 0.72); backdrop-filter: blur(12px);
+      background: rgba(17, 24, 39, 0.78); backdrop-filter: blur(12px);
       color: #fff; font-size: 12px; font-weight: 500; text-decoration: none;
     }
-    .showcase-badge:hover { background: rgba(38, 110, 112, 0.9); }
+    .showcase-badge:hover { background: #111827; }
 
-    .pub-sec { margin-bottom: 76px; }
+    .pub-sec { margin-bottom: 72px; }
+    .pub-sec-center { text-align: center; margin-bottom: 32px; }
     .pub-sec-hd {
       display: flex; align-items: flex-end; justify-content: space-between;
       flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
     }
-    .pub-sec-title { font-family: var(--font-display); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
-    .pub-sec-desc { font-size: 13.5px; color: var(--ink-3); margin: 5px 0 0; }
-    .dual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .pub-sec-title { font-family: var(--font-display); font-size: 28px; font-weight: 700; letter-spacing: -0.022em; margin: 0; color: var(--ink); }
+    .pub-sec-desc { font-size: 14px; color: var(--ink-3); margin: 6px 0 0; }
+    .dual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .tri-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .feat-card {
+      background: rgba(255, 255, 255, 0.78); backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border); outline: 1px solid var(--border);
+      border-radius: 20px; padding: 26px 28px; box-shadow: var(--shadow-glass);
+    }
+    .feat-card h3 { font-size: 18px; font-weight: 700; margin: 0 0 12px; color: var(--ink); }
+    .feat-card ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; line-height: 1.85; }
+
+    /* MinerU-style Ecosystem Layout */
+    .eco-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .eco-side {
+      background: rgba(255, 255, 255, 0.78); border: 1px solid var(--glass-border); outline: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 10px; position: sticky; top: 88px;
+    }
+    .eco-side-lbl { font-size: 11px; color: var(--ink-3); font-weight: 600; padding: 2px 10px 8px; }
+    .eco-side-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 11px; border: none; border-radius: 10px; background: transparent;
+      color: var(--ink-2); font-size: 13px; font-weight: 500; cursor: pointer; text-align: left;
+    }
+    .eco-side-btn:hover { background: rgba(15, 42, 45, 0.045); color: var(--ink); }
+    .eco-side-btn.active { background: rgba(63, 158, 159, 0.12); color: var(--t1-primary-deep); font-weight: 600; }
+
     .pub-prompt-box {
       background: rgba(63, 158, 159, 0.065);
       border: 1px solid rgba(63, 158, 159, 0.18);
-      color: var(--ink);
-      font-family: var(--font-sans); font-size: 13px; line-height: 1.65;
-      padding: 14px 16px; border-radius: 12px; margin: 12px 0;
-      overflow-wrap: break-word;
+      color: var(--ink); font-family: var(--font-sans); font-size: 13px; line-height: 1.65;
+      padding: 14px 16px; border-radius: 12px; margin: 12px 0; overflow-wrap: break-word;
     }
     .pub-code {
-      background: rgba(15, 29, 30, 0.92); color: #DFF2F2;
+      background: rgba(17, 24, 39, 0.94); color: #DFF2F2;
       font-family: var(--font-mono); font-size: 12px; line-height: 1.6;
       padding: 14px 16px; border-radius: 12px; margin: 12px 0;
       overflow-x: auto; white-space: pre;
@@ -788,27 +875,41 @@
       width: 30px; height: 30px; border: none; border-radius: 999px;
       background: transparent; color: var(--ink-3); font-size: 15px;
       display: grid; place-items: center; cursor: pointer;
-      transition: background 0.15s, color 0.15s;
     }
     .modal-x-btn:hover { background: rgba(15, 42, 45, 0.06); color: var(--ink); }
-    .pub-plugins-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+
+    /* Tashan Unified Footer with Community QR Matrix */
     .pub-footer {
       border-top: 1px solid rgba(15, 42, 45, 0.08);
-      background: rgba(255, 255, 255, 0.56); backdrop-filter: blur(16px);
-      padding: 26px 24px;
+      background: rgba(255, 255, 255, 0.72); backdrop-filter: blur(20px);
+      padding: 44px 24px 30px;
     }
-    .pub-footer-inner {
-      max-width: 1180px; margin: 0 auto;
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 16px; font-size: 12.5px; color: var(--ink-3);
+    .pub-footer-grid {
+      max-width: 1180px; margin: 0 auto 28px;
+      display: grid; grid-template-columns: 1.4fr 1fr 1fr 1.25fr; gap: 28px; align-items: start;
     }
-    .pub-footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
-    .pub-footer-links a { color: var(--ink-2); text-decoration: none; }
-    .pub-footer-links a:hover { color: var(--t1-primary-deep); }
-    @media (max-width: 900px) {
-      .pub-links { display: none; }
-      .dual-grid, .pub-plugins-grid { grid-template-columns: 1fr; }
-      .pub-main { padding: 28px 16px 48px; }
+    .pub-f-col h4 { font-size: 13px; font-weight: 700; color: var(--ink); margin: 0 0 12px; }
+    .pub-f-col a {
+      display: block; font-size: 12.5px; color: var(--ink-2); text-decoration: none; margin-bottom: 8px;
+    }
+    .pub-f-col a:hover { color: var(--t1-primary-deep); }
+    .qr-pair { display: flex; gap: 14px; flex-wrap: wrap; }
+    .qr-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px; text-align: center; width: 114px; box-shadow: var(--shadow-sm);
+    }
+    .qr-box img { width: 96px; height: 96px; border-radius: 6px; display: block; margin: 0 auto 6px; object-fit: cover; }
+    .qr-box span { font-size: 11px; color: var(--ink-2); font-weight: 500; display: block; line-height: 1.3; }
+    .pub-footer-bottom {
+      max-width: 1180px; margin: 0 auto; padding-top: 18px;
+      border-top: 1px solid rgba(15, 42, 45, 0.07);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 12px; color: var(--ink-3);
+    }
+    @media (max-width: 920px) {
+      .pub-pill-nav { display: none; }
+      .dual-grid, .tri-grid, .eco-layout, .pub-footer-grid { grid-template-columns: 1fr; }
+      .pub-main { padding: 32px 16px 48px; }
     }
 
   </style>
@@ -817,103 +918,179 @@
 
   <!-- PUBLIC PRODUCT WEBSITE + AUTH MODAL (Visible when unauthenticated) -->
   <section id="loginView" class="landing-wrap">
+    <!-- Top Ecosystem Banner -->
+    <div class="pub-banner" id="pubBanner">
+      <span>他山科学智能社区已上线 · 探索更多跨学科科研与 AI 开源工具</span>
+      <a href="https://community.tashan.ac.cn/" target="_blank" rel="noopener">立即体验 ↗</a>
+      <button type="button" class="pub-banner-close" id="closePubBanner" aria-label="关闭通知">✕</button>
+    </div>
+
+    <!-- MinerU-style Floating Pill Header -->
     <header class="pub-nav">
       <div class="pub-nav-inner">
-        <div class="top-brand">
+        <div class="top-brand" style="cursor:pointer;" id="pubBrandHome">
           <div class="brand-icon" aria-hidden="true">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
           </div>
-          <span class="top-title">他山之石</span>
-          <span class="top-tag">小玉</span>
+          <span class="top-title" style="font-size:18px; letter-spacing:-0.01em;">他山之石</span>
         </div>
-        <nav class="pub-links" aria-label="官网导航">
-          <a href="#introSection">产品介绍</a>
-          <a href="#publicPlazaSection">公开广场</a>
-          <a href="#publicPluginsSection">插件商店</a>
-          <a href="https://github.com/TashanGKD/tashan-ai-pulse/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新公告</a>
+
+        <nav class="pub-pill-nav" id="pubPageNav" aria-label="官网导航">
+          <button type="button" data-pubpage="home" class="active">首页</button>
+          <button type="button" data-pubpage="client">客户端</button>
+          <button type="button" data-pubpage="plaza">广场</button>
+          <button type="button" data-pubpage="eco">生态</button>
+          <button type="button" data-pubpage="news">公告</button>
         </nav>
+
         <div class="pub-cta-group">
-          <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener">GitHub ↗</a>
-          <a class="pub-pill-btn" href="https://tashan.ac.cn" target="_blank" rel="noopener">他山社区 ↗</a>
-          <button type="button" class="pub-pill-btn primary" id="openAuthBtn">登录 / 注册</button>
+          <a class="pub-icon-link" href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener" title="GitHub 仓库" aria-label="GitHub 仓库">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.26 5.69.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+          </a>
+          <button type="button" class="pub-pill-btn" id="openOnlineBtn">在线使用</button>
+          <button type="button" class="pub-pill-btn dark" id="openAuthBtn">登录 / 注册</button>
         </div>
       </div>
     </header>
 
-    <main class="pub-main" id="introSection">
-      <!-- Hero -->
-      <div class="hero-box">
-        <div class="hero-eyebrow">
-          <span class="dot on" style="width:7px; height:7px;"></span>
-          <span>MIT 开源 · 仅上传用量指标，不读取对话与代码</span>
-        </div>
-        <h1 class="hero-h1">他山之石，照见你的 AI 探索节奏</h1>
-        <p class="hero-sub">
-          轻量统计 Antigravity / Codex / Claude 的用量与人机工作时长，搭配一只住在桌角的玉石伙伴「小玉」。支持交给 AI 一键安装，也支持直接注册下载。
-        </p>
-        <div class="hero-actions">
-          <button type="button" class="pub-pill-btn primary" id="heroStartBtn">登录 / 注册</button>
-          <button type="button" class="pub-pill-btn" id="heroCopyAiBtn">✦ 复制指令给 AI 安装</button>
-        </div>
-        <div id="heroCopyFeedback" style="font-size:12px; color:var(--t1-primary-deep); min-height:18px; margin-top:10px;"></div>
-      </div>
-
-      <!-- Showcase Frame -->
-      <div class="showcase-frame">
-        <div class="showcase-media">
-          <img src="assets/promo_cover.png" alt="他山之石与桌面伙伴小玉界面预览" />
-          <a class="showcase-badge" href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4" target="_blank" rel="noopener">
-            <span>▶ 观看 55s 产品演示</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- Quick Start (AI Install & Manual Install) -->
-      <section class="pub-sec" id="quickStartSection">
-        <div class="pub-sec-hd">
-          <div>
-            <h2 class="pub-sec-title">快速开始</h2>
-            <p class="pub-sec-desc">交给本机 AI 自动装好，或直接注册账号并下载桌面客户端，两种方式随时互通。</p>
+    <main class="pub-main">
+      <!-- ==================== VIEW 1: 首页 ==================== -->
+      <div id="pubPageHome">
+        <div class="hero-box">
+          <div class="hero-eyebrow">
+            <span class="dot on" style="width:7px; height:7px;"></span>
+            <span>MIT 开源 · 仅上传用量指标，不读取对话与代码</span>
           </div>
-          <a href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener" style="font-size:13px; color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">查看开源文档 ↗</a>
+          <h1 class="hero-h1">他山之石，照见你的 AI 探索节奏</h1>
+          <p class="hero-sub">
+            轻量统计主流 AI 工具用量与人机工作时长，搭配桌角伙伴「小玉」——支持注册登录后下载安装，或交给 AI 一键安装。
+          </p>
+          <div class="hero-actions">
+            <div class="dl-wrap">
+              <button type="button" class="pub-pill-btn" id="heroDlToggle">
+                <span>下载客户端</span>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <div class="dl-menu hidden" id="heroDlMenu">
+                <a class="dl-item" href="downloads/TashanStone-macOS-arm64.dmg" download>
+                  <span></span>
+                  <div>macOS<small>Apple Silicon (.dmg 安装包)</small></div>
+                </a>
+                <a class="dl-item" href="https://github.com/TashanGKD/tashan-ai-pulse/releases/latest" target="_blank" rel="noopener">
+                  <span>⊞</span>
+                  <div>Windows<small>Windows 10 / 11 (.exe)</small></div>
+                </a>
+                <button type="button" class="dl-item" data-go-pubpage="client">
+                  <span>⌘</span>
+                  <div>Linux / 命令行<small>查看全平台安装方式</small></div>
+                </button>
+                <div style="height:1px; background:var(--border); margin:4px 8px;"></div>
+                <button type="button" class="dl-item" id="heroCopyAiBtn">
+                  <span style="color:var(--t1-primary-deep);">✦</span>
+                  <div>交给 AI 一键安装<small>复制指令，粘给本机 AI 自动装好</small></div>
+                </button>
+              </div>
+            </div>
+            <button type="button" class="pub-pill-btn dark" id="heroStartBtn">在线使用</button>
+          </div>
+          <div id="heroCopyFeedback" style="font-size:12.5px; color:var(--t1-primary-deep); min-height:20px; margin-top:12px;"></div>
         </div>
+
+        <div class="showcase-frame">
+          <div class="showcase-media">
+            <img src="assets/promo_cover.png" alt="他山之石与桌面伙伴小玉界面预览" />
+            <a class="showcase-badge" href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4" target="_blank" rel="noopener">
+              <span>▶ 观看 55s 产品演示</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- MinerU-style Core Capabilities -->
+        <section class="pub-sec">
+          <div class="pub-sec-center">
+            <h2 class="pub-sec-title">清晰统计人机节奏，轻盈陪伴日常探索</h2>
+          </div>
+          <div class="dual-grid">
+            <div class="feat-card">
+              <h3>分开统计人机工作时长</h3>
+              <ul>
+                <li>自动区分人主动敲字交互与 AI 后台自主执行时段，按 15 分钟刻度呈现每日节律</li>
+                <li>兼容 Antigravity、Codex、Claude Code，本地汇总用量指标，不触碰对话正文与源码</li>
+              </ul>
+            </div>
+            <div class="feat-card">
+              <h3>桌角伙伴「小玉」与开放插件生态</h3>
+              <ul>
+                <li>轻量原生桌面客户端常驻桌角，随工作状态呼吸换肤，支持自定义昵称与异步传书</li>
+                <li>开放插件商店（古典专注曲库、组织工具等），新插件云端自动同步，开箱即用</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 2: 客户端 ==================== -->
+      <div id="pubPageClient" class="hidden">
+        <div class="hero-box" style="margin-bottom:40px;">
+          <h1 class="hero-h1" style="font-size:clamp(30px, 4vw, 44px);">下载「他山之石」客户端</h1>
+          <p class="hero-sub">支持 macOS、Windows 与 Linux，注册登录后下载安装，或交给本机 AI 一键完成部署。</p>
+        </div>
+
+        <div class="tri-grid" style="margin-bottom:28px;">
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:22px;"></div>
+            <h3 style="margin:0; font-size:17px;">macOS 客户端</h3>
+            <p style="margin:0; font-size:12.5px; color:var(--ink-2); flex:1;">Apple Silicon 原生封装，双击 `.dmg` 拖入应用程序即可启动桌角伙伴「小玉」。</p>
+            <a class="pub-pill-btn dark" href="downloads/TashanStone-macOS-arm64.dmg" download style="width:100%;">下载 macOS (.dmg)</a>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:22px;">⊞</div>
+            <h3 style="margin:0; font-size:17px;">Windows 客户端</h3>
+            <p style="margin:0; font-size:12.5px; color:var(--ink-2); flex:1;">轻量原生 WPF 单文件客户端，零依赖直接运行，支持托盘唤回与实时同步。</p>
+            <a class="pub-pill-btn dark" href="https://github.com/TashanGKD/tashan-ai-pulse/releases/latest" target="_blank" rel="noopener" style="width:100%;">下载 Windows (.exe) ↗</a>
+          </div>
+
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:22px;">⌘</div>
+            <h3 style="margin:0; font-size:17px;">Linux / 源码启动</h3>
+            <p style="margin:0; font-size:12.5px; color:var(--ink-2); flex:1;">纯 Python 标准库统计脚本，零第三方依赖，可配合定时任务静默同步至网页看板。</p>
+            <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener" style="width:100%;">查看源码与安装文档 ↗</a>
+          </div>
+        </div>
+
         <div class="dual-grid">
           <div class="card">
             <div class="card-hd" style="margin-bottom:8px;">
-              <h3 class="card-title">方式一 · 交给 AI 一键安装</h3>
+              <h3 class="card-title">交给 AI 一键安装</h3>
               <span class="pill t1">推荐</span>
             </div>
-            <p style="font-size:12.5px; color:var(--ink-2); margin:0;">
-              把下面这句话（或仓库地址）直接发给你的 Antigravity / Codex / Claude，先预览再执行，全程透明可控。
-            </p>
-            <div class="pub-prompt-box" id="publicAiPromptBox">请阅读 https://preview.tashan.ac.cn/quota/join.md 和开源仓库 https://github.com/TashanGKD/tashan-ai-pulse，帮我安装并接入「他山之石（小玉）」。先给我看源码审查与预览结果，等我确认再上传。</div>
+            <p style="font-size:12.5px; color:var(--ink-2); margin:0;">把下面这句话发给你的 Antigravity / Codex / Claude，先审源码预览再自动装好：</p>
+            <div class="pub-prompt-box" id="publicAiPromptBox"></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-              <button type="button" class="pub-pill-btn primary" id="copyAiPromptBtn">复制安装指令</button>
+              <button type="button" class="pub-pill-btn dark" id="copyAiPromptBtn">复制安装指令</button>
               <button type="button" class="pub-pill-btn" id="copyRepoUrlBtn">复制 GitHub 链接</button>
-              <span id="dualCopyMsg" style="font-size:11.5px; color:var(--t1-primary-deep);"></span>
+              <span id="dualCopyMsg" style="font-size:12px; color:var(--t1-primary-deep);"></span>
             </div>
           </div>
 
           <div class="card">
             <div class="card-hd" style="margin-bottom:8px;">
-              <h3 class="card-title">方式二 · 注册并手动安装</h3>
+              <h3 class="card-title">命令行快速启动</h3>
             </div>
-            <p style="font-size:12.5px; color:var(--ink-2); margin:0 0 10px;">
-              先在网页注册账号，再按你的系统启动桌面伙伴「小玉」并开启本地统计同步：
-            </p>
+            <p style="font-size:12.5px; color:var(--ink-2); margin:0;">开发者也可通过 Git 直接拉取并启动本地客户端：</p>
             <div class="pub-code">git clone https://github.com/TashanGKD/tashan-ai-pulse.git
 cd tashan-ai-pulse && bash pet/run_mac.sh</div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="pub-pill-btn" id="manualRegisterBtn">注册账号</button>
-              <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse/releases/latest" target="_blank" rel="noopener">Windows 客户端 ↗</a>
-              <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener">查看源码 ↗</a>
+              <a class="pub-pill-btn" href="agent.py" target="_blank" rel="noopener">查看 agent.py ↗</a>
             </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      <!-- Live Public Plaza -->
-      <section class="pub-sec" id="publicPlazaSection">
+      <!-- ==================== VIEW 3: 广场 ==================== -->
+      <div id="pubPagePlaza" class="hidden">
         <div class="pub-sec-hd">
           <div>
             <h2 class="pub-sec-title">公开广场</h2>
@@ -924,41 +1101,125 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
               <button type="button" data-psort="usage" class="active">用量榜</button>
               <button type="button" data-psort="active">活跃榜</button>
             </div>
-            <button type="button" class="pub-pill-btn" id="pubJoinPlazaBtn">加入广场 →</button>
+            <button type="button" class="pub-pill-btn dark" id="pubJoinPlazaBtn">加入广场 →</button>
           </div>
         </div>
         <div id="pubPlazaList" style="display:flex; flex-direction:column; gap:10px;">
           <div class="card" style="padding:18px; color:var(--ink-3); font-size:12.5px;">正在加载公开广场...</div>
         </div>
-      </section>
+      </div>
 
-      <!-- Plugin Store Preview -->
-      <section class="pub-sec" id="publicPluginsSection">
+      <!-- ==================== VIEW 4: 生态 (MinerU /ecosystem style) ==================== -->
+      <div id="pubPageEco" class="hidden">
+        <div class="eco-layout">
+          <aside class="eco-side">
+            <div class="eco-side-lbl">生态模块</div>
+            <button type="button" class="eco-side-btn active" data-ecocat="plugins"><span>插件商店</span><span class="mono" id="ecoPluginCnt">3</span></button>
+            <button type="button" class="eco-side-btn" data-ecocat="protocols"><span>AI 接入协议</span><span class="mono">3</span></button>
+            <div style="height:1px; background:var(--border); margin:10px 8px;"></div>
+            <a class="eco-side-btn" href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener" style="text-decoration:none;"><span>提交插件 PR</span><span>↗</span></a>
+            <a class="eco-side-btn" href="https://community.tashan.ac.cn/" target="_blank" rel="noopener" style="text-decoration:none;"><span>他山科学智能社区</span><span>↗</span></a>
+          </aside>
+
+          <div>
+            <div id="ecoSecPlugins">
+              <div style="margin-bottom:18px;">
+                <h2 class="pub-sec-title" style="font-size:24px;">插件商店</h2>
+                <p class="pub-sec-desc">按统一开源契约扩展桌面伙伴「小玉」，支持社区独立贡献与按需开启。</p>
+              </div>
+              <div id="pubPluginsGrid" class="tri-grid"></div>
+            </div>
+
+            <div id="ecoSecProtocols" class="hidden">
+              <div style="margin-bottom:18px;">
+                <h2 class="pub-sec-title" style="font-size:24px;">AI 接入协议与开放接口</h2>
+                <p class="pub-sec-desc">面向本机智能体与外部客户端的标准 Markdown / JSON 协议，零依赖开箱即用。</p>
+              </div>
+              <div class="tri-grid">
+                <div class="card">
+                  <h3 style="margin:0 0 6px; font-size:15px;">/join.md</h3>
+                  <p style="margin:0 0 12px; font-size:12.5px; color:var(--ink-2);">AI 原生两轮交互式接入协议，先审源码预览再授权注册与同步。</p>
+                  <a href="join.md" target="_blank" rel="noopener" style="font-size:12px; color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">打开协议 ↗</a>
+                </div>
+                <div class="card">
+                  <h3 style="margin:0 0 6px; font-size:15px;">/inbox.md</h3>
+                  <p style="margin:0 0 12px; font-size:12.5px; color:var(--ink-2);">小玉异步传书协议，支持人审与轻提醒分级拉取与已读确认。</p>
+                  <a href="inbox.md" target="_blank" rel="noopener" style="font-size:12px; color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">打开协议 ↗</a>
+                </div>
+                <div class="card">
+                  <h3 style="margin:0 0 6px; font-size:15px;">/api/pet-release</h3>
+                  <p style="margin:0 0 12px; font-size:12.5px; color:var(--ink-2);">跨平台客户端版本与插件清单接口，支撑免重启热更新与一键重启升级。</p>
+                  <a href="api/pet-release" target="_blank" rel="noopener" style="font-size:12px; color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">查看 JSON ↗</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== VIEW 5: 公告 ==================== -->
+      <div id="pubPageNews" class="hidden">
         <div class="pub-sec-hd">
           <div>
-            <h2 class="pub-sec-title">插件商店</h2>
-            <p class="pub-sec-desc">用社区开源插件自由扩展你的桌面伙伴「小玉」，欢迎通过 PR 提交作品。</p>
+            <h2 class="pub-sec-title">更新公告</h2>
+            <p class="pub-sec-desc">记录「他山之石」每一次重要演进与版本更新。</p>
           </div>
-          <a href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener" class="pub-pill-btn">浏览全部插件 ↗</a>
+          <a href="https://github.com/TashanGKD/tashan-ai-pulse/blob/main/CHANGELOG.md" target="_blank" rel="noopener" class="pub-pill-btn">在 GitHub 查看 ↗</a>
         </div>
-        <div id="pubPluginsGrid" class="pub-plugins-grid"></div>
-      </section>
+        <div id="pubChangelogBody" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card" style="padding:18px; color:var(--ink-3); font-size:12.5px;">正在加载更新公告...</div>
+        </div>
+      </div>
     </main>
 
-    <!-- Footer -->
+    <!-- Tashan Community & Unified Footer -->
     <footer class="pub-footer">
-      <div class="pub-footer-inner">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <strong style="color:var(--ink); font-family:var(--font-display); font-size:14px;">他山之石</strong>
-          <span>·</span>
-          <span>MIT 开源项目 · 由 <a href="https://tashan.ac.cn" target="_blank" rel="noopener" style="color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">他山社区（Tashan）</a> 出品</span>
+      <div class="pub-footer-grid">
+        <div class="pub-f-col">
+          <div style="display:flex; align-items:center; gap:9px; margin-bottom:10px;">
+            <img src="assets/tashan.svg" alt="他山" style="height:24px; width:auto;" />
+            <strong style="font-size:15px; color:var(--ink);">他山之石</strong>
+          </div>
+          <p style="font-size:12.5px; color:var(--ink-3); line-height:1.65; margin:0 0 10px;">
+            他山之石，可以攻玉。面向科研与开发者的开源 AI 探索小窗与桌面伙伴「小玉」，由他山科学智能社区开源共建。
+          </p>
+          <span class="pill t1" style="font-size:11px;">MIT Open Source</span>
         </div>
-        <div class="pub-footer-links">
-          <a href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener">GitHub ↗</a>
-          <a href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener">插件商店 ↗</a>
-          <a href="https://tashan.ac.cn" target="_blank" rel="noopener">他山社区 ↗</a>
-          <a href="https://github.com/TashanGKD" target="_blank" rel="noopener">他山 GitHub ↗</a>
+
+        <div class="pub-f-col">
+          <h4>产品与文档</h4>
+          <a href="#client" data-go-pubpage="client">桌面客户端下载</a>
+          <a href="#plaza" data-go-pubpage="plaza">公开广场</a>
+          <a href="#eco" data-go-pubpage="eco">插件生态与协议</a>
+          <a href="#news" data-go-pubpage="news">更新公告</a>
         </div>
+
+        <div class="pub-f-col">
+          <h4>他山生态</h4>
+          <a href="https://community.tashan.ac.cn/" target="_blank" rel="noopener">他山科学智能社区 ↗</a>
+          <a href="https://tashan.ac.cn" target="_blank" rel="noopener">他山官网 ↗</a>
+          <a href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener">他山之石 GitHub ↗</a>
+          <a href="https://github.com/TashanGKD" target="_blank" rel="noopener">他山 GitHub 组织 ↗</a>
+        </div>
+
+        <div class="pub-f-col">
+          <h4>加入他山社群</h4>
+          <div class="qr-pair">
+            <a class="qr-box" href="https://world.tashan.chat/qr/kechaungshequ" target="_blank" rel="noopener" style="text-decoration:none;">
+              <img src="assets/qr_kechuang.png" alt="他山科创社区二维码" />
+              <span>他山科创社区</span>
+            </a>
+            <div class="qr-box">
+              <img src="assets/qr_wechat_official.jpg" alt="他山学科交叉公众号二维码" />
+              <span>他山学科交叉公众号</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pub-footer-bottom">
+        <span>© 2026 他山之石（Tashan Stone）· 由他山科学智能社区出品</span>
+        <span>汇他山之智，成科学之美</span>
       </div>
     </footer>
 
@@ -3327,21 +3588,94 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
       window.scrollTo({ top: 0, behavior: "instant" });
     });
 
-    const AI_INSTALL_PROMPT = `请阅读 ${baseUrl()}join.md 和开源仓库 https://github.com/TashanGKD/tashan-ai-pulse，帮我安装并接入「他山之石（桌宠：小玉）」。先给我看源码审查与 --dry-run 预览，等我确认再上传。`;
+    const AI_INSTALL_PROMPT = `请阅读 ${baseUrl()}join.md 和开源仓库 https://github.com/TashanGKD/tashan-ai-pulse，帮我安装并接入「他山之石（小玉）」。先给我看源码审查与预览结果，等我确认再上传。`;
     if ($("publicAiPromptBox")) $("publicAiPromptBox").textContent = AI_INSTALL_PROMPT;
     const copyWithMsg = async (txt, msgEl, label) => {
       try { await navigator.clipboard.writeText(txt); } catch {}
       if (msgEl) { msgEl.textContent = label; setTimeout(() => { msgEl.textContent = ""; }, 2600); }
     };
+
+    let pubChangelogLoaded = false;
+    async function loadPublicChangelog() {
+      if (pubChangelogLoaded) return;
+      const box = $("pubChangelogBody");
+      if (!box) return;
+      try {
+        const r = await fetch("changelog.md", { cache: "no-store" });
+        if (!r.ok) return;
+        const md = await r.text();
+        pubChangelogLoaded = true;
+        const sections = md.split(/\n(?=##\s+)/).filter(s => s.trim().startsWith("## "));
+        box.innerHTML = sections.slice(0, 8).map(sec => {
+          const lines = sec.trim().split("\n");
+          const heading = lines[0].replace(/^##\s+/, "");
+          const items = lines.slice(1).map(l => l.trim()).filter(l => l && l !== "---").map(l => {
+            const clean = l.replace(/^\d+\.\s*/, "").replace(/^[-*]\s*/, "").replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, '<code class="mono" style="font-size:11.5px; background:rgba(15,42,45,0.06); padding:1px 5px; border-radius:5px;">$1</code>');
+            return `<li style="margin-bottom:6px;">${clean}</li>`;
+          }).join("");
+          return `<article class="card" style="padding:20px 22px;"><h3 style="margin:0 0 10px; font-size:15.5px; color:var(--ink);">${esc(heading)}</h3><ul style="margin:0; padding-left:18px; font-size:13px; color:var(--ink-2); line-height:1.68;">${items}</ul></article>`;
+        }).join("");
+      } catch {}
+    }
+
+    function setPubPage(pageId) {
+      const map = { home: "pubPageHome", client: "pubPageClient", plaza: "pubPagePlaza", eco: "pubPageEco", news: "pubPageNews" };
+      const target = map[pageId] ? pageId : "home";
+      Object.entries(map).forEach(([k, id]) => { if ($(id)) $(id).classList.toggle("hidden", k !== target); });
+      if ($("pubPageNav")) {
+        $("pubPageNav").querySelectorAll("button[data-pubpage]").forEach(b => b.classList.toggle("active", b.dataset.pubpage === target));
+      }
+      if ($("heroDlMenu")) $("heroDlMenu").classList.add("hidden");
+      if (target === "plaza") loadPublicPlaza();
+      if (target === "eco") loadPublicPlugins();
+      if (target === "news") loadPublicChangelog();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    if ($("closePubBanner")) $("closePubBanner").onclick = () => $("pubBanner") && $("pubBanner").classList.add("hidden");
+    if ($("pubBrandHome")) $("pubBrandHome").onclick = () => setPubPage("home");
+    if ($("pubPageNav")) {
+      $("pubPageNav").onclick = (e) => {
+        const btn = e.target.closest("button[data-pubpage]");
+        if (btn) setPubPage(btn.dataset.pubpage);
+      };
+    }
+    document.querySelectorAll("[data-go-pubpage]").forEach(el => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        setPubPage(el.dataset.goPubpage);
+      });
+    });
+    if ($("heroDlToggle") && $("heroDlMenu")) {
+      $("heroDlToggle").onclick = (e) => { e.stopPropagation(); $("heroDlMenu").classList.toggle("hidden"); };
+      document.addEventListener("click", (e) => {
+        if (!$("heroDlMenu").contains(e.target) && e.target !== $("heroDlToggle")) {
+          $("heroDlMenu").classList.add("hidden");
+        }
+      });
+    }
+    document.querySelectorAll("[data-ecocat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const cat = btn.dataset.ecocat;
+        document.querySelectorAll("[data-ecocat]").forEach(b => b.classList.toggle("active", b === btn));
+        if ($("ecoSecPlugins")) $("ecoSecPlugins").classList.toggle("hidden", cat !== "plugins");
+        if ($("ecoSecProtocols")) $("ecoSecProtocols").classList.toggle("hidden", cat !== "protocols");
+      });
+    });
+
     if ($("openAuthBtn")) $("openAuthBtn").onclick = () => openAuthModal("login");
-    if ($("heroStartBtn")) $("heroStartBtn").onclick = () => openAuthModal("register");
+    if ($("openOnlineBtn")) $("openOnlineBtn").onclick = () => openAuthModal("login");
+    if ($("heroStartBtn")) $("heroStartBtn").onclick = () => openAuthModal("login");
     if ($("manualRegisterBtn")) $("manualRegisterBtn").onclick = () => openAuthModal("register");
     if ($("pubJoinPlazaBtn")) $("pubJoinPlazaBtn").onclick = () => openAuthModal("register");
     if ($("closeAuthModal")) $("closeAuthModal").onclick = closeAuthModal;
     if ($("authModalMask")) $("authModalMask").onclick = (e) => { if (e.target === $("authModalMask")) closeAuthModal(); };
-    if ($("heroCopyAiBtn")) $("heroCopyAiBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("heroCopyFeedback"), "✓ 已复制给 AI 的安装指令，直接粘贴发给你的 Antigravity / Codex / Claude 即可！");
+    if ($("heroCopyAiBtn")) $("heroCopyAiBtn").onclick = () => {
+      if ($("heroDlMenu")) $("heroDlMenu").classList.add("hidden");
+      copyWithMsg(AI_INSTALL_PROMPT, $("heroCopyFeedback"), "✓ 已复制给 AI 的安装指令，直接发给你的 Antigravity / Codex / Claude 即可！");
+    };
     if ($("copyAiPromptBtn")) $("copyAiPromptBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("dualCopyMsg"), "✓ 已复制安装指令");
-    if ($("copyRepoUrlBtn")) $("copyRepoUrlBtn").onclick = () => copyWithMsg("https://github.com/TashanGKD/tashan-ai-pulse", $("dualCopyMsg"), "✓ 已复制 GitHub 仓库链接");
+    if ($("copyRepoUrlBtn")) $("copyRepoUrlBtn").onclick = () => copyWithMsg("https://github.com/TashanGKD/tashan-ai-pulse", $("dualCopyMsg"), "✓ 已复制 GitHub 链接");
     if ($("xiaoyuCopyAiBtn")) $("xiaoyuCopyAiBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("xiaoyuCopyMsg"), "✓ 已复制给 AI 的接入话术，粘贴发给本机 AI 即可完成接入");
     if ($("pubPlazaSortSeg")) {
       $("pubPlazaSortSeg").onclick = (e) => {
