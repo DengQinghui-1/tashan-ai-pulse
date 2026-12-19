@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>他山数字员工</title>
+<link rel="stylesheet" href="../pet-tokens.css" />
+<style>
+  body { padding: 2px 0; display: flex; flex-direction: column; gap: 8px; }
+
+  .status-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--lc-surface-soft); border: 1px solid var(--lc-border);
+    border-radius: 10px; padding: 7px 10px;
+  }
+  .status-left { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; font-weight: 600; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #94A3B8; flex-shrink: 0; }
+  .dot.ok { background: var(--lc-ok); box-shadow: 0 0 0 3px rgba(22,163,74,0.16); }
+  .dot.warn { background: var(--lc-amber); box-shadow: 0 0 0 3px rgba(217,119,6,0.16); }
+  .ver-pill {
+    font-size: 10px; font-weight: 600; color: var(--lc-primary-deep);
+    background: var(--lc-surface-tint); padding: 2px 7px; border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .panel {
+    background: rgba(255,255,255,0.9); border: 1px solid var(--lc-border);
+    border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .hint { font-size: 11px; color: var(--lc-ink-2); line-height: 1.45; }
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .lc-input {
+    width: 100%; border: 1px solid var(--lc-border); border-radius: 8px;
+    padding: 7px 9px; font-size: 12px; background: #fff; color: var(--lc-ink); outline: none;
+  }
+  .lc-input:focus { border-color: var(--lc-primary); }
+  .lc-input.code { text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; }
+
+  .btn-full { width: 100%; padding: 8px 10px; font-size: 12px; }
+  .btn-row { display: flex; gap: 6px; }
+  .btn-row .lc-btn { flex: 1; padding: 6px 8px; font-size: 11px; }
+
+  .meta-line {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 10.5px; color: var(--lc-ink-3);
+  }
+  .prompt-box {
+    font-size: 10px; line-height: 1.45; color: var(--lc-ink-2);
+    background: var(--lc-surface-soft); border: 1px solid var(--lc-border);
+    border-radius: 8px; padding: 7px 8px; max-height: 82px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all;
+  }
+
+  .foot-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 6px 9px; border-radius: 9px;
+    background: rgba(255,255,255,0.82); border: 1px solid var(--lc-border);
+    font-size: 10.5px; color: var(--lc-ink-3);
+  }
+  .link-btn {
+    border: none; background: transparent; color: var(--lc-primary-deep);
+    font-size: 10.5px; font-weight: 600; cursor: pointer; padding: 0;
+  }
+  .link-btn:hover { text-decoration: underline; }
+  .toast { font-size: 10.5px; color: var(--lc-primary-deep); min-height: 14px; }
+  .toast.err { color: #DC2626; }
+</style>
+</head>
+<body>
+  <!-- 1. Top Status Bar -->
+  <div class="status-bar">
+    <div class="status-left">
+      <span class="dot" id="srvDot"></span>
+      <span id="srvText">正在连接授权服务…</span>
+    </div>
+    <span class="ver-pill mono" id="verPill">检查中</span>
+  </div>
+
+  <!-- 2A. State 1: Invite Code Activation -->
+  <div class="panel" id="activateView">
+    <div class="hint">输入组织颁发的授权邀请码，系统将签发 15 分钟一次性原生二进制下载链接，交给本地 AI 自动安装并绑定本机设备。</div>
+    <div class="input-group">
+      <input class="lc-input code mono" id="codeInput" placeholder="输入邀请码，如 TSDE-XXXX-XXXX" autocomplete="off" />
+      <input class="lc-input" id="nameInput" placeholder="你的姓名或小玉昵称（选填）" />
+    </div>
+    <button class="lc-btn primary btn-full" id="btnRedeem">验证邀请码并生成安装指令</button>
+  </div>
+
+  <!-- 2B. State 2: One-Click Copy to Local AI -->
+  <div class="panel lc-hidden" id="readyView">
+    <div class="meta-line">
+      <span id="readyTitle" style="font-weight:600;color:var(--lc-ok);">✓ 授权已生效</span>
+      <span class="mono" id="countdown">剩余 15:00</span>
+    </div>
+    <div class="hint">把下方指令粘贴给本地智能体，它将自动下载对应系统的闭源原生二进制并绑定本机授权（不可跨设备拷贝）。</div>
+    <button class="lc-btn primary btn-full" id="btnCopyPrompt">一键复制给我的 AI</button>
+    <div class="btn-row">
+      <button class="lc-btn" id="btnTogglePreview">查看指令 ▾</button>
+      <button class="lc-btn" id="btnReset">换邀请码</button>
+    </div>
+    <div class="prompt-box mono lc-hidden" id="promptBox"></div>
+  </div>
+
+  <!-- 3. Footer -->
+  <div class="foot-bar">
+    <span>插件开源 · 原生二进制 · 设备绑定</span>
+    <button class="link-btn" id="btnOpenReadme">如何获取邀请码 →</button>
+  </div>
+  <div class="toast" id="toast"></div>
+
+<script>
+const AUTH_BASE = "https://preview.tashan.ac.cn/digital-employee";
+const README_URL = "https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins/digital-employee#readme";
+
+let bridge = window.LingChuangBridge || null;
+let currentPrompt = "";
+let expiresAt = 0;
+let timerId = null;
+
+function setToast(msg, isErr) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.toggle("err", !!isErr);
+  if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 3200);
+}
+
+function copyText(txt, tip) {
+  if (bridge && bridge.copyText) bridge.copyText(txt);
+  else if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+  setToast(tip || "✓ 已复制安装指令，请粘贴给本地 AI");
+  if (bridge && bridge.setBubble) {
+    try { bridge.setBubble("他山数字员工安装指令已复制，粘给本地 AI 即可自动部署"); } catch (_) {}
+  }
+}
+
+function openExternal(url) {
+  if (bridge && bridge.openUrl) bridge.openUrl(url);
+  else window.open(url, "_blank", "noopener");
+}
+
+async function checkHealth() {
+  const dot = document.getElementById("srvDot");
+  const txt = document.getElementById("srvText");
+  const ver = document.getElementById("verPill");
+  try {
+    const r = await fetch(`${AUTH_BASE}/api/health`, { cache: "no-store" });
+    const d = await r.json();
+    if (r.ok && d.ok && d.bundle_ready) {
+      dot.className = "dot ok";
+      txt.textContent = "他山数字员工 · 授权就绪";
+      ver.textContent = d.current_version || "ready";
+    } else {
+      dot.className = "dot warn";
+      txt.textContent = "发行包准备中";
+      ver.textContent = "待发布";
+    }
+  } catch (_) {
+    dot.className = "dot warn";
+    txt.textContent = "授权服务暂不可达";
+    ver.textContent = "离线";
+  }
+}
+
+function startCountdown(expSec) {
+  expiresAt = expSec;
+  if (timerId) clearInterval(timerId);
+  const el = document.getElementById("countdown");
+  const tick = () => {
+    const left = Math.max(0, Math.floor(expiresAt - Date.now() / 1000));
+    const m = String(Math.floor(left / 60)).padStart(2, "0");
+    const s = String(left % 60).padStart(2, "0");
+    el.textContent = left > 0 ? `剩余 ${m}:${s}` : "凭证已过期";
+    if (left <= 0 && timerId) { clearInterval(timerId); timerId = null; }
+  };
+  tick();
+  timerId = setInterval(tick, 1000);
+}
+
+async function doRedeem() {
+  const codeEl = document.getElementById("codeInput");
+  const nameEl = document.getElementById("nameInput");
+  const btn = document.getElementById("btnRedeem");
+  const code = codeEl.value.trim().toUpperCase();
+  if (!code) { setToast("请先输入授权邀请码", true); codeEl.focus(); return; }
+
+  btn.disabled = true;
+  btn.textContent = "正在验证邀请码…";
+  try {
+    const r = await fetch(`${AUTH_BASE}/api/redeem`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, requester_name: nameEl.value.trim() })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) {
+      setToast(d.error || "邀请码校验失败", true);
+      return;
+    }
+    currentPrompt = d.install_prompt || "";
+    document.getElementById("promptBox").textContent = currentPrompt;
+    document.getElementById("readyTitle").textContent = `✓ 授权生效 · ${d.version}`;
+    document.getElementById("activateView").classList.add("lc-hidden");
+    document.getElementById("readyView").classList.remove("lc-hidden");
+    startCountdown(d.expires_at);
+    copyText(currentPrompt, "✓ 验证通过，安装指令已自动复制，直接粘给本地 AI");
+  } catch (_) {
+    setToast("网络请求失败，请检查网络连接", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "验证邀请码并生成安装指令";
+  }
+}
+
+document.getElementById("btnRedeem").addEventListener("click", doRedeem);
+document.getElementById("codeInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doRedeem(); });
+document.getElementById("btnCopyPrompt").addEventListener("click", () => {
+  if (currentPrompt) copyText(currentPrompt);
+});
+document.getElementById("btnTogglePreview").addEventListener("click", () => {
+  const box = document.getElementById("promptBox");
+  const hidden = box.classList.toggle("lc-hidden");
+  document.getElementById("btnTogglePreview").textContent = hidden ? "查看指令 ▾" : "收起指令 ▴";
+});
+document.getElementById("btnReset").addEventListener("click", () => {
+  currentPrompt = "";
+  if (timerId) { clearInterval(timerId); timerId = null; }
+  document.getElementById("readyView").classList.add("lc-hidden");
+  document.getElementById("activateView").classList.remove("lc-hidden");
+  document.getElementById("codeInput").value = "";
+  document.getElementById("codeInput").focus();
+});
+document.getElementById("btnOpenReadme").addEventListener("click", () => openExternal(README_URL));
+
+window.onLingChuangBridgeReady = function() {
+  bridge = window.LingChuangBridge || bridge;
+};
+
+checkHealth();
+</script>
+</body>
+</html>

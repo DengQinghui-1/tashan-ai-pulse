@@ -40,6 +40,25 @@
         "plugins/tashancli/assets/preview.png"
       ],
       "permissions": ["readonly_cli", "clipboard", "open_url", "pet_bubble"]
+    },
+    {
+      "id": "digital-employee",
+      "name": "他山数字员工",
+      "category": "效率工具",
+      "version": "0.1.0",
+      "author": "他山社区",
+      "icon_svg": "plugins/digital-employee/icon.svg",
+      "tagline": "凭邀请码一键接入他山数字员工底座，交给本地 AI 自动装好",
+      "description": "面向他山社区受邀成员的数字员工统一接入入口。输入授权邀请码后，后端动态签发 15 分钟一次性安全下载凭证，一键复制给本地智能体即可完成安装、配置与体检。",
+      "manifest": "plugins/digital-employee/plugin.json",
+      "widget": "plugins/digital-employee/widget.html",
+      "design_doc": "plugins/digital-employee/DESIGN.md",
+      "readme": "plugins/digital-employee/README.md",
+      "homepage": "https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins/digital-employee",
+      "screenshots": [
+        "plugins/digital-employee/assets/preview.png"
+      ],
+      "permissions": ["clipboard", "open_url", "pet_bubble"]
     }
   ]
 }
