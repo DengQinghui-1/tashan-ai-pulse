@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Mutable demo pet state so live interactions in the video actually persist across frames!
 PET_PREFS = {
-    "name": "他山之石",
+    "name": "小玉",
     "skin": "auto",
     "visible": True,
     "updated_at": "2026-12-18T22:00:00+08:00",
@@ -404,7 +404,7 @@ class DemoHandler(BaseHTTPRequestHandler):
             body = {}
         if path == "/api/my/pet-prefs":
             if "name" in body:
-                PET_PREFS["name"] = str(body["name"]).strip()[:14] or "他山之石"
+                PET_PREFS["name"] = str(body["name"]).strip()[:14] or "小玉"
             if "skin" in body:
                 PET_PREFS["skin"] = str(body["skin"]).strip()
             if "visible" in body:

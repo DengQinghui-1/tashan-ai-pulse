@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROMO_DIR = ROOT / "promo"
 SCORING_DIR = PROMO_DIR / "scoring"
 BEAT_MAP_PATH = SCORING_DIR / "beat_map.json"
-MASTER_WAV_PATH = SCORING_DIR / "stems" / "lingchuang_master.wav"
+MASTER_WAV_PATH = SCORING_DIR / "selected_bgm_xiaoyu.wav"
 OUT_MP4 = PROMO_DIR / "tashan_ai_cowork_promo_16x9.mp4"
 SCORING_OUT_MP4 = SCORING_DIR / "out" / "tashan_lingchuang_master_16x9.mp4"
 PORT = 18899
@@ -146,6 +146,8 @@ def record_promo() -> Path:
                 record_video_size={"width": 1920, "height": 1080},
                 device_scale_factor=1,
             )
+            pet_manifest = (ROOT / "pet" / "manifest.json").read_text(encoding="utf-8")
+            context.add_init_script(f"window.tashanManifest = {pet_manifest};")
             page = context.new_page()
             page.goto(f"http://127.0.0.1:{PORT}/promo/stage.html", wait_until="load")
             # Anchor monotonic musical timeline `t = 0.000s` right when stage & Intro Card are painted!
@@ -184,7 +186,7 @@ def record_promo() -> Path:
             page.evaluate("""() => {
                 Stage.setHeroCopy(
                     "02 · 专属定制",
-                    "六种学科，<span class='hl'>六种色彩</span>",
+                    "多种学科，<span class='hl'>多种色彩</span>",
                     "右键随时换肤、起名，定制属于你的探索伙伴"
                 );
             }""")
@@ -213,7 +215,7 @@ def record_promo() -> Path:
                 Stage.setHeroCopy(
                     "03 · 轻量微窗",
                     "抬眼即见，<span class='hl'>不打扰专注</span>",
-                    "轻点展开今日人机动态，一键推开完整灵窗"
+                    "轻点查看今日 AI 使用轨迹，一键展开完整记录"
                 );
             }""")
 
@@ -233,8 +235,8 @@ def record_promo() -> Path:
                 Stage.setPetMode("docked");
                 Stage.showBrowser(true);
                 Stage.setTopCopy(
-                    "透过与 AI 的互动，照见自己的<span class='hl'>探索习惯与风格</span>",
-                    "独自做科研或写代码时，自动记录你的主力工具、偏爱模型与每日投入"
+                    "看清自己的 <span class='hl'>AI 使用习惯与节奏</span>",
+                    "自动记录主力工具、偏爱模型与每日投入，不打分，不内卷"
                 );
             }""")
 
@@ -246,8 +248,8 @@ def record_promo() -> Path:
             wait_until(t0, cues["act2_2_copy"])
             page.evaluate("""() => {
                 Stage.setTopCopy(
-                    "分清你在忙，还是 <span class='hl'>AI 在替你忙</span>",
-                    "记录你的每一次输入，也看见 AI 默默接力的每小时"
+                    "分开统计你与 <span class='hl'>AI 各自的工作时间</span>",
+                    "看见彼此的协作节律，也记得给自己留出空白、思考与休息"
                 );
             }""")
 
@@ -261,7 +263,7 @@ def record_promo() -> Path:
             page.evaluate("""() => {
                 Stage.setTopCopy(
                     "断开是私人伴侣，连入亦可见<span class='hl'>同伴与数字员工同行</span>",
-                    "人与 AI 皆为一等公民 · 各自独立探索，也能在同一片空间隔空同频"
+                    "人与 AI 皆为「一等公民」 · 各自独立探索，也能在同一片空间隔空同频"
                 );
             }""")
 
