@@ -1315,6 +1315,47 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     },
                 })
                 return
+            if path in ("/assets/promo_video.mp4", "/assets/clip_pet.mp4", "/assets/clip_dashboard.mp4"):
+                vmap = {
+                    "/assets/promo_video.mp4": APP_DIR / "docs" / "assets" / "tashan_ai_cowork_promo_16x9.mp4",
+                    "/assets/clip_pet.mp4": APP_DIR / "docs" / "assets" / "clip_pet.mp4",
+                    "/assets/clip_dashboard.mp4": APP_DIR / "docs" / "assets" / "clip_dashboard.mp4",
+                }
+                vpath = vmap[path]
+                if not vpath.is_file():
+                    self.send_json(404, {"error": "not_found"})
+                    return
+                total = vpath.stat().st_size
+                rng = self.headers.get("Range")
+                start, end = 0, total - 1
+                status = 200
+                if rng and rng.startswith("bytes="):
+                    m = re.match(r"bytes=(\d*)-(\d*)", rng.strip())
+                    if m:
+                        s_str, e_str = m.group(1), m.group(2)
+                        if s_str:
+                            start = int(s_str)
+                            end = int(e_str) if e_str else total - 1
+                        elif e_str:
+                            start = max(0, total - int(e_str))
+                        end = min(end, total - 1)
+                        if start <= end < total:
+                            status = 206
+                length = end - start + 1
+                with vpath.open("rb") as fh:
+                    fh.seek(start)
+                    chunk = fh.read(length)
+                self.send_response(status)
+                self.send_common_headers()
+                self.send_header("Content-Type", "video/mp4")
+                self.send_header("Accept-Ranges", "bytes")
+                if status == 206:
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.send_header("Content-Length", str(len(chunk)))
+                self.end_headers()
+                self.wfile.write(chunk)
+                return
             if path.startswith("/assets/sprites/") and path.endswith(".png"):
                 fname = path[len("/assets/sprites/"):]
                 if "/" not in fname and "\\" not in fname and re.fullmatch(r"[a-z0-9_]+\.png", fname):
@@ -2310,6 +2351,47 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "account_id": my_acct, "pet_prefs": prefs})
                 return
 
+            if path in ("/assets/promo_video.mp4", "/assets/clip_pet.mp4", "/assets/clip_dashboard.mp4"):
+                vmap = {
+                    "/assets/promo_video.mp4": APP_DIR / "docs" / "assets" / "tashan_ai_cowork_promo_16x9.mp4",
+                    "/assets/clip_pet.mp4": APP_DIR / "docs" / "assets" / "clip_pet.mp4",
+                    "/assets/clip_dashboard.mp4": APP_DIR / "docs" / "assets" / "clip_dashboard.mp4",
+                }
+                vpath = vmap[path]
+                if not vpath.is_file():
+                    self.send_json(404, {"error": "not_found"})
+                    return
+                total = vpath.stat().st_size
+                rng = self.headers.get("Range")
+                start, end = 0, total - 1
+                status = 200
+                if rng and rng.startswith("bytes="):
+                    m = re.match(r"bytes=(\d*)-(\d*)", rng.strip())
+                    if m:
+                        s_str, e_str = m.group(1), m.group(2)
+                        if s_str:
+                            start = int(s_str)
+                            end = int(e_str) if e_str else total - 1
+                        elif e_str:
+                            start = max(0, total - int(e_str))
+                        end = min(end, total - 1)
+                        if start <= end < total:
+                            status = 206
+                length = end - start + 1
+                with vpath.open("rb") as fh:
+                    fh.seek(start)
+                    chunk = fh.read(length)
+                self.send_response(status)
+                self.send_common_headers()
+                self.send_header("Content-Type", "video/mp4")
+                self.send_header("Accept-Ranges", "bytes")
+                if status == 206:
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{total}")
+                self.send_header("Cache-Control", "public, max-age=3600")
+                self.send_header("Content-Length", str(len(chunk)))
+                self.end_headers()
+                self.wfile.write(chunk)
+                return
             if path.startswith("/assets/sprites/") and path.endswith(".png"):
                 fname = path[len("/assets/sprites/"):]
                 if "/" not in fname and "\\" not in fname and re.fullmatch(r"[a-z0-9_]+\.png", fname):

@@ -825,7 +825,7 @@
     .pub-icon-link:hover { background: rgba(15, 42, 45, 0.06); color: var(--ink); }
     .pub-pill-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      height: 36px; padding: 0 16px;
+      height: 36px; padding: 0 16px; white-space: nowrap; flex-shrink: 0;
       border-radius: 999px; border: 1px solid rgba(15, 42, 45, 0.22);
       background: rgba(255, 255, 255, 0.92); color: var(--ink);
       font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none;
@@ -846,7 +846,7 @@
     .pub-pill-btn.primary:hover { filter: brightness(1.05); color: #fff; }
 
     .pub-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 62px 24px 72px; flex: 1; }
-    .hero-box { text-align: center; max-width: 820px; margin: 0 auto 44px; }
+    .hero-box { position: relative; z-index: 30; text-align: center; max-width: 820px; margin: 0 auto 44px; }
     .hero-eyebrow {
       display: inline-flex; align-items: center; gap: 7px;
       padding: 5px 14px; border-radius: 999px;
@@ -873,10 +873,10 @@
     /* MinerU-style Client Download Dropdown */
     .dl-wrap { position: relative; display: inline-block; }
     .dl-menu {
-      position: absolute; top: calc(100% + 8px); left: 0; min-width: 226px; z-index: 45;
-      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(20px);
-      border: 1px solid rgba(15, 42, 45, 0.09); border-radius: 16px;
-      padding: 6px; box-shadow: 0 18px 46px -12px rgba(15, 42, 45, 0.18);
+      position: absolute; top: calc(100% + 8px); left: 0; min-width: 236px; z-index: 90;
+      background: rgba(255, 255, 255, 0.98); backdrop-filter: blur(22px);
+      border: 1px solid rgba(15, 42, 45, 0.10); border-radius: 16px;
+      padding: 6px; box-shadow: 0 22px 54px -12px rgba(15, 42, 45, 0.22);
       text-align: left;
     }
     .dl-item {
@@ -890,7 +890,7 @@
     .dl-item small { display: block; font-size: 11px; color: var(--ink-3); font-weight: 400; margin-top: 1px; }
 
     .showcase-frame {
-      position: relative; max-width: 980px; margin: 0 auto 72px;
+      position: relative; z-index: 1; max-width: 980px; margin: 0 auto 72px;
       border-radius: 24px; padding: 12px;
       background: rgba(255, 255, 255, 0.78);
       backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
@@ -1131,10 +1131,78 @@
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
       font-size: 12px; color: var(--ink-3);
     }
+    /* Built-in Video Lightbox Modal & Looping Stage Clips */
+    .video-modal-mask {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(10, 18, 28, 0.78); backdrop-filter: blur(16px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .video-modal-box {
+      position: relative; width: 100%; max-width: 960px;
+      background: #0B1220; border-radius: 20px; padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 32px 90px -20px rgba(0, 0, 0, 0.65);
+    }
+    .video-modal-box video {
+      width: 100%; max-height: 78dvh; border-radius: 12px; display: block; background: #000;
+    }
+    .video-modal-close {
+      position: absolute; top: -14px; right: -14px;
+      width: 36px; height: 36px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(17, 24, 39, 0.92); color: #fff; font-size: 16px;
+      display: grid; place-items: center; cursor: pointer;
+    }
+    .stage-clip-video {
+      width: 100%; max-height: 295px; border-radius: 14px; display: block;
+      border: 1px solid rgba(15, 42, 45, 0.08);
+      box-shadow: 0 14px 36px -14px rgba(15, 42, 45, 0.16);
+      object-fit: cover; background: #F5F9F9;
+    }
+    .pub-mobile-nav {
+      display: none; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      gap: 6px; padding: 8px 14px; background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(18px); border-bottom: 1px solid rgba(15, 42, 45, 0.06);
+      scrollbar-width: none;
+    }
+    .pub-mobile-nav::-webkit-scrollbar { display: none; }
+    .pub-mobile-nav button {
+      border: 1px solid rgba(15, 42, 45, 0.08); background: rgba(255, 255, 255, 0.9);
+      padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500;
+      color: var(--ink-2); white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    }
+    .pub-mobile-nav button.active {
+      background: #111827; border-color: #111827; color: #fff; font-weight: 600;
+    }
+
     @media (max-width: 920px) {
       .pub-pill-nav { display: none; }
+      .pub-mobile-nav { display: flex; }
+      .pub-banner { padding: 8px 38px 8px 14px; font-size: 11.5px; line-height: 1.45; justify-content: flex-start; text-align: left; }
+      .pub-nav { height: 56px; }
+      .pub-nav-inner { padding: 0 14px; gap: 8px; }
+      .xiaoyu-logo { width: 32px; height: 32px; }
+      .xiaoyu-logo img { width: 32px; height: 32px; }
+      .pub-nav .top-title { font-size: 16px !important; }
+      .pub-cta-group { gap: 6px; }
+      .pub-cta-group .pub-icon-link { display: none; }
+      .pub-cta-group .pub-pill-btn { height: 32px; padding: 0 11px; font-size: 12px; }
+      .pub-main { padding: 26px 16px 48px; }
+      .hero-box { margin-bottom: 28px; }
+      .hero-eyebrow { font-size: 11px; padding: 4px 11px; margin-bottom: 16px; }
+      .hero-h1 { font-size: clamp(26px, 7.2vw, 36px); line-height: 1.2; margin-bottom: 12px; }
+      .hero-sub { font-size: 14px; line-height: 1.65; margin-bottom: 22px; }
+      .hero-actions { gap: 10px; }
+      .hero-actions .pub-pill-btn { height: 40px; padding: 0 18px; font-size: 13px; }
+      .dl-menu { left: 50%; transform: translateX(-50%); min-width: 244px; }
+      .showcase-frame { margin-bottom: 42px; padding: 8px; border-radius: 18px; }
+      .showcase-badge { bottom: 10px; left: 10px; padding: 6px 12px; font-size: 11.5px; }
+      .manifesto-band { padding: 44px 8px 50px; }
+      .manifesto-text { font-size: clamp(21px, 5.8vw, 28px); line-height: 1.45; }
+      .stepper-stage { min-height: 290px; padding: 16px; }
+      .stage-scene { padding: 16px; }
+      .dl-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .dl-plat-card { min-height: 136px; padding: 18px 12px; }
       .dual-grid, .tri-grid, .eco-layout, .pub-footer-grid { grid-template-columns: 1fr; }
-      .pub-main { padding: 32px 16px 48px; }
     }
 
   </style>
@@ -1193,6 +1261,15 @@
       </div>
     </header>
 
+    <!-- Mobile Pill Sub-Navigation -->
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="移动端官网导航">
+      <button type="button" data-pubpage="home" class="active">首页</button>
+      <button type="button" data-pubpage="client">客户端</button>
+      <button type="button" data-pubpage="plaza">广场</button>
+      <button type="button" data-pubpage="eco">生态</button>
+      <button type="button" data-pubpage="news">公告</button>
+    </nav>
+
     <main class="pub-main">
       <!-- ==================== VIEW 1: 首页 ==================== -->
       <div id="pubPageHome">
@@ -1237,11 +1314,11 @@
         </div>
 
         <div class="showcase-frame hero-stagger d4">
-          <div class="showcase-media">
+          <div class="showcase-media" id="openPromoVideoArea" style="cursor:pointer;">
             <img src="assets/promo_cover.png" alt="他山之石与桌面伙伴小玉界面预览" />
-            <a class="showcase-badge" href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4" target="_blank" rel="noopener">
+            <button type="button" class="showcase-badge" id="openPromoVideoBtn" style="border:none; cursor:pointer;">
               <span>▶ 观看 55s 产品演示</span>
-            </a>
+            </button>
           </div>
         </div>
 
@@ -1287,48 +1364,25 @@
                   <div class="orbit-chip"><span class="dot" style="width:8px; height:8px; background:#8B5CF6;"></span>仅传用量指标 · 零源码</div>
                 </div>
               </div>
-              <!-- Scene 1: Human vs AI 24h Rhythm -->
+              <!-- Scene 1: Real Looping Personal Dashboard Clip -->
               <div class="stage-scene" data-scene="1">
-                <div style="width:100%; max-width:460px; background:#fff; border:1px solid var(--border); border-radius:16px; padding:20px; box-shadow:0 14px 36px -16px rgba(15,42,45,0.12);">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-                    <strong style="font-size:14px;">今日人机协作节律</strong>
-                    <span class="pill t1">15m / 格</span>
-                  </div>
-                  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px;">
-                    <div style="padding:10px; border-radius:11px; background:rgba(63,158,159,0.08);"><div style="font-size:11px; color:var(--ink-3);">人交互时长</div><div class="mono" style="font-size:18px; font-weight:700; color:var(--t1-primary-deep);">5.6h</div></div>
-                    <div style="padding:10px; border-radius:11px; background:rgba(217,119,6,0.08);"><div style="font-size:11px; color:var(--ink-3);">AI 执行时长</div><div class="mono" style="font-size:18px; font-weight:700; color:#B45309;">7.8h</div></div>
-                    <div style="padding:10px; border-radius:11px; background:rgba(59,130,246,0.08);"><div style="font-size:11px; color:var(--ink-3);">人机杠杆</div><div class="mono" style="font-size:18px; font-weight:700; color:#1D4ED8;">1.4×</div></div>
-                  </div>
-                  <div style="display:flex; gap:3px; height:16px; margin-bottom:6px;">
-                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
-                    <span style="flex:2; border-radius:3px; background:#3F9E9F;"></span>
-                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
-                    <span style="flex:3; border-radius:3px; background:#3F9E9F;"></span>
-                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
-                    <span style="flex:2; border-radius:3px; background:#3F9E9F;"></span>
-                  </div>
-                  <div style="display:flex; gap:3px; height:16px;">
-                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
-                    <span style="flex:3; border-radius:3px; background:#E59A38;"></span>
-                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
-                    <span style="flex:4; border-radius:3px; background:#E59A38;"></span>
-                    <span style="flex:1; border-radius:3px; background:#E59A38;"></span>
-                  </div>
+                <video class="stage-clip-video" autoplay loop muted playsinline preload="metadata" poster="assets/promo_cover.png">
+                  <source src="assets/clip_dashboard.mp4" type="video/mp4" />
+                </video>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px;">
+                  <span class="pill t1">15 分钟刻度节律</span>
+                  <span class="pill">人机工作时长分开统计</span>
                 </div>
               </div>
-              <!-- Scene 2: Living Xiaoyu Skins & Poses -->
+              <!-- Scene 2: Real Looping Desktop Pet Xiaoyu Clip -->
               <div class="stage-scene" data-scene="2">
-                <div style="display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; margin-bottom:18px;">
-                  <img src="assets/sprites/skin_lapis.png" alt="青金小玉" style="width:74px; height:74px; object-fit:contain; animation:floatSlow 3.6s ease-in-out infinite;" />
-                  <img src="assets/sprites/pose_collab.png" alt="双玉击掌" style="width:104px; height:104px; object-fit:contain; animation:floatSlow 3.2s ease-in-out 0.4s infinite;" />
-                  <img src="assets/sprites/pose_yay.png" alt="欢呼小玉" style="width:78px; height:78px; object-fit:contain; animation:floatSlow 3.8s ease-in-out 0.8s infinite;" />
-                  <img src="assets/sprites/skin_gold.png" alt="鎏金小玉" style="width:74px; height:74px; object-fit:contain; animation:floatSlow 3.5s ease-in-out 1.2s infinite;" />
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                <video class="stage-clip-video" autoplay loop muted playsinline preload="metadata" poster="assets/promo_cover.png">
+                  <source src="assets/clip_pet.mp4" type="video/mp4" />
+                </video>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:12px;">
                   <span class="pill t1">6 套玉石皮肤</span>
                   <span class="pill">9 种灵动姿势</span>
-                  <span class="pill">古典专注曲库</span>
-                  <span class="pill">云端插件热更新</span>
+                  <span class="pill">右键换肤与插件热同步</span>
                 </div>
               </div>
               <!-- Scene 3: Personal + Team + Plaza -->
@@ -1730,6 +1784,15 @@
             </div>
           </div>
         </header>
+
+    <!-- Mobile Pill Sub-Navigation -->
+    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="移动端官网导航">
+      <button type="button" data-pubpage="home" class="active">首页</button>
+      <button type="button" data-pubpage="client">客户端</button>
+      <button type="button" data-pubpage="plaza">广场</button>
+      <button type="button" data-pubpage="eco">生态</button>
+      <button type="button" data-pubpage="news">公告</button>
+    </nav>
 
         <main class="container">
           <!-- Team Switcher & Management Bar (Visible in 'team' view) -->
@@ -4016,6 +4079,9 @@
       if ($("pubPageNav")) {
         $("pubPageNav").querySelectorAll("button[data-pubpage]").forEach(b => b.classList.toggle("active", b.dataset.pubpage === target));
       }
+      if ($("pubMobileNav")) {
+        $("pubMobileNav").querySelectorAll("button[data-pubpage]").forEach(b => b.classList.toggle("active", b.dataset.pubpage === target));
+      }
       if ($("heroDlMenu")) $("heroDlMenu").classList.add("hidden");
       if (target === "plaza") loadPublicPlaza();
       if (target === "eco") loadPublicPlugins();
@@ -4031,6 +4097,31 @@
         if (btn) setPubPage(btn.dataset.pubpage);
       };
     }
+    if ($("pubMobileNav")) {
+      $("pubMobileNav").onclick = (e) => {
+        const btn = e.target.closest("button[data-pubpage]");
+        if (btn) setPubPage(btn.dataset.pubpage);
+      };
+    }
+    // Built-in In-Page Video Lightbox Player (zero external jump)
+    function openPromoVideo() {
+      const m = $("promoVideoModal"), v = $("promoVideoEl");
+      if (!m || !v) return;
+      m.classList.remove("hidden");
+      if (!v.getAttribute("src")) v.setAttribute("src", "assets/promo_video.mp4");
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    }
+    function closePromoVideo() {
+      const m = $("promoVideoModal"), v = $("promoVideoEl");
+      if (v) { try { v.pause(); } catch {} }
+      if (m) m.classList.add("hidden");
+    }
+    if ($("openPromoVideoArea")) $("openPromoVideoArea").onclick = openPromoVideo;
+    if ($("openPromoVideoBtn")) $("openPromoVideoBtn").onclick = (e) => { e.stopPropagation(); openPromoVideo(); };
+    if ($("closePromoVideo")) $("closePromoVideo").onclick = closePromoVideo;
+    if ($("promoVideoModal")) $("promoVideoModal").onclick = (e) => { if (e.target === $("promoVideoModal")) closePromoVideo(); };
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePromoVideo(); });
     document.querySelectorAll("[data-go-pubpage]").forEach(el => {
       el.addEventListener("click", (e) => {
         e.preventDefault();
@@ -4202,5 +4293,12 @@
     checkAuth();
     setInterval(() => { if (!document.hidden && !$("appView").classList.contains("hidden")) fetchDashboard(); }, 30000);
   </script>
+  <!-- Built-in Video Player Lightbox -->
+  <div id="promoVideoModal" class="video-modal-mask hidden" role="dialog" aria-modal="true" aria-label="他山之石产品演示视频">
+    <div class="video-modal-box">
+      <button type="button" class="video-modal-close" id="closePromoVideo" aria-label="关闭播放器">✕</button>
+      <video id="promoVideoEl" controls playsinline preload="none" poster="assets/promo_cover.png"></video>
+    </div>
+  </div>
 </body>
 </html>
