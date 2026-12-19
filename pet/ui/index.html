@@ -420,10 +420,20 @@
   <div class="mini-panel" id="miniPanel">
     <!-- Monitor Body -->
     <div id="monitorBody" style="display:flex; flex-direction:column; gap:8px;">
-      <div class="mp-head" data-drag="1">
-        <div class="mp-title">
+      <div class="mp-head" data-drag="1" style="position:relative;">
+        <div class="mp-title" style="display:flex; align-items:center; gap:6px;">
           <span class="mp-dot" id="mpDot"></span>
           <span>小玉</span>
+          <button type="button" id="presenceBtn" data-nodrag="1" title="切换在线状态" style="display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:999px;border:1px solid rgba(15,42,45,0.12);background:rgba(255,255,255,0.88);font-size:10.5px;font-weight:600;color:#334155;cursor:pointer;">
+            <span id="presenceLabel">在线</span><span style="font-size:9px;opacity:0.65;">▾</span>
+          </button>
+        </div>
+        <div id="presenceMenu" style="display:none;position:absolute;left:42px;top:26px;z-index:80;min-width:128px;background:rgba(255,255,255,0.97);border:1px solid rgba(15,42,45,0.12);border-radius:11px;padding:4px;box-shadow:0 12px 28px -8px rgba(15,42,45,0.22);">
+          <button type="button" class="pres-opt" data-pres="online" style="width:100%;display:flex;align-items:center;gap:7px;padding:6px 9px;border:none;border-radius:7px;background:transparent;font-size:11.5px;color:#1E293B;cursor:pointer;text-align:left;"><span style="width:7px;height:7px;border-radius:50%;background:#22C55E;"></span>在线</button>
+          <button type="button" class="pres-opt" data-pres="focus" style="width:100%;display:flex;align-items:center;gap:7px;padding:6px 9px;border:none;border-radius:7px;background:transparent;font-size:11.5px;color:#1E293B;cursor:pointer;text-align:left;"><span style="width:7px;height:7px;border-radius:50%;background:#3B82F6;"></span>专注中</button>
+          <button type="button" class="pres-opt" data-pres="away" style="width:100%;display:flex;align-items:center;gap:7px;padding:6px 9px;border:none;border-radius:7px;background:transparent;font-size:11.5px;color:#1E293B;cursor:pointer;text-align:left;"><span style="width:7px;height:7px;border-radius:50%;background:#F59E0B;"></span>休息中</button>
+          <button type="button" class="pres-opt" data-pres="dnd" style="width:100%;display:flex;align-items:center;gap:7px;padding:6px 9px;border:none;border-radius:7px;background:transparent;font-size:11.5px;color:#1E293B;cursor:pointer;text-align:left;"><span style="width:7px;height:7px;border-radius:50%;background:#EF4444;"></span>免打扰</button>
+          <button type="button" class="pres-opt" data-pres="invisible" style="width:100%;display:flex;align-items:center;gap:7px;padding:6px 9px;border:none;border-radius:7px;background:transparent;font-size:11.5px;color:#64748B;cursor:pointer;text-align:left;"><span style="width:7px;height:7px;border-radius:50%;border:1.5px solid #94A3B8;background:transparent;"></span>隐身</button>
         </div>
         <div class="mp-head-r">
           <span class="mp-sub mono" id="mpSyncTime">--:--</span>
@@ -819,21 +829,68 @@ function applyVisualState() {
     node.textContent = String(value || "");
     return node.innerHTML;
   };
+  const PRES_META = {
+    online: { label: "在线", color: "#22C55E" },
+    focus: { label: "专注中", color: "#3B82F6" },
+    away: { label: "休息中", color: "#F59E0B" },
+    dnd: { label: "免打扰", color: "#EF4444" },
+    invisible: { label: "隐身", color: "#94A3B8" },
+    offline: { label: "离线", color: "#CBD5E1" },
+  };
+  const myPres = (m && m.presence && PRES_META[m.presence]) ? m.presence : "online";
+  const pm = PRES_META[myPres];
+  const mpDotEl = document.getElementById("mpDot");
+  const presLblEl = document.getElementById("presenceLabel");
+  if (mpDotEl) mpDotEl.style.background = pm.color;
+  if (presLblEl) presLblEl.textContent = pm.label;
+
   if (members.length) {
-    list.innerHTML = members.slice(0, 6).map(x => `
-      <div class="mp-member">
+    list.innerHTML = members.slice(0, 6).map(x => {
+      const xp = x.presence || (x.is_online ? "online" : "offline");
+      const xm = PRES_META[xp] || PRES_META.offline;
+      const pTag = (xp !== "online" && xp !== "offline") ? `<span style="font-size:9.5px;color:${xm.color};font-weight:600;margin-left:3px;">${xm.label}</span>` : "";
+      return `
+      <div class="mp-member" title="${text(xm.label)}">
         <div class="mp-member-l">
-          <span style="width:6px;height:6px;border-radius:50%;background:${x.is_online ? '#22C55E' : '#CBD5E1'};flex-shrink:0;"></span>
-          <span class="mp-member-name">${text(x.display_name || x.username)}${x.kind === 'agent' ? ' 🤖' : ''}</span>
+          <span style="width:6px;height:6px;border-radius:50%;background:${xm.color};flex-shrink:0;"></span>
+          <span class="mp-member-name">${text(x.display_name || x.username)}${x.kind === 'agent' ? ' 🤖' : ''}${pTag}</span>
           <span class="mp-member-status">${text(x.status_text)}</span>
         </div>
         <span class="mp-member-tok mono">${fmtTok(x.today_tokens)}</span>
-      </div>
-    `).join("");
+      </div>`;
+    }).join("");
   } else {
     list.textContent = d.team ? "暂无团队动态" : "离线时仅显示本机用量";
   }
 }
+
+// QQ-style 5-state Presence Switcher in mini-panel top-left
+(function initPresenceMenu() {
+  const btn = document.getElementById("presenceBtn");
+  const menu = document.getElementById("presenceMenu");
+  if (!btn || !menu) return;
+  const LABELS = { online: "在线", focus: "专注中", away: "休息中", dnd: "免打扰", invisible: "隐身" };
+  const COLORS = { online: "#22C55E", focus: "#3B82F6", away: "#F59E0B", dnd: "#EF4444", invisible: "#94A3B8" };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    menu.style.display = menu.style.display === "block" ? "none" : "block";
+  });
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target) && e.target !== btn) menu.style.display = "none";
+  });
+  menu.querySelectorAll(".pres-opt").forEach(opt => {
+    opt.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const pr = opt.getAttribute("data-pres") || "online";
+      menu.style.display = "none";
+      const lbl = document.getElementById("presenceLabel");
+      const dot = document.getElementById("mpDot");
+      if (lbl) lbl.textContent = LABELS[pr] || "在线";
+      if (dot) dot.style.background = COLORS[pr] || "#22C55E";
+      try { window.webkit.messageHandlers.pet.postMessage({ action: "setPresence", presence: pr }); } catch {}
+    });
+  });
+})();
 
 window.onPetData = function(data) {
   lastData = data;

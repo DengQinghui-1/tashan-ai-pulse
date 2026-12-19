@@ -267,6 +267,7 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
                 "account_email": acct_email,
                 "member_type": member_type,
                 "status_text": str((profiles.get(acct_id) or {}).get("status_text") or ""),
+                "presence": str((profiles.get(acct_id) or {}).get("presence") or "online"),
                 "pet_prefs": dict((profiles.get(acct_id) or {}).get("pet_prefs") or {"name": DEFAULT_PET_NAME, "skin": "auto", "visible": True}),
                 "last_active_at": "",
                 "scopes": {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()},
@@ -1274,20 +1275,24 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     at = ((a.get("scopes") or {}).get("today") or {})
                     tok = int(at.get("input") or 0) + int(at.get("output") or 0)
                     team_today_tokens += tok
-                    is_on = (a.get("online_devices") or 0) > 0
+                    raw_p = str(a.get("presence") or "online")
+                    is_on = ((a.get("online_devices") or 0) > 0) and (raw_p != "invisible")
                     if is_on:
                         active_count += 1
+                    vis_p = raw_p if is_on else "offline"
                     active_list.append({
                         "display_name": a.get("account_name") or a.get("account_id") or "",
                         "username": a.get("account_id") or "",
                         "kind": a.get("member_type") or "human",
                         "status_text": a.get("status_text") or "",
+                        "presence": vis_p,
                         "today_tokens": tok,
                         "is_online": is_on,
                     })
                 active_list.sort(key=lambda x: (not x["is_online"], -x["today_tokens"]))
                 m_act_today = (my_acct or {}).get("activity_today") or {}
                 m_pet_prefs = (my_acct or {}).get("pet_prefs") or {"name": DEFAULT_PET_NAME, "skin": "auto", "visible": True}
+                m_presence = str((my_acct or {}).get("presence") or "online")
                 inbox_summary = get_inbox_summary(data_dir, my_acct_id)
                 self.send_json(200, {
                     "dashboard_url": os.environ.get("PUBLIC_BASE_URL", "https://preview.tashan.ac.cn/quota").rstrip("/") + "/",
@@ -1297,6 +1302,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "display_name": (my_acct or {}).get("account_name") or "本机",
                         "username": my_acct_id,
                         "status_text": (my_acct or {}).get("status_text") or "",
+                        "presence": m_presence,
                         "today_input": int(m_today.get("input") or 0),
                         "today_output": int(m_today.get("output") or 0),
                         "today_cache": int(m_today.get("cache_read") or 0),
@@ -2350,6 +2356,47 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     p_map[my_acct] = cur_p
                     atomic_write_json(pf_file, pf)
                 self.send_json(200, {"ok": True, "account_id": my_acct, "status_text": status_text})
+                return
+
+            if path == "/api/my/set-presence":
+                auth = self.headers.get("Authorization", "")
+                bearer = auth[7:].strip() if auth.startswith("Bearer ") else ""
+                my_acct = ""
+                if bearer:
+                    devs = read_json(registry_file, {"devices": {}}).get("devices") or {}
+                    for _did, meta in devs.items():
+                        tok_val = str(meta.get("ingest_token") or "")
+                        if tok_val and hmac.compare_digest(tok_val, bearer):
+                            my_acct = str(meta.get("account_id") or "")
+                            break
+                    if not my_acct:
+                        self.send_json(401, {"error": "invalid_token"})
+                        return
+                else:
+                    user = self.get_current_user()
+                    if not user:
+                        self.send_json(401, {"error": "unauthorized"})
+                        return
+                    uname = str(user.get("u") or "").lower()
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    my_acct = str((ureg.get(uname) or {}).get("account_id") or "")
+                    if not my_acct:
+                        self.send_json(400, {"error": "当前账号尚未关联成员设备"})
+                        return
+                presence = str(body.get("presence") or "online").strip().lower()
+                if presence not in {"online", "focus", "away", "dnd", "invisible"}:
+                    self.send_json(400, {"error": "不支持的状态值"})
+                    return
+                with _STORE_LOCK:
+                    pf_file = data_dir / "profiles.json"
+                    pf = read_json(pf_file, {"profiles": {}})
+                    p_map = pf.setdefault("profiles", {})
+                    cur_p = dict(p_map.get(my_acct) or {})
+                    cur_p["presence"] = presence
+                    cur_p["updated_at"] = now_iso()
+                    p_map[my_acct] = cur_p
+                    atomic_write_json(pf_file, pf)
+                self.send_json(200, {"ok": True, "account_id": my_acct, "presence": presence})
                 return
 
             if path == "/api/my/pet-prefs":

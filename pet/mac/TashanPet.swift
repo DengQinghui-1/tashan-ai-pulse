@@ -233,6 +233,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             if let sk = body["skin"] as? String { payload["skin"] = sk }
             if let vis = body["visible"] as? Bool { payload["visible"] = vis }
             pushPrefsToCloud(payload)
+        case "setPresence":
+            if let pr = body["presence"] as? String, !pr.isEmpty {
+                pushPresenceToCloud(pr)
+            }
         case "resetPos":
             resetPosition()
         case "copyText":
@@ -681,6 +685,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         pending.merge(payload) { _, new in new }
         revision &+= 1
         fetchAndPushData()
+    }
+
+    func pushPresenceToCloud(_ presence: String) {
+        let creds = discoverCredentials()
+        guard let token = creds.token, !token.isEmpty,
+              let url = URL(string: creds.baseUrl + "/api/my/set-presence") else { return }
+        var req = URLRequest(url: url, timeoutInterval: 10)
+        req.httpMethod = "POST"
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["presence": presence])
+        URLSession.shared.dataTask(with: req) { [weak self] _, _, _ in
+            DispatchQueue.main.async { self?.fetchAndPushData() }
+        }.resume()
     }
 
     func drain() {

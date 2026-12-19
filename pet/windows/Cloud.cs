@@ -26,14 +26,20 @@ namespace TashanStone
         [DataMember] public int today_human_turns;
         [DataMember] public int last_seen_sec_ago;
         [DataMember] public string top_model;
+        [DataMember] public string presence;
     }
     [DataContract] internal sealed class Teammate
     {
         [DataMember] public string display_name;
         [DataMember] public string kind;
         [DataMember] public string status_text;
+        [DataMember] public string presence;
         [DataMember] public bool is_online;
         [DataMember] public long today_tokens;
+    }
+    [DataContract] internal sealed class PresenceUpdate
+    {
+        [DataMember] public string presence;
     }
     [DataContract] internal sealed class Team
     {
@@ -152,6 +158,24 @@ namespace TashanStone
                         throw new InvalidDataException();
                     return sum;
                 }
+            }
+        }
+
+        internal static void SetPresence(Connection connection, string presence)
+        {
+            if(!connection.Online || String.IsNullOrEmpty(presence)) return;
+            var req=(HttpWebRequest)WebRequest.Create(connection.Site+"api/my/set-presence");
+            req.AllowAutoRedirect=false;
+            req.Method="POST";
+            req.Timeout=8000; req.ReadWriteTimeout=8000;
+            req.Accept="application/json"; req.UserAgent="TashanPet-Windows/1.2";
+            req.Headers[HttpRequestHeader.Authorization]="Bearer "+connection.Token;
+            req.ContentType="application/json; charset=utf-8";
+            var bytes=Encode(new PresenceUpdate { presence=presence });
+            req.ContentLength=bytes.Length;
+            using (var s=req.GetRequestStream()) s.Write(bytes,0,bytes.Length);
+            using (var res=(HttpWebResponse)req.GetResponse()) {
+                if(res.StatusCode!=HttpStatusCode.OK) throw new InvalidDataException();
             }
         }
 

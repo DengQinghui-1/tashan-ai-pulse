@@ -594,8 +594,21 @@ def main() -> int:
     p.add_argument("--cache-file", default=str(Path.home() / ".tashan-quota" / "scan_cache.json"))
     p.add_argument("--fetch-quota", action="store_true", help="Also run `agy usage` if installed")
     p.add_argument("--agy-proxy", default="", help="Optional HTTP proxy for `agy usage`")
+    p.add_argument("--status", choices=["online", "focus", "away", "dnd", "invisible"], default="", help="Set presence status (online/focus/away/dnd/invisible) and exit")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
+
+    if args.status:
+        pres_url = args.server.rsplit("/api/ingest", 1)[0].rstrip("/") + "/api/my/set-presence"
+        req = urllib.request.Request(
+            pres_url,
+            data=json.dumps({"presence": args.status}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {args.token}", "User-Agent": "tashan-quota-agent/2.2"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            print(f"OK ({resp.status}) presence={args.status}: {resp.read().decode('utf-8', errors='replace')[:200]}")
+        return 0
 
     if args.ledger:
         data = collect_from_ledger(Path(args.ledger).expanduser(), Path(args.cache_file).expanduser())

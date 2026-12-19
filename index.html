@@ -2593,6 +2593,20 @@
     nicknameInput.addEventListener("input", updateNameCount);
     $("nicknameCancel").onclick = () => nicknameDialog.close();
     nicknameDialog.oncancel = e => { if (nicknameInput.readOnly) e.preventDefault(); };
+    $("accountsList").addEventListener("change", async e => {
+      const sel = e.target.closest("select[data-set-presence]");
+      if (!sel) return;
+      const presence = sel.value;
+      sel.disabled = true;
+      try {
+        await fetch("api/my/set-presence", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ presence }),
+        });
+        await fetchDashboard();
+      } catch {} finally { sel.disabled = false; }
+    });
     $("accountsList").addEventListener("click", e => {
       if (!e.target.closest("[data-edit-member]") || !state.data) return;
       const mine = state.data.accounts.find(a => a.account_id === state.data.my_account_id);
@@ -2807,6 +2821,20 @@
         card.querySelectorAll("button").forEach(btn => btn.disabled = false);
       }
     }
+    $("accountsList").addEventListener("change", async e => {
+      const sel = e.target.closest("select[data-set-presence]");
+      if (!sel) return;
+      const presence = sel.value;
+      sel.disabled = true;
+      try {
+        await fetch("api/my/set-presence", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ presence }),
+        });
+        await fetchDashboard();
+      } catch {} finally { sel.disabled = false; }
+    });
     $("accountsList").addEventListener("click", e => {
       if (!e.target.closest("[data-open-pet]")) return;
       setActiveView("xiaoyu");
@@ -3623,10 +3651,30 @@
           </div>
         ` : "";
 
+        const isMyCard = Boolean(myAcctId && a.account_id === myAcctId);
+        const PRES_WEB = {
+          online: { label: "🟢 在线", color: "#22C55E" },
+          focus: { label: "⚡ 专注中", color: "#3B82F6" },
+          away: { label: "🌙 休息中", color: "#F59E0B" },
+          dnd: { label: "⛔ 免打扰", color: "#EF4444" },
+          invisible: { label: "👻 隐身", color: "#94A3B8" },
+        };
+        const rawP = a.presence || "online";
+        const isOnlineAcct = (a.online_devices || 0) > 0 && rawP !== "invisible";
+        const presSelHtml = isMyCard
+          ? `<select data-set-presence style="height:22px;padding:0 6px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,0.92);font-size:11px;font-weight:600;color:var(--ink);cursor:pointer;">
+               <option value="online"${rawP==='online'?' selected':''}>🟢 在线</option>
+               <option value="focus"${rawP==='focus'?' selected':''}>⚡ 专注中</option>
+               <option value="away"${rawP==='away'?' selected':''}>🌙 休息中</option>
+               <option value="dnd"${rawP==='dnd'?' selected':''}>⛔ 免打扰</option>
+               <option value="invisible"${rawP==='invisible'?' selected':''}>👻 隐身</option>
+             </select>`
+          : (isOnlineAcct && rawP !== "online" && PRES_WEB[rawP]
+              ? `<span class="pill" style="font-size:10.5px;color:${PRES_WEB[rawP].color};border:1px solid ${PRES_WEB[rawP].color}33;background:${PRES_WEB[rawP].color}12;">${PRES_WEB[rawP].label}</span>`
+              : "");
         const roleTag = a.member_type === "agent"
           ? `<span class="pill t1">数字员工</span>`
           : "";
-        const isMyCard = Boolean(myAcctId && a.account_id === myAcctId);
         const statusBtn = isMyCard
           ? `<button class="chip-btn" style="height:22px; padding:0 7px; font-size:11px;" data-edit-status="${esc(a.status_text || '')}">${a.status_text ? '改状态' : '+ 近期在探索'}</button>`
           : "";
@@ -3659,6 +3707,7 @@
               <div>
                 <div class="acct-name">
                   ${esc(a.account_name)}
+                  ${presSelHtml}
                   ${roleTag}
                   ${isMyCard ? '<button class="chip-btn nickname-edit" type="button" data-edit-member aria-haspopup="dialog">改成员昵称</button>' : ''}
                   ${statusBtn}

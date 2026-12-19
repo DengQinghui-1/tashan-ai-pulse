@@ -94,6 +94,7 @@ namespace TashanStone
             }
             Find<Button>("Fold").Click += delegate { Panel(false,false); };
             Find<Button>("Refresh").Click += delegate { Sync(null); };
+            Find<Button>("PresenceBtn").Click += delegate { ShowPresenceMenu(); };
             Find<Button>("Settings").Click += delegate { Panel(!editing,true); };
             Find<Button>("Open").Click += delegate { Open(); };
             Find<Button>("CopyLetter").Click += delegate {
@@ -246,6 +247,7 @@ namespace TashanStone
             if (open && !editing) Find<ScrollViewer>("MonitorScroll").ScrollToTop();
             Find<StackPanel>("Prefs").Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
             Find<Button>("Refresh").Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
+            Find<Button>("PresenceBtn").Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
             Find<Button>("Settings").Background = editing ? ColorOf("#CFE9DE") : Brushes.Transparent;
             Text("Heading", editing ? "桌宠设置" : Config.product);
             Text("Chevron", open ? "\uE70D" : "\uE70E");
@@ -330,8 +332,60 @@ namespace TashanStone
                 Find<ScrollViewer>("LetterScroll").ScrollToTop();
             }
         }
+        static string PresenceColor(string p, bool online)
+        {
+            if (p == "focus") return "#3B82F6";
+            if (p == "away") return "#F59E0B";
+            if (p == "dnd") return "#EF4444";
+            if (p == "invisible") return "#94A3B8";
+            return online ? "#22C55E" : "#BCCFC9";
+        }
+        static string PresenceLabel(string p)
+        {
+            if (p == "focus") return "专注中";
+            if (p == "away") return "休息中";
+            if (p == "dnd") return "免打扰";
+            if (p == "invisible") return "隐身";
+            return "在线";
+        }
+        void UpdatePresenceBtn(string p)
+        {
+            var btn = Find<Button>("PresenceBtn");
+            btn.Content = "● " + PresenceLabel(p) + " ▾";
+            btn.Foreground = ColorOf(PresenceColor(p, true));
+        }
+        void ShowPresenceMenu()
+        {
+            var btn = Find<Button>("PresenceBtn");
+            var cm = new ContextMenu();
+            var items = new[] {
+                new[] { "online", "●  在线" },
+                new[] { "focus", "●  专注中" },
+                new[] { "away", "●  休息中" },
+                new[] { "dnd", "●  免打扰" },
+                new[] { "invisible", "○  隐身" },
+            };
+            foreach (var it in items) {
+                string key = it[0];
+                var mi = new MenuItem { Header = it[1] };
+                mi.Click += delegate {
+                    UpdatePresenceBtn(key);
+                    var conn = LoadConnection();
+                    System.Threading.ThreadPool.QueueUserWorkItem(delegate {
+                        try { if (conn != null) Cloud.SetPresence(conn, key); } catch { }
+                        Win.Dispatcher.BeginInvoke(new Action(delegate { Sync(null); }));
+                    });
+                };
+                cm.Items.Add(mi);
+            }
+            cm.PlacementTarget = btn;
+            cm.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            cm.IsOpen = true;
+        }
+
         void RenderTeam(Team team, Member member)
         {
+            if (member != null && !String.IsNullOrEmpty(member.presence)) UpdatePresenceBtn(member.presence);
             var list = Find<StackPanel>("Members");
             list.Children.Clear();
             string model = member == null ? null : member.top_model;
@@ -345,7 +399,7 @@ namespace TashanStone
                     if (list.Children.Count>=6) break;
                     var row = new DockPanel { Margin=new Thickness(0,3,2,3) };
                     var dot=new System.Windows.Shapes.Ellipse { Width=6, Height=6, Margin=new Thickness(0,0,7,0),
-                        Fill=ColorOf(person.is_online ? "#239879" : "#BCCFC9") };
+                        Fill=ColorOf(PresenceColor(person.presence, person.is_online)) };
                     row.Children.Add(dot);
                     var count=new TextBlock { Text=Amount(person.today_tokens), FontFamily=new FontFamily("Consolas"),
                         VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(7,0,0,0) };
