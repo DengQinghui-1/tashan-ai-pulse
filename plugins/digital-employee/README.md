@@ -28,8 +28,8 @@
 通过这款「小玉」开源插件，我们实现了**「入口开源、内核闭源、授权可控、零门槛部署」**：
 
 - **在小玉里直接激活**：无需记任何网址或 Git 凭据，打开插件输入组织颁发的邀请码（如 `TSDE-XXXX-XXXX`）即可校验授权；
-- **15 分钟一次性签名包**：校验通过后，授权服务签发单次消费的短效下载链接与 SHA256 校验值，不暴露任何私有仓库长期凭据；
-- **一键交给本地 AI**：点击「一键复制给我的 AI」，粘贴给本机的 Antigravity / Codex / Claude Code，由智能体自动完成下载、解压、引导配置 `config.yaml` 与 `soul/SOUL.md`，并运行 `doctor.py` 体检上线。
+- **零源码服务端 + 原生闭源二进制**：全套眼/手/耳/跨机通道器官均在私有仓库通过 Nuitka 编译为 `macos-arm64` / `linux-x64` / `windows-x64` 单一原生二进制 `tashan-de`，校验通过后签发 15 分钟单次消费下载链接与 SHA256，并实行硬件设备指纹绑定 + 24 小时在线续租与一键吊销；
+- **一键交给本地 AI（支持 Windows WSL2 本地常驻）**：点击「一键复制给我的 AI」，粘贴给本机的 Antigravity / Codex / Claude Code，由智能体自动完成下载、校验、`tashan-de activate` 设备激活、`tashan-de setup && tashan-de doctor` 体检上线；Windows 主力机还可通过 `tashan-de bootstrap-wsl init` 一键生成 WSL2 零服务器 7×24 本地常驻环境。
 
 ---
 
