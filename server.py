@@ -1315,7 +1315,33 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     },
                 })
                 return
-            if path in ("/assets/promo_cover.png", "/assets/tashan.svg", "/assets/pet_working.png", "/assets/qr_kechuang.png", "/assets/qr_wechat_official.jpg", "/downloads/TashanStone-macOS-arm64.dmg"):
+            if path.startswith("/assets/sprites/") and path.endswith(".png"):
+                fname = path[len("/assets/sprites/"):]
+                if "/" not in fname and "\\" not in fname and re.fullmatch(r"[a-z0-9_]+\.png", fname):
+                    spath = APP_DIR / "pet" / "assets" / "sprites" / fname
+                    if spath.is_file():
+                        body = spath.read_bytes()
+                        self.send_response(200)
+                        self.send_common_headers()
+                        self.send_header("Content-Type", "image/png")
+                        self.send_header("Cache-Control", "public, max-age=3600")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                self.send_json(404, {"error": "not_found"})
+                return
+            if path in (
+                "/assets/promo_cover.png",
+                "/assets/tashan.svg",
+                "/assets/pet_working.png",
+                "/assets/qr_kechuang.png",
+                "/assets/qr_wechat_official.jpg",
+                "/downloads/TashanStone-macOS-arm64.dmg",
+                "/downloads/TashanStone-Windows-x64.exe",
+                "/downloads/TashanStone-Linux.tar.gz",
+                "/downloads/install-linux.sh",
+            ):
                 asset_map = {
                     "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png", ""),
                     "/assets/tashan.svg": (APP_DIR / "docs" / "assets" / "tashan.svg", "image/svg+xml", ""),
@@ -1323,6 +1349,9 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     "/assets/qr_kechuang.png": (APP_DIR / "docs" / "assets" / "qr_kechuang.png", "image/png", ""),
                     "/assets/qr_wechat_official.jpg": (APP_DIR / "docs" / "assets" / "qr_wechat_official.jpg", "image/jpeg", ""),
                     "/downloads/TashanStone-macOS-arm64.dmg": (APP_DIR / "docs" / "releases" / "TashanStone-macOS-arm64.dmg", "application/octet-stream", "TashanStone-macOS-arm64.dmg"),
+                    "/downloads/TashanStone-Windows-x64.exe": (APP_DIR / "docs" / "releases" / "TashanStone-Windows-x64.exe", "application/octet-stream", "TashanStone-Windows-x64.exe"),
+                    "/downloads/TashanStone-Linux.tar.gz": (APP_DIR / "docs" / "releases" / "TashanStone-Linux.tar.gz", "application/gzip", "TashanStone-Linux.tar.gz"),
+                    "/downloads/install-linux.sh": (APP_DIR / "docs" / "releases" / "install-linux.sh", "text/plain; charset=utf-8", ""),
                 }
                 apath, ctype, dl_name = asset_map[path]
                 if not apath.is_file():
@@ -2281,7 +2310,33 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "account_id": my_acct, "pet_prefs": prefs})
                 return
 
-            if path in ("/assets/promo_cover.png", "/assets/tashan.svg", "/assets/pet_working.png", "/assets/qr_kechuang.png", "/assets/qr_wechat_official.jpg", "/downloads/TashanStone-macOS-arm64.dmg"):
+            if path.startswith("/assets/sprites/") and path.endswith(".png"):
+                fname = path[len("/assets/sprites/"):]
+                if "/" not in fname and "\\" not in fname and re.fullmatch(r"[a-z0-9_]+\.png", fname):
+                    spath = APP_DIR / "pet" / "assets" / "sprites" / fname
+                    if spath.is_file():
+                        body = spath.read_bytes()
+                        self.send_response(200)
+                        self.send_common_headers()
+                        self.send_header("Content-Type", "image/png")
+                        self.send_header("Cache-Control", "public, max-age=3600")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                self.send_json(404, {"error": "not_found"})
+                return
+            if path in (
+                "/assets/promo_cover.png",
+                "/assets/tashan.svg",
+                "/assets/pet_working.png",
+                "/assets/qr_kechuang.png",
+                "/assets/qr_wechat_official.jpg",
+                "/downloads/TashanStone-macOS-arm64.dmg",
+                "/downloads/TashanStone-Windows-x64.exe",
+                "/downloads/TashanStone-Linux.tar.gz",
+                "/downloads/install-linux.sh",
+            ):
                 asset_map = {
                     "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png", ""),
                     "/assets/tashan.svg": (APP_DIR / "docs" / "assets" / "tashan.svg", "image/svg+xml", ""),
@@ -2289,6 +2344,9 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     "/assets/qr_kechuang.png": (APP_DIR / "docs" / "assets" / "qr_kechuang.png", "image/png", ""),
                     "/assets/qr_wechat_official.jpg": (APP_DIR / "docs" / "assets" / "qr_wechat_official.jpg", "image/jpeg", ""),
                     "/downloads/TashanStone-macOS-arm64.dmg": (APP_DIR / "docs" / "releases" / "TashanStone-macOS-arm64.dmg", "application/octet-stream", "TashanStone-macOS-arm64.dmg"),
+                    "/downloads/TashanStone-Windows-x64.exe": (APP_DIR / "docs" / "releases" / "TashanStone-Windows-x64.exe", "application/octet-stream", "TashanStone-Windows-x64.exe"),
+                    "/downloads/TashanStone-Linux.tar.gz": (APP_DIR / "docs" / "releases" / "TashanStone-Linux.tar.gz", "application/gzip", "TashanStone-Linux.tar.gz"),
+                    "/downloads/install-linux.sh": (APP_DIR / "docs" / "releases" / "install-linux.sh", "text/plain; charset=utf-8", ""),
                 }
                 apath, ctype, dl_name = asset_map[path]
                 if not apath.is_file():

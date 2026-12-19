@@ -68,41 +68,74 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(36, 130, 101, 0.42); }
       50% { box-shadow: 0 0 0 5px rgba(36, 130, 101, 0); }
     }
-    @keyframes heroShimmer {
+    @keyframes heroAurora {
       0% { background-position: 0% 50%; }
       50% { background-position: 100% 50%; }
       100% { background-position: 0% 50%; }
     }
+    @keyframes heroBlurReveal {
+      0% { opacity: 0; filter: blur(10px); transform: translateY(22px) scale(0.985); }
+      100% { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
+    }
     @keyframes xiaoyuBreath {
       0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-2px) scale(1.05); }
+      50% { transform: translateY(-2.5px) scale(1.045); }
     }
-    @keyframes heroRise {
-      from { opacity: 0; transform: translateY(18px); }
-      to { opacity: 1; transform: translateY(0); }
+    @keyframes xiaoyuSwap {
+      0% { transform: scale(0.76) rotate(-7deg); opacity: 0.45; }
+      60% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
+    @keyframes haloDrift {
+      0%, 100% { transform: translate(-50%, 0) scale(1); opacity: 0.65; }
+      50% { transform: translate(-50%, -8px) scale(1.06); opacity: 0.92; }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes stepBarFill {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    /* Borderless living Xiaoyu logo (transparent PNG, zero frame) */
     .xiaoyu-logo {
-      width: 36px; height: 36px; border-radius: 11px;
-      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.95), rgba(63,158,159,0.16));
-      border: 1px solid rgba(63, 158, 159, 0.22);
-      box-shadow: 0 4px 12px -4px rgba(38, 110, 112, 0.28), inset 0 1px 0 rgba(255,255,255,0.9);
-      display: grid; place-items: center; flex-shrink: 0; overflow: hidden;
-      transition: transform 0.24s var(--ease-apple), box-shadow 0.4s ease;
+      position: relative;
+      width: 40px; height: 40px;
+      display: grid; place-items: center; flex-shrink: 0;
+      background: transparent; border: none; box-shadow: none;
+      overflow: visible; cursor: pointer;
     }
     .xiaoyu-logo img {
-      width: 30px; height: 30px; object-fit: contain; display: block;
+      width: 40px; height: 40px; object-fit: contain; display: block;
+      filter: drop-shadow(0 4px 10px rgba(31, 108, 110, 0.20));
       animation: xiaoyuBreath 3.4s ease-in-out infinite;
-      transition: filter 1.2s ease, transform 0.25s var(--ease-apple);
+      transition: transform 0.25s var(--ease-apple);
     }
-    .top-brand:hover .xiaoyu-logo { transform: scale(1.08) rotate(-3deg); }
-    .hero-stagger { animation: heroRise 0.72s var(--ease-apple) both; }
-    .hero-stagger.d1 { animation-delay: 0.06s; }
-    .hero-stagger.d2 { animation-delay: 0.14s; }
-    .hero-stagger.d3 { animation-delay: 0.22s; }
-    .hero-stagger.d4 { animation-delay: 0.30s; }
+    .xiaoyu-logo img.swapping {
+      animation: xiaoyuSwap 0.46s var(--ease-apple) forwards;
+    }
+    .top-brand:hover .xiaoyu-logo img { transform: scale(1.12) translateY(-2px); }
+    .xiaoyu-mini-bubble {
+      position: absolute; left: 0; top: calc(100% + 6px); transform: translateY(-4px);
+      white-space: nowrap; pointer-events: none; z-index: 60;
+      padding: 5px 11px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(14px);
+      border: 1px solid rgba(63, 158, 159, 0.24);
+      box-shadow: 0 8px 22px -6px rgba(15, 42, 45, 0.16);
+      font-size: 11.5px; font-weight: 500; color: var(--ink);
+      opacity: 0; transition: opacity 0.24s var(--ease-apple), transform 0.24s var(--ease-apple);
+    }
+    .xiaoyu-mini-bubble.show { opacity: 1; transform: translateY(0); }
+
+    .hero-stagger { animation: heroBlurReveal 0.85s var(--ease-apple) both; }
+    .hero-stagger.d1 { animation-delay: 0.08s; }
+    .hero-stagger.d2 { animation-delay: 0.18s; }
+    .hero-stagger.d3 { animation-delay: 0.28s; }
+    .hero-stagger.d4 { animation-delay: 0.38s; }
     .reveal-up {
-      opacity: 0; transform: translateY(22px);
-      transition: opacity 0.65s var(--ease-apple), transform 0.65s var(--ease-apple);
+      opacity: 0; transform: translateY(28px);
+      transition: opacity 0.72s var(--ease-apple), transform 0.72s var(--ease-apple);
     }
     .reveal-up.in-view { opacity: 1; transform: translateY(0); }
     .user-menu-wrap { position: relative; display: inline-block; }
@@ -822,11 +855,11 @@
       box-shadow: 0 2px 10px -4px rgba(15, 42, 45, 0.08); margin-bottom: 22px;
     }
     .hero-h1 {
-      font-family: var(--font-display); font-size: clamp(36px, 4.8vw, 54px);
-      font-weight: 700; line-height: 1.16; letter-spacing: -0.028em;
-      background: linear-gradient(92deg, #1E7E80 0%, #389FA1 34%, #3B82F6 66%, #1E7E80 100%);
-      background-size: 220% auto;
-      animation: heroShimmer 7.5s ease-in-out infinite;
+      font-family: var(--font-display); font-size: clamp(36px, 4.9vw, 56px);
+      font-weight: 700; line-height: 1.15; letter-spacing: -0.028em;
+      background: linear-gradient(96deg, #167C7E 0%, #2AA1B7 22%, #4A7BF7 46%, #8B5CF6 68%, #D673A0 84%, #167C7E 100%);
+      background-size: 300% auto;
+      animation: heroAurora 9.5s ease-in-out infinite, heroBlurReveal 0.9s var(--ease-apple) 0.08s both;
       -webkit-background-clip: text; background-clip: text; color: transparent;
       margin: 0 0 18px; text-wrap: balance;
     }
@@ -857,12 +890,151 @@
     .dl-item small { display: block; font-size: 11px; color: var(--ink-3); font-weight: 400; margin-top: 1px; }
 
     .showcase-frame {
-      position: relative; max-width: 980px; margin: 0 auto 82px;
-      border-radius: 22px; padding: 12px;
-      background: rgba(255, 255, 255, 0.72);
+      position: relative; max-width: 980px; margin: 0 auto 72px;
+      border-radius: 24px; padding: 12px;
+      background: rgba(255, 255, 255, 0.78);
       backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
       border: 1px solid var(--glass-border); outline: 1px solid var(--border);
-      box-shadow: 0 26px 64px -20px rgba(15, 42, 45, 0.15), inset 0 1px 0 #fff;
+      box-shadow: 0 30px 80px -24px rgba(15, 42, 45, 0.16), inset 0 1px 0 #fff;
+      transition: transform 0.45s var(--ease-apple);
+    }
+    .showcase-frame::before {
+      content: ""; position: absolute; left: 50%; top: -28px; width: 92%; height: calc(100% + 56px);
+      transform: translateX(-50%); z-index: -1; border-radius: 44px;
+      background: radial-gradient(ellipse at 25% 35%, rgba(56, 178, 172, 0.24), transparent 56%),
+                  radial-gradient(ellipse at 75% 40%, rgba(99, 102, 241, 0.20), transparent 58%),
+                  radial-gradient(ellipse at 50% 85%, rgba(236, 72, 153, 0.12), transparent 60%);
+      filter: blur(42px); pointer-events: none;
+      animation: haloDrift 8s ease-in-out infinite;
+    }
+    /* MinerU-style Scroll Manifesto Section */
+    .manifesto-band {
+      padding: 86px 16px 96px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .manifesto-text {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3.2vw, 38px);
+      font-weight: 700; line-height: 1.45; letter-spacing: -0.02em;
+      max-width: 980px; margin: 0 auto; text-wrap: balance;
+    }
+    .manifesto-char {
+      color: rgba(15, 42, 45, 0.14);
+      transition: color 0.32s var(--ease-apple), text-shadow 0.32s ease;
+    }
+    .manifesto-char.lit { color: var(--ink); }
+    .manifesto-char.lit-accent { color: var(--t1-primary-deep); }
+
+    /* MinerU-style Interactive Split Stepper Showcase */
+    .stepper-grid {
+      display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.25fr);
+      gap: 32px; align-items: center; margin-bottom: 84px;
+    }
+    .stepper-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-item {
+      position: relative; padding: 18px 20px 18px 22px; border-radius: 16px;
+      border: 1px solid transparent; background: transparent;
+      cursor: pointer; text-align: left; width: 100%;
+      transition: background 0.28s var(--ease-apple), border-color 0.28s, box-shadow 0.28s;
+    }
+    .step-item:hover { background: rgba(255, 255, 255, 0.52); }
+    .step-item.active {
+      background: rgba(255, 255, 255, 0.88);
+      border-color: rgba(63, 158, 159, 0.26);
+      box-shadow: 0 14px 36px -14px rgba(15, 42, 45, 0.12);
+    }
+    .step-item h3 {
+      margin: 0; font-size: 17px; font-weight: 600; color: var(--ink-3);
+      transition: color 0.24s;
+    }
+    .step-item.active h3 { color: var(--ink); font-weight: 700; }
+    .step-item p {
+      margin: 0; font-size: 13px; line-height: 1.65; color: var(--ink-2);
+      max-height: 0; overflow: hidden; opacity: 0;
+      transition: max-height 0.36s var(--ease-apple), opacity 0.28s, margin-top 0.28s;
+    }
+    .step-item.active p { max-height: 120px; opacity: 1; margin-top: 8px; }
+    .step-bar {
+      position: absolute; left: 20px; right: 20px; bottom: 0; height: 2.5px;
+      border-radius: 99px; background: rgba(63, 158, 159, 0.14); overflow: hidden;
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .step-item.active .step-bar { opacity: 1; }
+    .step-bar-fill {
+      width: 100%; height: 100%; transform-origin: left center;
+      background: linear-gradient(90deg, #2A9D8F, #4A7BF7);
+    }
+    .step-item.active .step-bar-fill { animation: stepBarFill 5.4s linear forwards; }
+
+    .stepper-stage {
+      position: relative; min-height: 390px; border-radius: 24px; padding: 28px;
+      background: rgba(255, 255, 255, 0.82); backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.92); outline: 1px solid var(--border);
+      box-shadow: 0 26px 64px -22px rgba(15, 42, 45, 0.14);
+      overflow: hidden; display: grid; place-items: center;
+    }
+    .stage-scene {
+      position: absolute; inset: 0; padding: 28px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 0; transform: translateY(18px) scale(0.97); pointer-events: none;
+      transition: opacity 0.45s var(--ease-apple), transform 0.5s var(--ease-apple);
+    }
+    .stage-scene.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+    .orbit-chip {
+      display: inline-flex; align-items: center; gap: 7px; padding: 9px 15px;
+      border-radius: 13px; background: #fff; border: 1px solid var(--border);
+      box-shadow: 0 10px 26px -10px rgba(15, 42, 45, 0.14);
+      font-size: 13px; font-weight: 600; color: var(--ink);
+      animation: floatSlow 4.2s ease-in-out infinite;
+    }
+    .orbit-chip:nth-child(2) { animation-delay: 0.7s; }
+    .orbit-chip:nth-child(3) { animation-delay: 1.4s; }
+    .orbit-chip:nth-child(4) { animation-delay: 2.1s; }
+
+    /* MinerU-style Client Hover-Reveal Download Cards */
+    .dl-card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .dl-plat-card {
+      position: relative; min-height: 158px; padding: 24px 18px; border-radius: 20px;
+      background: rgba(255, 255, 255, 0.84); backdrop-filter: blur(18px);
+      border: 1px solid rgba(15, 42, 45, 0.08);
+      box-shadow: 0 10px 28px -14px rgba(15, 42, 45, 0.10);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none; color: var(--ink); cursor: pointer; overflow: hidden;
+      transition: transform 0.32s var(--ease-apple), box-shadow 0.32s, border-color 0.32s, background 0.32s;
+    }
+    .dl-plat-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(59, 130, 246, 0.42);
+      background: rgba(255, 255, 255, 0.98);
+      box-shadow: 0 22px 46px -16px rgba(59, 130, 246, 0.24);
+    }
+    .dl-plat-icon { font-size: 28px; line-height: 1; transition: transform 0.32s var(--ease-apple); }
+    .dl-plat-card:hover .dl-plat-icon { transform: translateY(-4px) scale(0.92); }
+    .dl-plat-name { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .dl-plat-sub { font-size: 11.5px; color: var(--ink-3); transition: opacity 0.2s; }
+    .dl-plat-cta {
+      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(14px);
+      opacity: 0; display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 14px; border-radius: 999px;
+      background: linear-gradient(135deg, #2563EB, #0D9488); color: #fff;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+      box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.45);
+      transition: opacity 0.26s var(--ease-apple), transform 0.26s var(--ease-apple);
+    }
+    .dl-plat-card:hover .dl-plat-sub { opacity: 0; }
+    .dl-plat-card:hover .dl-plat-cta { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .client-preview-shell {
+      border-radius: 22px; padding: 14px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.86); box-shadow: 0 24px 60px -20px rgba(15, 42, 45, 0.14);
+      transition: background 0.4s ease, border-color 0.4s ease;
+    }
+    .client-preview-shell.dark-mode {
+      background: linear-gradient(145deg, #0B1220, #132236);
+      border-color: rgba(148, 163, 184, 0.24);
+    }
+    .client-preview-shell.dark-mode img { filter: brightness(0.88) contrast(1.06); }
+    @media (max-width: 920px) {
+      .stepper-grid, .dl-card-grid { grid-template-columns: 1fr; }
     }
     .showcase-media {
       position: relative; border-radius: 14px; overflow: hidden;
@@ -982,8 +1154,9 @@
     <header class="pub-nav">
       <div class="pub-nav-inner">
         <div class="top-brand" style="cursor:pointer;" id="pubBrandHome">
-          <div class="xiaoyu-logo" aria-hidden="true">
-            <img src="assets/pet_working.png" alt="小玉" class="xiaoyu-orb-img" />
+          <div class="xiaoyu-logo" id="pubXiaoyuLogo" title="点一点小玉互动">
+            <img src="assets/sprites/skin_jade.png" alt="小玉" class="xiaoyu-orb-img" />
+            <span class="xiaoyu-mini-bubble" id="pubXiaoyuBubble"></span>
           </div>
           <span class="top-title" style="font-size:18px; letter-spacing:-0.01em;">他山之石</span>
         </div>
@@ -1043,14 +1216,14 @@
                   <span></span>
                   <div>macOS<small>Apple Silicon (.dmg 安装包)</small></div>
                 </a>
-                <a class="dl-item" href="https://github.com/TashanGKD/tashan-ai-pulse/releases/latest" target="_blank" rel="noopener">
+                <a class="dl-item" href="downloads/TashanStone-Windows-x64.exe" download>
                   <span>⊞</span>
-                  <div>Windows<small>Windows 10 / 11 (.exe)</small></div>
+                  <div>Windows<small>Windows 10 / 11 (.exe 单文件)</small></div>
                 </a>
-                <button type="button" class="dl-item" data-go-pubpage="client">
+                <a class="dl-item" href="downloads/TashanStone-Linux.tar.gz" download>
                   <span>⌘</span>
-                  <div>Linux / 命令行<small>查看全平台安装方式</small></div>
-                </button>
+                  <div>Linux / 命令行<small>便携包 (.tar.gz) 与一键脚本</small></div>
+                </a>
                 <div style="height:1px; background:var(--border); margin:4px 8px;"></div>
                 <button type="button" class="dl-item" id="heroCopyAiBtn">
                   <span style="color:var(--t1-primary-deep);">✦</span>
@@ -1072,25 +1245,112 @@
           </div>
         </div>
 
-        <!-- MinerU-style Core Capabilities -->
-        <section class="pub-sec">
-          <div class="pub-sec-center">
-            <h2 class="pub-sec-title">清晰统计人机节奏，轻盈陪伴日常探索</h2>
-          </div>
-          <div class="dual-grid">
-            <div class="feat-card reveal-up">
-              <h3>分开统计人机工作时长</h3>
-              <ul>
-                <li>自动区分人主动敲字交互与 AI 后台自主执行时段，按 15 分钟刻度呈现每日节律</li>
-                <li>兼容 Antigravity、Codex、Claude Code，本地汇总用量指标，不触碰对话正文与源码</li>
-              </ul>
+        <!-- MinerU-style Full-Width Scroll-Lit Manifesto -->
+        <section class="manifesto-band" id="manifestoBand">
+          <div class="manifesto-text" id="manifestoText" data-phrase="照见节奏，自在探索，与你的智能体朝夕同行。">照见节奏，自在探索，与你的智能体朝夕同行。</div>
+        </section>
+
+        <!-- MinerU-style Interactive Split Stepper Showcase -->
+        <section class="pub-sec reveal-up">
+          <div class="stepper-grid">
+            <div class="stepper-list" id="featureStepper">
+              <button type="button" class="step-item active" data-step="0">
+                <h3>主流 AI 工具原生兼容</h3>
+                <p>开箱即用支持 Antigravity、Codex、Claude Code 与 MCP 工作流，本地聚合用量指标，不触碰任何对话正文与源码。</p>
+                <div class="step-bar"><div class="step-bar-fill"></div></div>
+              </button>
+              <button type="button" class="step-item" data-step="1">
+                <h3>分开统计人机工作时长</h3>
+                <p>自动区分「人主动敲字交互」与「AI 后台自主执行」时段，按 15 分钟刻度绘制每日节律，不打分、不内卷。</p>
+                <div class="step-bar"><div class="step-bar-fill"></div></div>
+              </button>
+              <button type="button" class="step-item" data-step="2">
+                <h3>桌角伙伴「小玉」与开放插件</h3>
+                <p>6 套玉石皮肤与 9 种灵动姿势常驻桌角，随时切换古典专注曲库、组织工具等开放插件，云端自动热同步。</p>
+                <div class="step-bar"><div class="step-bar-fill"></div></div>
+              </button>
+              <button type="button" class="step-item" data-step="3">
+                <h3>个人、团队与公开广场</h3>
+                <p>默认完全隐私，个人即可独立使用；需要时可加入多个团队空间，或自愿开启公开广场与同路人照见彼此。</p>
+                <div class="step-bar"><div class="step-bar-fill"></div></div>
+              </button>
             </div>
-            <div class="feat-card reveal-up">
-              <h3>桌角伙伴「小玉」与开放插件生态</h3>
-              <ul>
-                <li>轻量原生桌面客户端常驻桌角，随工作状态呼吸换肤，支持自定义昵称与异步传书</li>
-                <li>开放插件商店（古典专注曲库、组织工具等），新插件云端自动同步，开箱即用</li>
-              </ul>
+
+            <div class="stepper-stage" id="featureStage">
+              <!-- Scene 0: Multi-Tool Compatibility -->
+              <div class="stage-scene active" data-scene="0">
+                <img src="assets/sprites/pose_working.png" alt="小玉工作" style="width:92px; height:92px; object-fit:contain; filter:drop-shadow(0 12px 24px rgba(31,108,110,0.22)); margin-bottom:20px; animation:xiaoyuBreath 3s ease-in-out infinite;" />
+                <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px; max-width:440px;">
+                  <div class="orbit-chip"><span class="dot on" style="width:8px; height:8px;"></span>Antigravity / Gemini</div>
+                  <div class="orbit-chip"><span class="dot" style="width:8px; height:8px; background:#3B82F6;"></span>OpenAI Codex</div>
+                  <div class="orbit-chip"><span class="dot" style="width:8px; height:8px; background:#D97706;"></span>Claude Code</div>
+                  <div class="orbit-chip"><span class="dot" style="width:8px; height:8px; background:#8B5CF6;"></span>仅传用量指标 · 零源码</div>
+                </div>
+              </div>
+              <!-- Scene 1: Human vs AI 24h Rhythm -->
+              <div class="stage-scene" data-scene="1">
+                <div style="width:100%; max-width:460px; background:#fff; border:1px solid var(--border); border-radius:16px; padding:20px; box-shadow:0 14px 36px -16px rgba(15,42,45,0.12);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                    <strong style="font-size:14px;">今日人机协作节律</strong>
+                    <span class="pill t1">15m / 格</span>
+                  </div>
+                  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:16px;">
+                    <div style="padding:10px; border-radius:11px; background:rgba(63,158,159,0.08);"><div style="font-size:11px; color:var(--ink-3);">人交互时长</div><div class="mono" style="font-size:18px; font-weight:700; color:var(--t1-primary-deep);">5.6h</div></div>
+                    <div style="padding:10px; border-radius:11px; background:rgba(217,119,6,0.08);"><div style="font-size:11px; color:var(--ink-3);">AI 执行时长</div><div class="mono" style="font-size:18px; font-weight:700; color:#B45309;">7.8h</div></div>
+                    <div style="padding:10px; border-radius:11px; background:rgba(59,130,246,0.08);"><div style="font-size:11px; color:var(--ink-3);">人机杠杆</div><div class="mono" style="font-size:18px; font-weight:700; color:#1D4ED8;">1.4×</div></div>
+                  </div>
+                  <div style="display:flex; gap:3px; height:16px; margin-bottom:6px;">
+                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
+                    <span style="flex:2; border-radius:3px; background:#3F9E9F;"></span>
+                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
+                    <span style="flex:3; border-radius:3px; background:#3F9E9F;"></span>
+                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
+                    <span style="flex:2; border-radius:3px; background:#3F9E9F;"></span>
+                  </div>
+                  <div style="display:flex; gap:3px; height:16px;">
+                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
+                    <span style="flex:3; border-radius:3px; background:#E59A38;"></span>
+                    <span style="flex:1; border-radius:3px; background:rgba(15,42,45,0.06);"></span>
+                    <span style="flex:4; border-radius:3px; background:#E59A38;"></span>
+                    <span style="flex:1; border-radius:3px; background:#E59A38;"></span>
+                  </div>
+                </div>
+              </div>
+              <!-- Scene 2: Living Xiaoyu Skins & Poses -->
+              <div class="stage-scene" data-scene="2">
+                <div style="display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; margin-bottom:18px;">
+                  <img src="assets/sprites/skin_lapis.png" alt="青金小玉" style="width:74px; height:74px; object-fit:contain; animation:floatSlow 3.6s ease-in-out infinite;" />
+                  <img src="assets/sprites/pose_collab.png" alt="双玉击掌" style="width:104px; height:104px; object-fit:contain; animation:floatSlow 3.2s ease-in-out 0.4s infinite;" />
+                  <img src="assets/sprites/pose_yay.png" alt="欢呼小玉" style="width:78px; height:78px; object-fit:contain; animation:floatSlow 3.8s ease-in-out 0.8s infinite;" />
+                  <img src="assets/sprites/skin_gold.png" alt="鎏金小玉" style="width:74px; height:74px; object-fit:contain; animation:floatSlow 3.5s ease-in-out 1.2s infinite;" />
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                  <span class="pill t1">6 套玉石皮肤</span>
+                  <span class="pill">9 种灵动姿势</span>
+                  <span class="pill">古典专注曲库</span>
+                  <span class="pill">云端插件热更新</span>
+                </div>
+              </div>
+              <!-- Scene 3: Personal + Team + Plaza -->
+              <div class="stage-scene" data-scene="3">
+                <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; width:100%; max-width:480px;">
+                  <div style="background:#fff; border:1px solid var(--border); border-radius:14px; padding:16px 12px; text-align:center;">
+                    <div style="font-size:22px; margin-bottom:6px;">◈</div>
+                    <strong style="font-size:13.5px; display:block;">我的空间</strong>
+                    <span style="font-size:11.5px; color:var(--ink-3);">默认完全私密</span>
+                  </div>
+                  <div style="background:#fff; border:1px solid rgba(63,158,159,0.32); border-radius:14px; padding:16px 12px; text-align:center; box-shadow:0 10px 24px -12px rgba(63,158,159,0.28);">
+                    <div style="font-size:22px; margin-bottom:6px;">❖</div>
+                    <strong style="font-size:13.5px; display:block;">团队空间</strong>
+                    <span style="font-size:11.5px; color:var(--ink-3);">支持多团队并行</span>
+                  </div>
+                  <div style="background:#fff; border:1px solid var(--border); border-radius:14px; padding:16px 12px; text-align:center;">
+                    <div style="font-size:22px; margin-bottom:6px;">✦</div>
+                    <strong style="font-size:13.5px; display:block;">公开广场</strong>
+                    <span style="font-size:11.5px; color:var(--ink-3);">自愿上榜 · 仅数字</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -1098,31 +1358,48 @@
 
       <!-- ==================== VIEW 2: 客户端 ==================== -->
       <div id="pubPageClient" class="hidden">
-        <div class="hero-box" style="margin-bottom:40px;">
-          <h1 class="hero-h1" style="font-size:clamp(30px, 4vw, 44px);">下载「他山之石」客户端</h1>
+        <div class="hero-box" style="margin-bottom:36px;">
+          <h1 class="hero-h1" style="font-size:clamp(30px, 4.2vw, 46px);">欢迎使用「他山之石」客户端</h1>
           <p class="hero-sub">支持 macOS、Windows 与 Linux，注册登录后下载安装，或交给本机 AI 一键完成部署。</p>
         </div>
 
-        <div class="tri-grid" style="margin-bottom:28px;">
-          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
-            <div style="font-size:22px;"></div>
-            <h3 style="margin:0; font-size:17px;">macOS 客户端</h3>
-            <p style="margin:0; font-size:12.5px; color:var(--ink-2); flex:1;">Apple Silicon 原生封装，双击 `.dmg` 拖入应用程序即可启动桌角伙伴「小玉」。</p>
-            <a class="pub-pill-btn dark" href="downloads/TashanStone-macOS-arm64.dmg" download style="width:100%;">下载 macOS (.dmg)</a>
-          </div>
+        <div class="dl-card-grid">
+          <a class="dl-plat-card" href="downloads/TashanStone-macOS-arm64.dmg" download>
+            <div class="dl-plat-icon"></div>
+            <div class="dl-plat-name">macOS</div>
+            <div class="dl-plat-sub">Apple Silicon (.dmg)</div>
+            <span class="dl-plat-cta">↓ 下载安装包</span>
+          </a>
 
-          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
-            <div style="font-size:22px;">⊞</div>
-            <h3 style="margin:0; font-size:17px;">Windows 客户端</h3>
-            <p style="margin:0; font-size:12.5px; color:var(--ink-2); flex:1;">轻量原生 WPF 单文件客户端，零依赖直接运行，支持托盘唤回与实时同步。</p>
-            <a class="pub-pill-btn dark" href="https://github.com/TashanGKD/tashan-ai-pulse/releases/latest" target="_blank" rel="noopener" style="width:100%;">下载 Windows (.exe) ↗</a>
-          </div>
+          <a class="dl-plat-card" href="downloads/TashanStone-Windows-x64.exe" download>
+            <div class="dl-plat-icon">⊞</div>
+            <div class="dl-plat-name">Windows</div>
+            <div class="dl-plat-sub">Windows 10 / 11 (.exe)</div>
+            <span class="dl-plat-cta">↓ 下载单文件</span>
+          </a>
 
-          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
-            <div style="font-size:22px;">⌘</div>
-            <h3 style="margin:0; font-size:17px;">Linux / 源码启动</h3>
-            <p style="margin:0; font-size:12.5px; color:var(--ink-2); flex:1;">纯 Python 标准库统计脚本，零第三方依赖，可配合定时任务静默同步至网页看板。</p>
-            <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener" style="width:100%;">查看源码与安装文档 ↗</a>
+          <a class="dl-plat-card" href="downloads/TashanStone-Linux.tar.gz" download>
+            <div class="dl-plat-icon">⌘</div>
+            <div class="dl-plat-name">Linux</div>
+            <div class="dl-plat-sub">便携包 (.tar.gz)</div>
+            <span class="dl-plat-cta">↓ 下载便携包</span>
+          </a>
+
+          <button type="button" class="dl-plat-card" id="clientAiQuickCard">
+            <div class="dl-plat-icon" style="color:var(--t1-primary-deep);">✦</div>
+            <div class="dl-plat-name">交给 AI 安装</div>
+            <div class="dl-plat-sub">Antigravity / Codex / Claude</div>
+            <span class="dl-plat-cta">复制安装指令</span>
+          </button>
+        </div>
+
+        <div class="client-preview-shell" id="clientPreviewShell" style="margin-bottom:28px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; padding:0 6px;">
+            <span style="font-size:12.5px; color:var(--ink-3); font-weight:500;">桌面伙伴「小玉」与网页工作台实时联动</span>
+            <button type="button" class="chip-btn" id="clientThemeToggle">◐ 切换明暗预览</button>
+          </div>
+          <div class="showcase-media">
+            <img src="assets/promo_cover.png" alt="他山之石客户端界面预览" />
           </div>
         </div>
 
@@ -1143,14 +1420,14 @@
 
           <div class="card">
             <div class="card-hd" style="margin-bottom:8px;">
-              <h3 class="card-title">命令行快速启动</h3>
+              <h3 class="card-title">Linux / 命令行一键安装</h3>
             </div>
-            <p style="font-size:12.5px; color:var(--ink-2); margin:0;">开发者也可通过 Git 直接拉取并启动本地客户端：</p>
-            <div class="pub-code">git clone https://github.com/TashanGKD/tashan-ai-pulse.git
-cd tashan-ai-pulse && bash pet/run_mac.sh</div>
+            <p style="font-size:12.5px; color:var(--ink-2); margin:0;">Linux 服务器或开发者终端可直接执行一键安装脚本：</p>
+            <div class="pub-code">curl -fsSL https://preview.tashan.ac.cn/quota/downloads/install-linux.sh | bash</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="pub-pill-btn" id="manualRegisterBtn">注册账号</button>
-              <a class="pub-pill-btn" href="agent.py" target="_blank" rel="noopener">查看 agent.py ↗</a>
+              <a class="pub-pill-btn" href="downloads/install-linux.sh" target="_blank" rel="noopener">查看安装脚本 ↗</a>
+              <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener">GitHub 源码 ↗</a>
             </div>
           </div>
         </div>
@@ -1355,7 +1632,7 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
       <aside class="side-nav" id="sideNav" aria-label="侧边导航">
         <div class="side-brand" style="cursor:pointer;" id="sideBrandHome" title="返回「他山之石」官网首页">
           <div class="xiaoyu-logo" aria-hidden="true" style="width:32px; height:32px; border-radius:9px;">
-            <img src="assets/pet_working.png" alt="小玉" class="xiaoyu-orb-img" style="width:26px; height:26px;" />
+            <img src="assets/sprites/skin_jade.png" alt="小玉" class="xiaoyu-orb-img" style="width:26px; height:26px;" />
           </div>
           <div>
             <div class="top-title" style="line-height:1.15;">他山之石</div>
@@ -1423,7 +1700,7 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
           <div class="topbar-inner">
             <div class="top-brand" style="cursor:pointer;" id="appBrandHome" title="返回「他山之石」官网首页">
               <div class="xiaoyu-logo" aria-hidden="true" style="width:34px; height:34px; border-radius:10px;">
-                <img src="assets/pet_working.png" alt="小玉" class="xiaoyu-orb-img" style="width:28px; height:28px;" />
+                <img src="assets/sprites/skin_jade.png" alt="小玉" class="xiaoyu-orb-img" style="width:28px; height:28px;" />
               </div>
               <span class="top-title">他山之石</span>
               <span class="top-tag">← 官网</span>
@@ -3795,22 +4072,102 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
     if ($("pubMenuPw")) $("pubMenuPw").onclick = () => { $("pubUserPop").classList.add("hidden"); $("changePwBtn").click(); };
     if ($("pubMenuLogout")) $("pubMenuLogout").onclick = () => { $("pubUserPop").classList.add("hidden"); $("logoutBtn").click(); };
 
-    // Living Color-Shifting Xiaoyu Logo (smoothly cycles 6 discipline jade hues!)
-    const XIAOYU_HUES = [
-      "hue-rotate(0deg) saturate(1.06)",
-      "hue-rotate(-118deg) saturate(1.18) brightness(1.04)",
-      "hue-rotate(-162deg) saturate(1.15)",
-      "hue-rotate(-96deg) saturate(1.22) brightness(1.06)",
-      "hue-rotate(48deg) saturate(1.16)",
-      "hue-rotate(116deg) saturate(1.14)",
+    // Living 15-Sprite Borderless Xiaoyu Logo (all 6 real skins + 9 real poses!)
+    const XIAOYU_SPRITES = [
+      { src: "assets/sprites/skin_jade.png", say: "翡翠小玉 · 照见节奏" },
+      { src: "assets/sprites/pose_collab.png", say: "交叉一下！灵感碰撞 ✦" },
+      { src: "assets/sprites/skin_lapis.png", say: "青金小玉 · 并肩探索" },
+      { src: "assets/sprites/pose_like.png", say: "给你点个赞 👍" },
+      { src: "assets/sprites/skin_gold.png", say: "鎏金小玉 · 状态拉满" },
+      { src: "assets/sprites/pose_received.png", say: "收到！随时待命" },
+      { src: "assets/sprites/skin_amethyst.png", say: "紫晶小玉 · 静心思考" },
+      { src: "assets/sprites/pose_yay.png", say: "好耶！继续攻玉 ✨" },
+      { src: "assets/sprites/skin_amber.png", say: "琥珀小玉 · 温暖陪伴" },
+      { src: "assets/sprites/pose_reading.png", say: "深度研读中…" },
+      { src: "assets/sprites/skin_agate.png", say: "玛瑙小玉 · 沉稳推进" },
+      { src: "assets/sprites/pose_thinking.png", say: "让我琢磨一下…" },
+      { src: "assets/sprites/pose_working.png", say: "专注协作中" },
+      { src: "assets/sprites/pose_sleep.png", say: "歇一会，留点空白" },
+      { src: "assets/sprites/pose_sweat.png", say: "今天干劲十足！" },
     ];
-    let xiaoyuHueIdx = 0;
-    setInterval(() => {
-      let next = Math.floor(Math.random() * XIAOYU_HUES.length);
-      if (next === xiaoyuHueIdx) next = (xiaoyuHueIdx + 1) % XIAOYU_HUES.length;
-      xiaoyuHueIdx = next;
-      document.querySelectorAll(".xiaoyu-orb-img").forEach(img => { img.style.filter = XIAOYU_HUES[xiaoyuHueIdx]; });
-    }, 3200);
+    let xiaoyuSpriteIdx = 0;
+    let xiaoyuBubbleTimer = null;
+    function swapXiaoyuSprite(showBubble) {
+      let next = Math.floor(Math.random() * XIAOYU_SPRITES.length);
+      if (next === xiaoyuSpriteIdx) next = (xiaoyuSpriteIdx + 1) % XIAOYU_SPRITES.length;
+      xiaoyuSpriteIdx = next;
+      const item = XIAOYU_SPRITES[xiaoyuSpriteIdx];
+      document.querySelectorAll(".xiaoyu-orb-img").forEach(img => {
+        img.classList.remove("swapping");
+        void img.offsetWidth;
+        img.src = item.src;
+        img.classList.add("swapping");
+      });
+      if (showBubble && $("pubXiaoyuBubble")) {
+        $("pubXiaoyuBubble").textContent = item.say;
+        $("pubXiaoyuBubble").classList.add("show");
+        clearTimeout(xiaoyuBubbleTimer);
+        xiaoyuBubbleTimer = setTimeout(() => { $("pubXiaoyuBubble").classList.remove("show"); }, 2200);
+      }
+    }
+    setInterval(() => { if (!document.hidden) swapXiaoyuSprite(false); }, 3400);
+    if ($("pubXiaoyuLogo")) {
+      $("pubXiaoyuLogo").addEventListener("click", (e) => { e.stopPropagation(); swapXiaoyuSprite(true); });
+      $("pubXiaoyuLogo").addEventListener("mouseenter", () => swapXiaoyuSprite(true));
+    }
+
+    // MinerU-style Scroll-Lit Manifesto Character Reveal
+    (function initManifesto() {
+      const el = $("manifestoText");
+      if (!el) return;
+      const phrase = el.dataset.phrase || el.textContent;
+      el.innerHTML = Array.from(phrase).map((ch, idx) =>
+        `<span class="manifesto-char" data-idx="${idx}">${esc(ch)}</span>`
+      ).join("");
+      const chars = el.querySelectorAll(".manifesto-char");
+      const updateLit = () => {
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight || 900;
+        const progress = Math.max(0, Math.min(1, (vh * 0.82 - rect.top) / (vh * 0.52)));
+        const count = Math.round(progress * chars.length);
+        chars.forEach((c, i) => {
+          c.classList.toggle("lit", i < count && i < 10);
+          c.classList.toggle("lit-accent", i < count && i >= 10);
+        });
+      };
+      window.addEventListener("scroll", updateLit, { passive: true });
+      updateLit();
+    })();
+
+    // MinerU-style Interactive Feature Stepper + Auto-Advance
+    (function initStepper() {
+      const list = $("featureStepper");
+      const stage = $("featureStage");
+      if (!list || !stage) return;
+      const items = Array.from(list.querySelectorAll(".step-item"));
+      const scenes = Array.from(stage.querySelectorAll(".stage-scene"));
+      let cur = 0, timer = null;
+      const go = (idx) => {
+        cur = idx % items.length;
+        items.forEach((b, i) => b.classList.toggle("active", i === cur));
+        scenes.forEach((s, i) => s.classList.toggle("active", i === cur));
+        clearInterval(timer);
+        timer = setInterval(() => { if (!document.hidden) go(cur + 1); }, 5400);
+      };
+      items.forEach((b, i) => {
+        b.addEventListener("click", () => go(i));
+        b.addEventListener("mouseenter", () => { if (i !== cur) go(i); });
+      });
+      go(0);
+    })();
+
+    // Client Page AI Quick Card & Light/Dark Preview Toggle
+    if ($("clientAiQuickCard")) {
+      $("clientAiQuickCard").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("dualCopyMsg"), "✓ 已复制安装指令，直接粘给你的 AI 即可！");
+    }
+    if ($("clientThemeToggle") && $("clientPreviewShell")) {
+      $("clientThemeToggle").onclick = () => $("clientPreviewShell").classList.toggle("dark-mode");
+    }
 
     // Scroll Reveal Observer for flagship fluid motion
     if ("IntersectionObserver" in window) {
