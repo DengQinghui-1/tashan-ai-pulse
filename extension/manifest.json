@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "他山之石 · 小玉云端统计",
+  "short_name": "他山之石",
+  "version": "0.7.0",
+  "description": "无感统计 ChatGPT、Claude、Gemini、DeepSeek、Kimi、豆包等网页版 AI 用量与人机工作时长。仅上报纯数字与时长，绝不读取或上传任何对话正文。",
+  "icons": {
+    "48": "icon.png",
+    "128": "icon.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "他山之石 · 云端 AI 统计",
+    "default_icon": {
+      "48": "icon.png",
+      "128": "icon.png"
+    }
+  },
+  "permissions": [
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://preview.tashan.ac.cn/*",
+    "https://stone.tashan.ac.cn/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://chat.deepseek.com/*",
+        "https://kimi.moonshot.cn/*",
+        "https://kimi.com/*",
+        "https://www.doubao.com/*",
+        "https://doubao.com/*",
+        "https://tongyi.aliyun.com/*",
+        "https://qianwen.aliyun.com/*",
+        "https://www.perplexity.ai/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

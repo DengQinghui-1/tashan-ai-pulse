@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>他山之石 · 云端统计</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 316px; margin: 0; padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(155deg, #F3F8F8 0%, #FFFFFF 100%);
+      color: #0F2A2D;
+    }
+    .hd { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .hd img { width: 34px; height: 34px; object-fit: contain; }
+    .title { font-size: 15px; font-weight: 700; margin: 0; }
+    .sub { font-size: 11.5px; color: #5B7477; margin: 2px 0 0; }
+    .card {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(15, 42, 45, 0.08);
+      border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
+      box-shadow: 0 6px 18px -10px rgba(15, 42, 45, 0.12);
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .dot { width: 8px; height: 8px; border-radius: 99px; display: inline-block; background: #94A3B8; }
+    .dot.on { background: #10B981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2); }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .stat-box { background: rgba(63, 158, 159, 0.07); border-radius: 10px; padding: 8px 10px; }
+    .stat-lbl { font-size: 10.5px; color: #5B7477; }
+    .stat-val { font-size: 16px; font-weight: 700; color: #1E6E70; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .btn {
+      width: 100%; height: 38px; border: none; border-radius: 999px;
+      background: #111827; color: #fff; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn.ghost { background: #fff; color: #0F2A2D; border: 1px solid rgba(15, 42, 45, 0.16); height: 32px; font-size: 12px; }
+    .msg { font-size: 11.5px; color: #1E6E70; margin-top: 8px; min-height: 16px; line-height: 1.5; }
+    .privacy { font-size: 11px; color: #64748B; text-align: center; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="hd">
+    <img src="icon.png" alt="小玉" />
+    <div>
+      <h1 class="title">他山之石 · ☁️ 云端统计</h1>
+      <p class="sub">自动归入你的「云端浏览器」设备</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600;">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">尚未连接账号</span>
+      </div>
+      <span style="font-size:11px; color:#64748B;" id="syncTime"></span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-box">
+        <div class="stat-lbl">今日云端估算 Tokens</div>
+        <div class="stat-val" id="todayTokens">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">今日云端对话轮次</div>
+        <div class="stat-val" id="todayCalls">0</div>
+      </div>
+    </div>
+  </div>
+
+  <button type="button" class="btn" id="connectBtn">一键无感连接我的账号</button>
+  <div class="row" style="margin-top:8px;">
+    <button type="button" class="btn ghost" id="openSpaceBtn">打开我的空间 ↗</button>
+    <button type="button" class="btn ghost" id="syncBtn">立即同步</button>
+  </div>
+  <div class="msg" id="msgBox"></div>
+  <div class="privacy">🔒 仅统计纯数字与时长 · 绝不读取或上传任何对话正文</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

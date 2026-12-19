@@ -992,7 +992,7 @@
     .orbit-chip:nth-child(4) { animation-delay: 2.1s; }
 
     /* MinerU-style Client Hover-Reveal Download Cards */
-    .dl-card-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .dl-card-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
     .dl-plat-card {
       position: relative; min-height: 158px; padding: 24px 18px; border-radius: 20px;
       background: rgba(255, 255, 255, 0.84); backdrop-filter: blur(18px);
@@ -1301,6 +1301,10 @@
                   <span>⌘</span>
                   <div>Linux / 命令行<small>便携包 (.tar.gz) 与一键脚本</small></div>
                 </a>
+                <a class="dl-item" href="downloads/TashanStone-Browser-Extension.zip" download>
+                  <span>☁</span>
+                  <div>浏览器扩展<small>无感统计 ChatGPT / Gemini / 豆包等网页版 AI</small></div>
+                </a>
                 <div style="height:1px; background:var(--border); margin:4px 8px;"></div>
                 <button type="button" class="dl-item" id="heroCopyAiBtn">
                   <span style="color:var(--t1-primary-deep);">✦</span>
@@ -1439,12 +1443,29 @@
             <span class="dl-plat-cta">↓ 下载便携包</span>
           </a>
 
+          <a class="dl-plat-card" href="downloads/TashanStone-Browser-Extension.zip" download>
+            <div class="dl-plat-icon" style="color:#2563EB;">☁</div>
+            <div class="dl-plat-name">浏览器扩展</div>
+            <div class="dl-plat-sub">统计网页版云端 AI (.zip)</div>
+            <span class="dl-plat-cta">↓ 下载扩展包</span>
+          </a>
+
           <button type="button" class="dl-plat-card" id="clientAiQuickCard">
             <div class="dl-plat-icon" style="color:var(--t1-primary-deep);">✦</div>
             <div class="dl-plat-name">交给 AI 安装</div>
             <div class="dl-plat-sub">Antigravity / Codex / Claude</div>
             <span class="dl-plat-cta">复制安装指令</span>
           </button>
+        </div>
+
+        <div class="card" style="margin-bottom:24px; background:linear-gradient(96deg, rgba(59,130,246,0.06) 0%, rgba(255,255,255,0.88) 70%);">
+          <div class="card-hd" style="margin-bottom:6px;">
+            <h3 class="card-title">☁️ 网页版云端 AI 无感统计（3 步启用）</h3>
+            <span class="pill t1">本地与云端分开统计</span>
+          </div>
+          <p style="margin:0; font-size:12.5px; color:var(--ink-2); line-height:1.7;">
+            习惯在浏览器使用 <strong>ChatGPT、Claude、Gemini、DeepSeek、Kimi、豆包、通义千问</strong>？下载解压上方扩展包，在 Chrome / Edge 打开 <code class="mono">chrome://extensions/</code> 开启开发者模式加载文件夹，点一下扩展里的 <strong>「一键无感连接」</strong>，系统会自动为你创建 <strong>☁️ 云端浏览器</strong> 设备并与本机设备清晰区分——全程仅上报纯数字与时长，绝不触碰对话正文。
+          </p>
         </div>
 
         <div class="client-preview-shell" id="clientPreviewShell" style="margin-bottom:28px;">
@@ -3296,8 +3317,25 @@
       const tot = ((sum.totals || {})[state.scope]) || { calls: 0, input: 0, output: 0, cache_read: 0 };
       $("syncTime").textContent = (data.server_time || "").slice(11, 19);
 
-      const TOOL_LABELS = { antigravity: "Antigravity / Gemini", codex: "Codex", claude: "Claude Code" };
-      const TOOL_COLORS = { antigravity: "#4FA8AA", codex: "#2F6F73", claude: "#D97A54" };
+      const TOOL_LABELS = {
+        antigravity: "Antigravity / Gemini",
+        codex: "Codex",
+        claude: "Claude Code",
+        cloud_chatgpt: "云端 · ChatGPT",
+        cloud_claude: "云端 · Claude 网页版",
+        cloud_gemini: "云端 · Gemini 网页版",
+        cloud_deepseek: "云端 · DeepSeek",
+        cloud_kimi: "云端 · Kimi",
+        cloud_doubao: "云端 · 豆包",
+        cloud_qwen: "云端 · 通义千问",
+        cloud_perplexity: "云端 · Perplexity",
+      };
+      const TOOL_COLORS = {
+        antigravity: "#4FA8AA", codex: "#2F6F73", claude: "#D97A54",
+        cloud_chatgpt: "#10A37F", cloud_claude: "#D97706", cloud_gemini: "#3B82F6",
+        cloud_deepseek: "#4F46E5", cloud_kimi: "#0EA5E9", cloud_doubao: "#2563EB",
+        cloud_qwen: "#7C3AED", cloud_perplexity: "#0D9488",
+      };
 
       const isAdminView = state.view === "admin" && state.user && state.user.role === "admin";
       const isPlazaView = state.view === "plaza";
@@ -3490,12 +3528,17 @@
             return `<span class="pill mono" style="font-size:10.5px; background:#fff; border:1px solid var(--border);">${esc(TOOL_LABELS[t] || t)} ${fmtNum(tt)}${qsTag}</span>`;
           }).filter(Boolean).join("");
 
+          const isCloudDev = dev.device_kind === "cloud" || dev.source_kind === "cloud_browser";
+          const kindBadge = isCloudDev
+            ? `<span class="pill" style="font-size:10px; background:rgba(59,130,246,0.10); color:#1D4ED8; border:1px solid rgba(59,130,246,0.22);">☁️ 云端</span>`
+            : `<span class="pill" style="font-size:10px; background:rgba(15,42,45,0.05); color:var(--ink-2);">💻 本地</span>`;
           return `
             <div class="dev-row">
               <div class="dev-row-top">
                 <span style="display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px;">
                   <span class="dot ${dev.online ? 'on' : 'off'}"></span>
                   ${esc(dev.device_name)}
+                  ${kindBadge}
                   ${devSharePill}
                 </span>
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">

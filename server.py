@@ -332,9 +332,14 @@ def build_dashboard(data_dir: Path, include_tokens: bool = False) -> dict[str, A
             acct["quota"] = rep_quota
             acct["quota_updated_at"] = updated_at
 
+        dev_kind = "cloud" if (
+            str(meta.get("device_kind") or "").lower() == "cloud"
+            or str(report.get("source_kind") or meta.get("source_kind") or "").lower() == "cloud_browser"
+        ) else "local"
         dev_item: dict[str, Any] = {
             "device_id": dev_id,
             "device_name": str(meta.get("device_name") or dev_id),
+            "device_kind": dev_kind,
             "account_id": acct_id,
             "account_name": acct_name,
             "member_type": member_type,
@@ -1382,6 +1387,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 "/downloads/TashanStone-Windows-x64.exe",
                 "/downloads/TashanStone-Linux.tar.gz",
                 "/downloads/install-linux.sh",
+                "/downloads/TashanStone-Browser-Extension.zip",
             ):
                 asset_map = {
                     "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png", ""),
@@ -1393,6 +1399,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     "/downloads/TashanStone-Windows-x64.exe": (APP_DIR / "docs" / "releases" / "TashanStone-Windows-x64.exe", "application/octet-stream", "TashanStone-Windows-x64.exe"),
                     "/downloads/TashanStone-Linux.tar.gz": (APP_DIR / "docs" / "releases" / "TashanStone-Linux.tar.gz", "application/gzip", "TashanStone-Linux.tar.gz"),
                     "/downloads/install-linux.sh": (APP_DIR / "docs" / "releases" / "install-linux.sh", "text/plain; charset=utf-8", ""),
+                    "/downloads/TashanStone-Browser-Extension.zip": (APP_DIR / "docs" / "releases" / "TashanStone-Browser-Extension.zip", "application/zip", "TashanStone-Browser-Extension.zip"),
                 }
                 apath, ctype, dl_name = asset_map[path]
                 if not apath.is_file():
@@ -1551,9 +1558,14 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 host = self.headers.get("Host", "").lower()
                 if not public.netloc and host.split(":")[0] in {"localhost", "127.0.0.1"}:
                     origins.add("http://" + host)
-                if (origin is not None and origin.lower() not in origins) or (
+                is_ext_connect = (
+                    path == "/api/my/connect-cloud-device"
+                    and origin is not None
+                    and origin.lower().startswith(("chrome-extension://", "moz-extension://"))
+                )
+                if not is_ext_connect and ((origin is not None and origin.lower() not in origins) or (
                     self.headers.get("Sec-Fetch-Site", "same-origin") not in {"same-origin", "none"}
-                ):
+                )):
                     self.send_json(403, {"error": "请从灵窗本站操作"})
                     return
                 if not isinstance(body, dict):
@@ -1923,6 +1935,54 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         self.send_json(500, {"error": "无法保存成员资料，请联系维护者检查数据文件"})
                         return
                 self.send_json(200, {"ok": True, "display_name": name})
+                return
+
+            if path == "/api/my/connect-cloud-device":
+                user = self.get_current_user()
+                if not user:
+                    self.send_json(401, {"error": "请先在浏览器中登录「他山之石」账号"})
+                    return
+                acct_id = sanitize_id(str(user.get("account_id") or user.get("username") or ""))
+                if not acct_id:
+                    self.send_json(400, {"error": "invalid_account"})
+                    return
+                browser_label = str(body.get("device_name") or "云端浏览器").strip()[:36] or "云端浏览器"
+                dev_id = f"cloud-{acct_id}"
+                with _STORE_LOCK:
+                    reg = read_json(registry_file, {"devices": {}})
+                    devices = reg.setdefault("devices", {})
+                    existing = devices.get(dev_id)
+                    if existing and existing.get("ingest_token"):
+                        ingest_token = str(existing["ingest_token"])
+                        existing["device_kind"] = "cloud"
+                        existing["source_kind"] = "cloud_browser"
+                        if not existing.get("device_name"):
+                            existing["device_name"] = browser_label
+                        devices[dev_id] = existing
+                    else:
+                        ingest_token = "tq_" + secrets.token_urlsafe(24)
+                        devices[dev_id] = {
+                            "device_id": dev_id,
+                            "device_name": browser_label,
+                            "device_kind": "cloud",
+                            "account_id": acct_id,
+                            "account_name": str(user.get("display_name") or user.get("username") or acct_id),
+                            "owner_username": str(user.get("username") or ""),
+                            "member_type": "human",
+                            "platform": "cloud-browser",
+                            "source_kind": "cloud_browser",
+                            "ingest_token": ingest_token,
+                            "created_at": now_iso(),
+                        }
+                    atomic_write_json(registry_file, reg)
+                self.send_json(200, {
+                    "ok": True,
+                    "device_id": dev_id,
+                    "device_name": devices[dev_id]["device_name"],
+                    "device_kind": "cloud",
+                    "display_name": str(user.get("display_name") or user.get("username") or ""),
+                    "ingest_token": ingest_token,
+                })
                 return
 
             if path == "/api/my/revoke-device":
@@ -2418,6 +2478,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 "/downloads/TashanStone-Windows-x64.exe",
                 "/downloads/TashanStone-Linux.tar.gz",
                 "/downloads/install-linux.sh",
+                "/downloads/TashanStone-Browser-Extension.zip",
             ):
                 asset_map = {
                     "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png", ""),
@@ -2429,6 +2490,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     "/downloads/TashanStone-Windows-x64.exe": (APP_DIR / "docs" / "releases" / "TashanStone-Windows-x64.exe", "application/octet-stream", "TashanStone-Windows-x64.exe"),
                     "/downloads/TashanStone-Linux.tar.gz": (APP_DIR / "docs" / "releases" / "TashanStone-Linux.tar.gz", "application/gzip", "TashanStone-Linux.tar.gz"),
                     "/downloads/install-linux.sh": (APP_DIR / "docs" / "releases" / "install-linux.sh", "text/plain; charset=utf-8", ""),
+                    "/downloads/TashanStone-Browser-Extension.zip": (APP_DIR / "docs" / "releases" / "TashanStone-Browser-Extension.zip", "application/zip", "TashanStone-Browser-Extension.zip"),
                 }
                 apath, ctype, dl_name = asset_map[path]
                 if not apath.is_file():
