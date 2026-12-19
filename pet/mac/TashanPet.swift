@@ -62,7 +62,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
               manifest["version"] as? Int == 1,
               let seconds = manifest["refresh_seconds"] as? Int, seconds > 0,
               let json = String(data: raw, encoding: .utf8) else {
-            NSLog("他山灵窗需要随仓库提供的 pet/manifest.json")
+            NSLog("小玉需要随仓库提供的 pet/manifest.json")
             NSApp.terminate(nil)
             return
         }
@@ -94,12 +94,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let btn = statusItem.button {
             btn.title = "◆"
-            btn.toolTip = "他山灵窗 · 桌面伴石"
+            btn.toolTip = "小玉 · 他山出品"
         }
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "显示 / 隐藏桌宠", action: #selector(toggleVisible), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "归位到右下角", action: #selector(resetPosition), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "打开他山灵窗网页版", action: #selector(openDashboard), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "打开网页版小玉", action: #selector(openDashboard), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "立即刷新数据", action: #selector(manualRefresh), keyEquivalent: "r"))
         menu.addItem(NSMenuItem.separator())

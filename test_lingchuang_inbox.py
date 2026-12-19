@@ -83,7 +83,7 @@ class LingChuangInboxTests(unittest.TestCase):
         # 1. Protocol markdown is served
         code, md = self._req("/inbox.md")
         self.assertEqual(code, 200)
-        self.assertIn("灵窗传书", md)
+        self.assertIn("小玉传书", md)
         self.assertIn("approved_by_human", md)
 
         # 2. Reject unapproved AI send & bad ref_url

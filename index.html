@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>他山灵窗 · 连接你与智能体的一扇小窗</title>
+  <title>小玉 · 他山出品</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
@@ -398,8 +398,8 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
         </div>
         <div>
-          <h1 class="login-title">他山灵窗</h1>
-          <p class="login-sub" id="loginHost">连接你与智能体的一扇小窗 · 照见自己的探索节律</p>
+          <h1 class="login-title">小玉</h1>
+          <p class="login-sub" id="loginHost">看清自己的 AI 节奏，桌角留一点陪伴</p>
         </div>
       </div>
 
@@ -441,6 +441,9 @@
         <button id="regBtn" type="submit" class="btn-primary">注册并登录</button>
         <div id="regErr" class="login-err hidden"></div>
       </form>
+      <div style="margin-top:16px; text-align:center; font-size:11px; color:var(--ink-3);">
+        <a href="https://tashan.ac.cn" target="_blank" rel="noopener" style="color:inherit; text-decoration:none; letter-spacing:0.04em;">他山出品 · Tashan</a>
+      </div>
     </div>
   </section>
 
@@ -452,8 +455,8 @@
           <div class="brand-icon" aria-hidden="true">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
           </div>
-          <span class="top-title">他山灵窗</span>
-          <span class="top-tag">AI-Native</span>
+          <span class="top-title">小玉</span>
+          <span class="top-tag">他山出品</span>
         </div>
         <div class="top-actions">
           <div class="seg" id="viewSeg">
@@ -479,7 +482,7 @@
       <div id="milestoneBar" class="card" data-section="overview" style="margin-bottom:14px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; background:linear-gradient(90deg, var(--t1-primary-soft) 0%, #FFFFFF 65%); border-color:rgba(79,168,170,0.3);">
         <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink);">
           <span class="dot on" style="width:8px; height:8px;"></span>
-          <span id="milestoneText">正在连接你的智能体灵窗...</span>
+          <span id="milestoneText">正在连接小玉空间...</span>
         </div>
         <span class="mono" style="font-size:11.5px; color:var(--t1-primary-deep);" id="milestoneScopeTag">近 7 天</span>
       </div>
@@ -574,7 +577,7 @@
 
           <section class="card hidden" id="inboxCard" data-section="overview">
             <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
-              <h2 class="card-title">灵窗传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
+              <h2 class="card-title">小玉传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
               <div style="display:flex; gap:5px; align-items:center;">
                 <button type="button" class="chip-btn" id="inboxTabIn" style="height:25px; padding:0 8px; font-size:11.5px;">收件箱</button>
                 <button type="button" class="chip-btn" id="inboxTabSent" style="height:25px; padding:0 8px; font-size:11.5px;">已发</button>
@@ -587,7 +590,7 @@
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; font-size:11.5px; color:var(--ink-3);">
               <span>接收权限</span>
-              <select id="inboxPolicySel" aria-label="灵窗传书接收策略" style="border:1px solid var(--border); border-radius:7px; padding:2px 6px; font-size:11.5px; background:var(--surface-muted); color:var(--ink-2);">
+              <select id="inboxPolicySel" aria-label="小玉传书接收策略" style="border:1px solid var(--border); border-radius:7px; padding:2px 6px; font-size:11.5px; background:var(--surface-muted); color:var(--ink-2);">
                 <option value="all">全部（含 AI L1 轻消息）</option>
                 <option value="human_only">仅接收人审 L2 消息</option>
                 <option value="dnd">静默免打扰（不弹跳）</option>
@@ -608,7 +611,7 @@
             <div id="inboxFeedback" style="font-size:11.5px; color:var(--t1-primary-deep); min-height:0; margin-bottom:6px;"></div>
             <div id="inboxList" style="display:flex; flex-direction:column; gap:8px; max-height:280px; overflow-y:auto;"></div>
             <div style="margin-top:8px; font-size:11px; color:var(--ink-3);">
-              AI 直读协议：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a>（在聊天框对你的 AI 说「看看灵窗有没有新消息」）
+              AI 直读协议：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a>（在聊天框对你的 AI 说「看看小玉有没有新消息」）
             </div>
           </section>
 
@@ -636,7 +639,7 @@
             <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
               <h2 class="card-title" style="display:flex; align-items:center; gap:7px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--t1-primary-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>
-                <span>灵窗插件商店</span>
+                <span>小玉插件商店</span>
                 <span class="pill" style="font-size:10.5px;">独立作品</span>
               </h2>
               <a href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener" style="font-size:11.5px; color:var(--t1-primary-deep); text-decoration:none;">GitHub 商店 ↗</a>
@@ -1174,7 +1177,7 @@
             if (!r.ok) { fb.style.color = "#B45309"; fb.textContent = d.error || "发送失败"; return; }
             $("inboxTitle").value = ""; $("inboxBody").value = ""; $("inboxRefUrl").value = "";
             $("inboxCompose").classList.add("hidden");
-            fb.textContent = "✓ 传书已送达对方灵窗与桌宠小玉";
+            fb.textContent = "✓ 传书已送达对方小玉";
             setTimeout(() => { if (fb.textContent.startsWith("✓")) fb.textContent = ""; }, 2600);
             inboxBox = "sent";
             loadInbox(true);
@@ -1211,7 +1214,7 @@
         const list = $("inboxList");
         const msgs = d.messages || [];
         if (!msgs.length) {
-          list.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:6px 2px;">${inboxBox === "inbox" ? "收件箱安静如常，暂无传书。" : "还没有发过灵窗传书。"}</div>`;
+          list.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:6px 2px;">${inboxBox === "inbox" ? "收件箱安静如常，暂无传书。" : "还没有发过小玉传书。"}</div>`;
           return;
         }
         list.innerHTML = msgs.map(m => {
@@ -1336,7 +1339,7 @@
                 <strong style="font-size:12.5px; display:flex; align-items:center; gap:6px;"><img src="${esc(p.icon_svg || 'plugins/tashancli/icon.svg')}" alt="" style="width:18px; height:18px; border-radius:5px;" />他山组织 CLI</strong>
                 <a href="${esc(p.repo)}" target="_blank" rel="noopener" style="font-size:11px; color:var(--t1-primary-deep);">仓库 ↗</a>
               </div>
-              <div style="font-size:11.5px; color:var(--ink-3); margin-bottom:7px;">点击一键复制命令到终端或发给本地 AI（组织密钥保留在云端，绝不落盘灵窗）：</div>
+              <div style="font-size:11.5px; color:var(--ink-3); margin-bottom:7px;">点击一键复制命令到终端或发给本地 AI（组织密钥保留在云端，绝不落盘小玉）：</div>
               <div style="display:flex; flex-wrap:wrap; gap:5px;">${cmds}</div>
               <div class="mono" data-cli-fb style="font-size:11px; color:var(--t1-primary-deep); margin-top:6px;"></div>
             `;
@@ -1523,7 +1526,7 @@
 
       if (data.invite_code && $("aiInvitePrompt")) {
         const joinUrl = `${baseUrl()}join.md`;
-        $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入「他山灵窗」。邀请码：${data.invite_code}`;
+        $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入「小玉」。邀请码：${data.invite_code}`;
       }
 
       // Accounts (apply user-chosen sort: active | usage)
@@ -1885,7 +1888,7 @@
       });
       $("unusedInvitesList").querySelectorAll("[data-copy-prompt]").forEach(btn => {
         btn.addEventListener("click", async () => {
-          const txt = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入「他山灵窗」。邀请码：${btn.dataset.copyPrompt}`;
+          const txt = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入「小玉」。邀请码：${btn.dataset.copyPrompt}`;
           try { await navigator.clipboard.writeText(txt); btn.textContent = "已复制话术"; setTimeout(() => (btn.textContent = "复制接入话术"), 1400); } catch {}
         });
       });

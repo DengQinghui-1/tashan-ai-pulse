@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>他山灵窗 · 桌面伴石</title>
+<title>小玉 · 他山出品</title>
 <style>
   :root {
     --teal: #4FA8AA;
@@ -399,17 +399,17 @@
       <div class="mp-head" data-drag="1">
         <div class="mp-title">
           <span class="mp-dot" id="mpDot"></span>
-          <span>他山灵窗</span>
+          <span>小玉</span>
         </div>
         <div class="mp-head-r">
           <span class="mp-sub mono" id="mpSyncTime">--:--</span>
-          <button class="mp-icon-btn" id="btnCloseMonitor" title="关闭灵窗">✕</button>
+          <button class="mp-icon-btn" id="btnCloseMonitor" title="关闭面板">✕</button>
         </div>
       </div>
 
       <div class="mp-inbox hidden" id="mpInboxCard">
         <div class="mp-inbox-hd">
-          <span id="mpInboxFrom">✉ 灵窗传书</span>
+          <span id="mpInboxFrom">✉ 小玉传书</span>
           <span id="mpInboxCount" class="mono"></span>
         </div>
         <div class="mp-inbox-body" id="mpInboxBody"></div>
@@ -444,7 +444,7 @@
 
       <div class="mp-footer">
         <button class="mp-btn mp-btn-ghost" id="btnRefresh">刷新</button>
-        <button class="mp-btn mp-btn-primary" id="btnOpenWeb">打开完整灵窗 ↗</button>
+        <button class="mp-btn mp-btn-primary" id="btnOpenWeb">打开网页版小玉 ↗</button>
       </div>
     </div>
 
@@ -485,7 +485,7 @@
           <span class="p-head-icon" id="pluginHeaderIcon">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>
           </span>
-          <span id="pluginHeaderTitle">灵窗插件商店</span>
+          <span id="pluginHeaderTitle">小玉插件商店</span>
         </div>
         <button class="mp-icon-btn" id="btnClosePlugins" title="关闭插件商店">✕</button>
       </div>
@@ -504,10 +504,10 @@
   </div>
 
   <!-- Top Status Bubble -->
-  <div class="bubble" id="bubble" data-drag="1" title="按住拖动 · 单击展开灵窗 · 右键打开设置菜单">
+  <div class="bubble" id="bubble" data-drag="1" title="按住拖动 · 单击展开小玉 · 右键打开设置菜单">
     <div class="bubble-row">
       <span class="bubble-dot" id="bubbleDot"></span>
-      <span id="bubbleTitle">小玉 · 正在连接灵窗…</span>
+      <span id="bubbleTitle">小玉 · 正在连接…</span>
     </div>
     <div class="bubble-sub mono" id="bubbleSub">连接你与智能体的一扇小窗</div>
   </div>
@@ -519,13 +519,13 @@
 
   <!-- Bottom 4-Button Capsule -->
   <div class="capsule">
-    <button class="cap-btn" id="capPanel" title="展开/收起迷你灵窗">
+    <button class="cap-btn" id="capPanel" title="展开/收起小玉面板">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
       </svg>
     </button>
     <div class="cap-sep"></div>
-    <button class="cap-btn" id="capPlugins" title="灵窗插件商店" aria-label="灵窗插件商店">
+    <button class="cap-btn" id="capPlugins" title="小玉插件商店" aria-label="小玉插件商店">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/>
       </svg>
@@ -541,7 +541,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
     <div class="cap-sep"></div>
-    <button class="cap-btn" id="capWeb" title="在浏览器打开他山灵窗">
+    <button class="cap-btn" id="capWeb" title="在浏览器打开网页版小玉">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
       </svg>
@@ -552,7 +552,7 @@
   <div class="ctx-menu" id="ctxMenu">
     <button class="ctx-item" id="ctxPlugins">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>
-      <span>灵窗插件商店</span>
+      <span>小玉插件商店</span>
     </button>
     <button class="ctx-item" id="ctxSettings">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -750,7 +750,7 @@ function applyVisualState() {
   if (!pokeTimer) {
     if (inbox.unread_count > 0 && inbox.latest) {
       const sender = inbox.latest.from_name || "伙伴";
-      document.getElementById("bubbleTitle").textContent = `✉ ${inbox.unread_count} 条灵窗传书 · 来自 ${sender}`;
+      document.getElementById("bubbleTitle").textContent = `✉ ${inbox.unread_count} 条小玉传书 · 来自 ${sender}`;
       const preview = (inbox.latest.title || inbox.latest.body || "").replace(/\s+/g, " ").slice(0, 24);
       document.getElementById("bubbleSub").textContent = preview || "轻点展开阅读";
     } else {
@@ -1101,7 +1101,7 @@ function showPluginList() {
   activePluginId = null;
   document.getElementById("btnPluginBack").classList.add("hidden");
   document.getElementById("pluginHeaderIcon").innerHTML = STORE_ICON_SVG;
-  document.getElementById("pluginHeaderTitle").textContent = "灵窗插件商店";
+  document.getElementById("pluginHeaderTitle").textContent = "小玉插件商店";
   document.getElementById("pluginListView").classList.remove("hidden");
   document.getElementById("pluginListFooter").classList.remove("hidden");
   document.getElementById("pluginStage").classList.add("hidden");
@@ -1228,7 +1228,7 @@ const nameSave = document.getElementById("petNameSave");
 nameInput.value = petName;
 nameInput.maxLength = manifest.nickname_limit;
 nameInput.placeholder = manifest.default_name;
-document.getElementById("bubbleTitle").textContent = petName + " · 正在连接灵窗…";
+document.getElementById("bubbleTitle").textContent = petName + " · 正在连接…";
 function savePetName() {
   const v = nameInput.value.trim() || manifest.default_name;
   if (v.length > manifest.nickname_limit || /[\u0000-\u001F\u007F-\u009F\u2028\u2029\uD800-\uDFFF]/u.test(v)) {

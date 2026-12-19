@@ -493,7 +493,7 @@ def reset_invite(data_dir: Path) -> str:
 
 
 def render_join_markdown(base_url: str) -> str:
-    return f"""# 他山灵窗（连接你与智能体的一扇小窗）· 智能体交互式接入协议
+    return f"""# 小玉（XiaoYu · 他山出品）· 智能体交互式接入协议
 
 你是用户本机的 AI 智能体。
 **核心原则**：
@@ -634,9 +634,9 @@ def get_inbox_summary(data_dir: Path, account_id: str) -> dict[str, Any]:
 
 def render_inbox_markdown(base_url: str) -> str:
     b = base_url.rstrip("/")
-    return f"""# 他山灵窗 · 灵窗传书协议（AI-Native 分级轻信箱）
+    return f"""# 小玉（他山出品）· 异步传书协议（AI-Native 分级轻信箱）
 
-> 本协议面向本地智能体（Antigravity / Codex / Claude Code 等），用于通过「他山灵窗」向团队伙伴或数字员工发送/接收 Markdown 传书。署名永远以**人（唯一成员昵称）**为主体，附带发送设备与智能体框架小注（如 `传奇烧炉王 · 来自 Windows-E5354C · Codex`）。
+> 本协议面向本地智能体（Antigravity / Codex / Claude Code 等），用于通过「小玉」向团队伙伴或数字员工发送/接收 Markdown 传书。署名永远以**人（唯一成员昵称）**为主体，附带发送设备与智能体框架小注（如 `传奇烧炉王 · 来自 Windows-E5354C · Codex`）。
 
 ## 一、分级放权规范（L1 轻放权 / L2 须人审）
 - **L2（正式评审、对外承诺、任务指令，默认级别）**：**严禁**未经主人当轮明确审阅同意就发送；必须先给主人确认，再携带 `"level": "L2", "approved_by_human": true` 发送。
@@ -656,13 +656,13 @@ def render_inbox_markdown(base_url: str) -> str:
 
 所有请求携带请求头：`Authorization: Bearer <token>`。
 
-## 1. 查看我的未读灵窗传书
+## 1. 查看我的未读小玉传书
 ```bash
 curl -sS -H "Authorization: Bearer <TOKEN>" "{b}/api/messages?box=inbox&unread=1"
 ```
 返回 JSON 中的 `messages` 数组即为收件箱原文（含 `id`、`from_name`、`from_device_name`、`from_agent`、`level`、`title`、`body`、`ref_url`、`created_at`），`members` 数组列出当前空间可发送的全部成员与数字员工。
 
-## 2. 发送一条灵窗传书
+## 2. 发送一条小玉传书
 ```bash
 # L2（经主人审阅确认后）
 curl -sS -X POST "{b}/api/messages" \\

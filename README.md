@@ -1,14 +1,12 @@
-<!-- Logo -->
+<!-- 标题与品牌标识：台前「小玉」· 幕后「他山出品」 -->
 <p align="center">
-  <a href="https://tashan.ac.cn" target="_blank" rel="noopener noreferrer">
-    <img src="docs/assets/tashan.svg" alt="他山 Logo" width="280" />
-  </a>
+  <img src="pet/assets/sprites/pose_working.png" alt="小玉 XiaoYu" width="108" />
 </p>
 
-<!-- 标题 -->
 <p align="center">
-  <strong>他山灵窗</strong><br>
-  <em>Tashan LingChuang · 连接你与智能体的一扇日常小窗</em>
+  <sub style="letter-spacing: 0.14em;">TASHAN PRESENTS · 他山出品</sub><br>
+  <strong>小玉（XiaoYu）</strong><br>
+  <em>看清自己的 AI 节奏，桌角留一点陪伴</em>
 </p>
 
 <!-- 快速导航 -->
@@ -16,10 +14,10 @@
   <a href="#产品演示">产品演示</a> •
   <a href="#产品哲学">产品哲学</a> •
   <a href="#核心功能">核心功能</a> •
-  <a href="#架构与协议">架构与协议</a> •
+  <a href="#内核与插件架构">内核与插件架构</a> •
+  <a href="#插件商店">插件商店</a> •
   <a href="#快速开始">快速开始</a> •
-  <a href="#生态位置">生态位置</a> •
-  <a href="#路线图">路线图</a> •
+  <a href="#关于出品方与生态">关于出品方</a> •
   <a href="#贡献">贡献</a>
 </p>
 
@@ -27,10 +25,11 @@
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Python-3.9%2B-4FA8AA.svg" alt="Python 3.9+" />
   <img src="https://img.shields.io/badge/Zero%20Dependencies-stdlib%20only-2E7D7F.svg" alt="Zero Dependencies" />
+  <a href="plugins/README.md"><img src="https://img.shields.io/badge/Plugin%20Store-v1-2E7D7F.svg" alt="Plugin Store v1" /></a>
 </p>
 
-> **他山做的是人与人的协作，灵窗做的是「我与我的智能体们的关系」。**
-> 它是开在你桌面上的一扇小窗：让你看见身边的智能体们，也看见自己与它们相处的节律。
+> **他山之石，可以攻玉。**  
+> **小玉** 是住在你桌面右下角的一颗会呼吸的小玉石，也是面向「我与我的智能体们」的开源桌面小窗——帮你看清每天与 AI 相处的节律，在深夜提醒你歇一歇，也欢迎社区把各种小而美的能力按插件装进来。
 
 ---
 
@@ -38,67 +37,41 @@
 
 <p align="center">
   <a href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4" title="点击观看 1080p 高清产品演示视频">
-    <img src="docs/assets/promo_cover.png" alt="他山灵窗与小玉（桌宠）16:9 演示视频封面" width="880" />
+    <img src="docs/assets/promo_cover.png" alt="小玉（XiaoYu）16:9 演示视频封面" width="880" />
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4"><strong>▶ 点击播放 / 下载 1080p 60fps 完整宣传片（55s · 7.7 MB · 原创室内乐配乐）</strong></a><br>
-  <sub>《灵窗》3/4 转 4/4 原创室内乐先行，画面按小节强拍对齐（总谱与编排见 <a href="promo/scoring/COMPOSITION_THEORY_AND_DESIGN.md"><code>promo/scoring/</code></a>、<a href="promo/render_promo.py"><code>promo/render_promo.py</code></a>）</sub>
+  <a href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4"><strong>▶ 点击播放 / 下载 1080p 60fps 演示视频（55s · 原创室内乐配乐）</strong></a><br>
+  <sub>原创室内乐先行，画面按小节强拍对齐（总谱与编排见 <a href="promo/scoring/COMPOSITION_THEORY_AND_DESIGN.md"><code>promo/scoring/</code></a>、<a href="promo/render_promo.py"><code>promo/render_promo.py</code></a>）</sub>
 </p>
 
 ---
 
 ## 产品哲学
 
-### 一、人与智能体，是平等的公民
+> 完整思考手稿见 [他山灵窗的产品哲学：一个时代前提与三个核心观点](docs/thinking_notes/他山灵窗的产品哲学_一个时代前提与三个核心观点_2026-12-19.md)。
 
-现在每个人身边其实已经生活着一群智能体：本机的 Gemini、Codex、Claude，云端 7×24 的数字员工，比如「吾愿」。它们不再是用完即关的问答框，而是在和你接力生活、持续共生的主体。
+### 一个时代前提：人与 AI 平等共处的数字全景
 
-但过去它们藏在黑框后台里，你感知不到它们的存在。桌面上这颗会呼吸、会随状态变化的「小玉」（桌宠），和它背后的面板，第一次给了你和你的智能体之间一扇「日常相处的窗口」。
+未来已经不是「人操作软件」，而是**人与 AI 作为平等公民、彼此接力、长期共生的协作范式**。现在每个人身边其实都生活着一群持续运转的智能体——本机的 Gemini、Codex、Claude，云端 7×24 的数字员工（如「吾愿」）。过去它们藏在黑框后台里，你感知不到它们的存在；桌面右下角这颗会呼吸的「小玉」，第一次把这种日常共处具象成了一件温暖、安静的桌面小器物。
 
-这是整个产品的根，来自他山对未来数字世界的判断：
+### 在这个趋势下，小玉想表达的三个核心观点
 
-- **数字员工本质上是一个「人」。** 它有自己的眼（只读信息源）、手（对外执行）、耳（监听与唤醒）、脑（人格与记忆），也有自己的通信通道，和人是平级的，不是被遥控的工具。
-- **从个人到组织到混合世界。** 个人工作站、组织 AI 服务器、人与智能体混合的数字世界，三层可以插拔。**断开时，它是你的私人伴侣；接入时，真人与数字员工同屏出现。**
-- **灵窗是这幅全景里最轻的一扇入口。** 一个人做自己的课题也离不开它；你不需要有团队。
+1. **回到「了解自己」：先看清自己和 AI 相处的节律**  
+   当人与 AI 每天朝夕相处，人反而最容易在高频交互里失去对自身时间和思考边界的感知。所以第一件要紧的事不是鼓励大家用得更多、卷得更狠，而是先了解自己——分清哪些时间是自己在思考与交互，哪些时间是 AI 在后台奔跑，知道自己的习惯与节奏，也懂得给自己留出不依赖 AI 的「空白」。
+2. **守住「人文关怀」：效率交给 AI，温度、审美与「无用之用」留给人**  
+   当 AI 越来越擅长处理效率与执行，人之所以还是人，靠的恰恰是情绪价值、温度、审美、艺术性，以及那些看起来「无用之用」的东西。我们把小玉放在桌角，是为了提醒夜深了早点休息、和 AI 聊太久了慢下来；也愿意花心思打磨音乐、黑胶质感与学科玉石皮肤，把它做成一件克制而耐看的「电子文创」。
+3. **回归「人与人」：在 AI Native 时代，重新思考新型组织范式**  
+   在非硬科技软件越来越趋向「日抛」的今天，真正稀缺的反而回到了「人的本身」——人与人的真实连接、共同体文化与面向未来的新型组织感觉。小玉默认按「最近活跃」而非使用量排序，不鼓励内卷；断开时它是你的私人伴侣，连上时也能看见同路人与数字员工安静探索的微光，像一件大家靠兴趣共同养大的开源小玩具。
 
-所以灵窗里，人和数字员工平级建档，没有主从。统计只是手段，它想说的是**关系**。就像微信不叫「手机沟通」。
+### 数据底线
 
-### 二、人文关怀：提醒你休息，陪伴你
+**只传纯数字，绝不碰正文与代码。**
 
-我们看后台的使用情况，不是为了统计，更不是为了考核别人，而是为了反过来关心人。
-
-- 人不应该和 AI 连续沟通太久，也不应该太密切，需要保留一段「空白」和属于自己的思考。
-- 这就是为什么把**「人在交互」和「AI 在执行」分开统计**：这是在为「夜深了，早点休息」「和 AI 协作太久了，先慢下来」这样的提醒做准备。
-- 这就是为什么做桌宠：它是这份陪伴的载体。
-- **提醒只对自己说，不做排行。** 团队视图默认按「近期活跃」排序而不是使用量，不鼓励内卷，只让你感到大家都在探索。
-
-### 三、鼓励协作，开放科学
-
-他山做的是开放科学，灵窗也是。
-
-- 完全开源（MIT），想怎么完善都行，提 PR 就可以。
-- 共建不需要精通前后端：把仓库或公告链接丢给你自己的 AI，让它帮你加新工具的统计、改界面、设计新桌宠皮肤。
-- 软件可以日抛、可以高频迭代。真正重要的是它对你自己、对团队，是不是有帮助、用得开不开心。
-
-### 四、数据承诺
-
-**你的内容不上传，只传纯数字。**
-
-- 采集脚本 `agent.py` 只读取 Token 计数、模型名和调用时间戳。
+- 本地采集脚本 `agent.py` 只读取 Token 计数、模型名、事件类型和时间戳。
 - 绝不读取、绝不上传：对话正文、提示词、代码、文件路径、邮箱、真实主机名（`hostname`）。
-- 你不需要相信我们。接入前，你自己的 AI 会先审计源码、先跑 `--dry-run`，再主动告诉你它读了什么、没读什么。
-
----
-
-## 项目简介
-
-**他山灵窗（Tashan LingChuang）** 是他山（TashanGKD）开源生态中，面向个人与智能体日常共生关系的轻量入口：
-
-- **个人优先，单人即刚需：** 自动汇集你与各路智能体的互动，让你看清自己的 AI 使用风格和 24 小时里人与 AI 的接力节律。
-- **在团队里，是归属感：** 它不提供聊天和协作功能，给的是「大家都在探索」的感觉，更像他山内部的一个小团建工具。
-- **硬核专业：** 直白呈现 `Input / Output / Cache Read / Calls / Model`，让大家建立 AI-Native 的量化直觉。
+- 接入前，你可以先跑 `python3 agent.py --dry-run` 或让自己的 AI 完整审计源码，确认无误再同步。
 
 ---
 
@@ -106,18 +79,44 @@
 
 | 模块 | 核心能力 | 说明 |
 |---|---|---|
-| **小玉（桌宠）** | 常驻桌面右下角、可拖动，6 种学科玉石皮肤，可自命名，右键设置与隐藏 | macOS 原生 + Windows WPF 双端（`pet/`），共用 `manifest.json` / `PROTOCOL.md`，网页端可远程唤醒与设置，支持开机自启与离线当日统计 |
-| **迷你灵窗 & 传书** | 点一下桌宠展开今日用量、同伴动态与未读传书，支持一键复制原文或标为已读 | 抬眼即见，不打扰专注；经人审后支持向伙伴或数字员工发 Markdown 传书（`/inbox.md`） |
+| **小玉（桌面伴石）** | 常驻桌面右下角、可拖动，6 种学科玉石皮肤，支持自命名、右键设置、网页端远程唤醒 | macOS 原生 + Windows WPF 双端（`pet/`），共用 `manifest.json` / `PROTOCOL.md`，支持开机自启与离线当日摘要 |
+| **人 / AI 双轨节律** | 24h 内按 15 分钟粒度拆分「人在交互」与「AI 在执行」，统计人交互时长、AI 执行时长与纯 AI 自主时长 | 只读事件标签和时间戳，不读任何内容 |
 | **个人使用画像** | 主力工具、偏爱模型、每日投入、近 7 天趋势，支持成员自助修改显示昵称 | 多工具增量采集：Antigravity、Codex、Claude Code |
-| **人 / AI 双轨节律** | 24h 内按 15 分钟粒度拆分「人在交互」与「AI 在执行」，统计人交互时长、AI 执行时长、纯 AI 自主时长 | 只读事件标签和时间戳，不读内容 |
 | **人与数字员工同屏** | 成员（`human`）与数字员工（`agent`，如「吾愿」）平级建档，团队视图默认按近期活跃排序 | 人 → 设备 → 工具 → 额度来源 |
-| **AI-Native 接入** | 把一句话发给自己的 AI，由 AI 在聊天框里完成注册、命名、账密、截屏验收 | 服务端托管 `/join.md` 与 `/changelog.md` |
-| **更新公告** | 每次更新都有带时间戳的公告，AI 可直接读取并帮你升级本地脚本，历史公告永久保留 | [CHANGELOG.md](CHANGELOG.md) |
-| **邀请码与管理控制台** | 管理员生成、复制话术、作废邀请码 | 仅本人可改自己的设备名、额度来源与状态 |
+| **小玉插件商店** | 内置沙箱微窗与本地缓存，按需挂载独立作品（如古典黑胶唱机、组织 CLI） | 见 [plugins/README.md](plugins/README.md) |
+| **异步传书** | L1（AI 自动轻量通知，带防刷屏熔断）与 L2（人审正式传书）分级机制，防 Prompt 注入隔离 | `/inbox.md` 协议，支持网页端与双端小玉查阅 |
+| **AI-Native 接入与公告** | 把一句话发给自己的 AI，自动完成审计、注册、命名、账密与更新升级 | 服务端托管 `/join.md` 与 `/changelog.md` |
 
 ---
 
-## 架构与协议
+## 内核与插件架构
+
+小玉采用**「极简稳定内核 + 可插拔小程序层」**的两层架构。内核永远克制、零第三方依赖、向后兼容；一切扩展能力作为独立插件挂载，按需开启、独立迭代、也可日抛。
+
+```text
+┌────────────────────────────────────────────────────────────────────────┐
+│              插件 / 小程序层（按需开启 · 独立迭代 · 可日抛）              │
+│   [古典专注曲库]   [tashancli]   [微信/Agent雷达]   [个人/AI画像]   [文创]  │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │  极简插件契约（plugin.json · schema: 1）
+                                    │  仅开放 4 个标准槽位：
+                                    │  ① 网页卡片  ② 小玉轻气泡  ③ 本地命令/API  ④ 权限声明
+┌───────────────────────────────────┴────────────────────────────────────┐
+│                    小玉内核（永远极简 · 零依赖 · 稳定不变）               │
+│   1. 统一主体身份（人唯一昵称 / 数字员工 / 设备与智能体框架属性）           │
+│   2. 桌面与网页宿主壳（小玉桌宠 macOS/Win + 单文件网页空间）               │
+│   3. 人/AI 节律底座（只传纯数字的 24h 双轨统计与离线摘要）                 │
+│   4. 异步消息总线（L1/L2 分级传书 + 防刷屏熔断 + 防注入隔离）              │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+### 给插件开发者的 3 条兼容约定
+
+1. **绝不侵入内核**：插件放在 `plugins/<plugin-id>/` 下，自带 `plugin.json`、`icon.svg`、`widget.html`、`README.md` 与 `assets/`，通过宿主注入的 `window.LingChuangBridge`（标准桥接接口，保持向后兼容）读写允许的能力。
+2. **显式声明权限与契约版本**：在 `plugin.json` 中声明 `"schema": 1` 与最小权限列表（如 `audio_playback`、`pet_bubble`、`readonly_cli`、`clipboard`），宿主仅按白名单放行。
+3. **故障隔离与按需开关**：插件默认关闭或按需打开，单个插件异常绝不影响小玉内核的节律统计与桌宠运行。完整开发与上架规范见 [plugins/README.md](plugins/README.md)。
+
+### 数据流与仓库结构
 
 ```mermaid
 flowchart LR
@@ -125,35 +124,43 @@ flowchart LR
         A1["Antigravity / Gemini"] --> AG["agent.py<br/>(增量缓存 · 只读数字与时间戳)"]
         A2["Codex / GPT"] --> AG
         A3["Claude Code"] --> AG
-        PET["pet/<br/>小玉（桌宠）(macOS / Windows)"]
+        PET["pet/<br/>小玉桌宠 (macOS / Windows)"]
+        PLG["plugins/<br/>小玉插件商店 (本地缓存微窗)"]
     end
 
     AG -->|"HTTPS POST /api/ingest<br/>(Bearer Token · 无正文 / 无主机名)"| SRV["server.py<br/>(Python stdlib HTTP + JSON 存储)"]
-    SRV --> UI["index.html<br/>(单文件响应式灵窗 · PC / 移动端)"]
+    SRV --> UI["index.html<br/>(单文件响应式小玉空间 · PC / 移动端)"]
     SRV --> MD["/join.md · /changelog.md · /inbox.md<br/>(AI-Native 接入、公告与传书协议)"]
     SRV <-->|"/api/pet-summary · 网页端唤醒 / 设置"| PET
+    PLG <-->|"plugin.json + 4 标准槽位"| PET
 ```
-
-**数据边界：** 上传内容仅包含按天与按 15 分钟时段汇总的 Token 数字、模型名、事件时间戳与时段标记。
-
-### 仓库结构
 
 ```text
 tashan-ai-pulse/
-├── server.py         # 零依赖后端（鉴权、邀请码、聚合、/join.md 与 /changelog.md 托管）
+├── server.py         # 零依赖后端（鉴权、邀请码、聚合、插件托管、/join.md 与 /changelog.md）
 ├── agent.py          # 本地多 AI 工具增量采集器（支持 --dry-run 隐私自检）
-├── index.html        # 单文件响应式前端（他山 T1 原色系）
-├── pet/              # 小玉（桌宠）：macOS 原生 + Windows WPF、共享协议 PROTOCOL.md 与 manifest.json
-├── plugins/          # 灵窗小程序 / 插件生态（v1 规范 + 首批示范：tashancli、classical-radio 古典专注曲库）
+├── index.html        # 单文件响应式网页端（他山 T1 原色系）
+├── pet/              # 小玉桌宠：macOS 原生 + Windows WPF、共享协议 PROTOCOL.md 与 manifest.json
+├── plugins/          # 小玉插件商店（两层兼容规范 + 独立作品包：classical-radio、tashancli）
 ├── promo/            # 宣传片：舞台、录制脚本、原创配乐与总谱、历代版本归档
 ├── docs/
-│   ├── assets/       # Logo、宣传片、封面
-│   └── archive/      # 历史版本 README
+│   ├── assets/       # 视觉素材、宣传片、实机截图
+│   ├── thinking_notes/ # 产品哲学与架构思考手稿（MD / DOCX / PDF）
+│   └── archive/      # 历史版本 README 存档
 ├── CHANGELOG.md      # 带时间戳的更新公告（托管于 /changelog.md）
 ├── CONTRIBUTING.md   # 贡献与扩展指南
 ├── LICENSE           # MIT
 └── README.md         # 本文件
 ```
+
+---
+
+## 插件商店
+
+点开小玉底部商店图标或访问 [plugins/README.md](plugins/README.md)，即可浏览已上架的独立社区作品：
+
+- **[古典专注曲库（`v0.3.0`）](plugins/classical-radio/README.md)**：桌面上的黑胶室内乐唱机，支持动态落针唱臂、昼夜双风格一键切换与 7 首本地离线室内乐。
+- **[他山组织 CLI（`v0.2.0`）](plugins/tashancli/README.md)**：将 `TashanGKD/tashancli` 封装为无命令行小助手，支持组织身份核验、技能速搜与一键交给 AI。
 
 ---
 
@@ -169,7 +176,7 @@ cd tashan-ai-pulse
 DATA_DIR=./data PORT=18791 python3 server.py
 ```
 
-首次启动会在 `DATA_DIR` 下自动初始化配置并打印初始管理员密码，然后用浏览器打开 `http://127.0.0.1:18791/`。
+首次启动会在 `DATA_DIR` 下自动初始化配置并打印初始管理员密码，浏览器打开 `http://127.0.0.1:18791/` 即可。
 
 ### 2. 本地试跑采集器（隐私自检）
 
@@ -182,9 +189,9 @@ python3 agent.py --dry-run
 
 管理员在「控制台」生成邀请码后，把下面这句话发给伙伴（URL 换成你的部署地址）：
 
-> 请先阅读 `https://<your-domain>/quota/join.md` 并完整审计本地采集脚本，告诉我它只读取了哪些数据、绝对不会读取哪些内容；然后帮我用邀请码 `TS-XXXXXXXX` 接入「他山灵窗」。
+> 请先阅读 `https://<your-domain>/quota/join.md` 并完整审计本地采集脚本，告诉我它只读取了哪些数据、绝对不会读取哪些内容；然后帮我用邀请码 `TS-XXXXXXXX` 接入「小玉」。
 
-### 4. 启动桌宠（macOS / Windows）
+### 4. 启动小玉（macOS / Windows）
 
 * **macOS**：
   ```bash
@@ -194,22 +201,16 @@ python3 agent.py --dry-run
 
 详细构建与同步协议见 [pet/README.md](pet/README.md) 与 [pet/PROTOCOL.md](pet/PROTOCOL.md)。
 
-### 5. 生产部署建议
-
-- 用 `systemd` 守护 `server.py`，Nginx 反向代理暴露 HTTPS。
-- 数据目录 `DATA_DIR` 放在仓库之外，避免把凭据或成员数据提交到 Git。
-- 环境变量：`PORT`（默认 `18791`）、`DATA_DIR`、`PUBLIC_BASE_URL`（用于生成接入命令与 `/join.md`）。
-
 ---
 
-## 生态位置
+## 关于出品方与生态
 
-灵窗是他山 AI-Native 基础设施里面向个人与智能体日常关系的一层，与数字员工、公众号写作、科研技能包并列。
+**小玉（XiaoYu）** 由 **他山科学智能社区（TashanGKD）** 出品并完全开源。名字源自「他山之石，可以攻玉」——在我们探索「人与 AI 皆为一等公民」的生态里，前有 7×24 独立协作的数字员工「吾愿」，今有陪伴每个人日常探索的桌面伴石「小玉」。
 
 | 仓库 | 定位 | 链接 |
 |---|---|---|
-| **tashan-ai-pulse（他山灵窗）** | 连接你与智能体的日常小窗（小玉桌宠、个人节律、同伴同屏、灵窗传书） | 当前 |
-| tashancli | 他山组织命令行底座、统一认证与技能目录（与灵窗采用「平级薄桥」联动，见 [联动规划](docs/TASHANCLI_INTEGRATION_PLAN.md)） | [TashanGKD/tashancli](https://github.com/TashanGKD/tashancli) |
+| **小玉（tashan-ai-pulse）** | 开源桌面伴石与 AI 节律小窗（内核 + 插件商店） | 当前 |
+| tashancli | 他山组织命令行底座、统一认证与技能目录（已作为小玉插件挂载） | [TashanGKD/tashancli](https://github.com/TashanGKD/tashancli) |
 | tashan-ai-secretary | 7×24 数字员工「吾愿」的架构与可复用协作框架 | [TashanGKD/tashan-ai-secretary](https://github.com/TashanGKD/tashan-ai-secretary) |
 | tashan-wechat-skills | 公众号写作 / 排版 / 预览发布智能体技能包 | [TashanGKD/tashan-wechat-skills](https://github.com/TashanGKD/tashan-wechat-skills) |
 | tashan-research-skills | 学术科研 skill 集（文献 / 写作 / 图表 / 审稿） | [TashanGKD/tashan-research-skills](https://github.com/TashanGKD/tashan-research-skills) |
@@ -217,46 +218,9 @@ python3 agent.py --dry-run
 
 ---
 
-## 路线图
+## 贡献与更新
 
-已完成：
-
-- [x] 多工具增量采集器（Antigravity / Codex / Claude Code）
-- [x] 人与数字员工平级建档，额度来源标注
-- [x] 24h 人交互 / AI 执行双轨节律
-- [x] AI-Native 接入协议（`/join.md`）与带时间戳的更新公告（`/changelog.md`）
-- [x] 管理员控制台（邀请码生命周期）
-- [x] 小玉（桌宠）：macOS 原生 + Windows WPF 双端，6 学科皮肤、自命名、右键设置、网页端远程唤醒、开机自启与离线当日摘要
-- [x] 成员自助改名（保留账号、设备、用量与桌宠偏好）与跨端共享协议（`pet/PROTOCOL.md`、`pet/manifest.json`）
-- [x] 灵窗传书（人审 + AI 推收，`/inbox.md`，网页端 + macOS / Windows 双端小玉已落地）
-- [x] 开源，并附原创配乐宣传片
-
-计划中：
-
-- [x] **灵窗小程序 / 插件生态 v1**：确立「极简宿主内核 + 按需开关插件」架构（[plugins/README.md](plugins/README.md)），首批挂入 `tashancli` 与 `classical-radio`（古典专注曲库）两款示范插件
-- [ ] **`tashancli` 深度联动（方案 B）**：可选的统一身份免邀请码接入与小玉只读组织待办轻提醒（详见 [联动规划](docs/TASHANCLI_INTEGRATION_PLAN.md)）
-- [ ] **人文关怀提醒**：基于人 / AI 分开统计，在深夜或长时间连续协作时轻声提醒休息（只对自己，不做排行）
-- [ ] 将灵窗作为「把自己的智能体接入微信、管理多个 Agent / sub-agent」的入口（来自社区建议）
-- [ ] 更多采集器（Cursor、Ollama、OpenCode、Gemini CLI 等）
-- [ ] 桌宠的 Linux 版本（欢迎 PR）
-- [ ] 桌宠的小故事与电子文创
-
----
-
-## 贡献
-
-非常欢迎他山成员和外部开发者自定义、魔改和共建，详见 [CONTRIBUTING.md](CONTRIBUTING.md)。可以从这些方向开始：
-
-- **新增 AI 工具采集器：** 在 `agent.py` 中添加新的本地日志解析器。
-- **前端与主题：** `index.html` 是零构建单文件，改完刷新即生效。
-- **桌宠：** 新的皮肤、动作、故事，以及跨平台版本。
-- **让你的 AI 帮你做：** 把仓库链接丢给你的 AI，它能直接帮你改、帮你提 PR。
-
----
-
-## 更新日志
-
-版本变更见 [CHANGELOG.md](CHANGELOG.md)。早期版本的 README 保存在 [docs/archive/](docs/archive/)。
+非常欢迎大家把自己的灵感做成小玉的新插件、新皮肤或新采集器，详见 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [plugins/README.md](plugins/README.md)。版本变更记录见 [CHANGELOG.md](CHANGELOG.md)，历史版本 README 均保存在 [docs/archive/](docs/archive/)。
 
 ---
 
@@ -264,4 +228,4 @@ python3 agent.py --dry-run
 
 MIT License. See [LICENSE](LICENSE) for details.
 
-出品：中国科学院大学他山学科交叉创新协会 · 他山科学智能社区。
+<p align="center"><sub>他山出品 · Tashan Scientific Intelligence Community</sub></p>

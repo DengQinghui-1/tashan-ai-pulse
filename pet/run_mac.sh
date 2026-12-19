@@ -12,7 +12,7 @@ if [[ "${1:-}" == "--uninstall-autostart" ]]; then
   launchctl unload "$PLIST" 2>/dev/null || true
   rm -f "$PLIST"
   pkill -f "$BIN" 2>/dev/null || true
-  echo "已关闭他山灵窗 · 小玉桌宠的开机自启并退出。"
+  echo "已关闭小玉桌宠的开机自启并退出。"
   exit 0
 fi
 
@@ -22,7 +22,7 @@ if [[ -x "$BIN" && ! "$SRC" -nt "$BIN" && ! "$PROTOCOL" -nt "$BIN" ]]; then
     exit 0
   fi
 else
-  echo "Building 他山灵窗 · 小玉桌宠 (macOS native)..."
+  echo "Building 小玉（XiaoYu · macOS native）..."
   swiftc -parse-as-library -O -framework Cocoa -framework WebKit -framework Network -framework AVFoundation -framework Accelerate "$SRC" "$PROTOCOL" -o "$BIN"
 fi
 
@@ -65,6 +65,6 @@ pkill -f "$BIN" 2>/dev/null || true
 sleep 0.3
 launchctl load -w "$PLIST"
 
-echo "他山灵窗 · 小玉桌宠已启动，并已配置开机自启（${PLIST}）！"
+echo "小玉（他山出品）已启动，并已配置开机自启（${PLIST}）！"
 echo "提示：右键桌宠可改名/换肤/隐藏；若隐藏，可在网页看板或顶部菜单栏 ◆ 一键唤回。"
 echo "如需取消开机自启，运行：bash pet/run_mac.sh --uninstall-autostart"
