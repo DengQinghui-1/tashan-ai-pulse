@@ -1309,7 +1309,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "last_seen_sec_ago": last_seen_sec,
                     },
                     "team": {
-                        "total_members": len(accounts),
+                        "total_members": len(team_accounts),
                         "active_members_20m": active_count,
                         "today_total_tokens": team_today_tokens,
                         "active_list": active_list,
