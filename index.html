@@ -405,7 +405,7 @@
 
       <div class="seg" id="authModeSeg" style="width:100%; margin-bottom:16px;">
         <button type="button" data-mode="login" class="active" style="flex:1;">登录</button>
-        <button type="button" data-mode="register" style="flex:1;">邀请码注册</button>
+        <button type="button" data-mode="register" style="flex:1;">自助注册</button>
       </div>
 
       <form id="loginForm">
@@ -423,20 +423,20 @@
 
       <form id="registerForm" class="hidden">
         <div class="field">
-          <label for="regInvite">邀请码</label>
-          <input id="regInvite" placeholder="例如：TS-XXXXXXXX" required />
-        </div>
-        <div class="field">
           <label for="regUsername">设置账号（字母/数字）</label>
           <input id="regUsername" autocomplete="username" placeholder="例如：zhangsan" required />
         </div>
         <div class="field">
-          <label for="regDisplay">显示姓名</label>
+          <label for="regDisplay">个人唯一昵称</label>
           <input id="regDisplay" placeholder="例如：张三" required />
         </div>
         <div class="field">
           <label for="regPassword">设置密码（至少 6 位）</label>
           <input id="regPassword" type="password" autocomplete="new-password" placeholder="请输入密码" required />
+        </div>
+        <div class="field">
+          <label for="regInvite">团队邀请码（选填，留空即个人独立使用）</label>
+          <input id="regInvite" placeholder="有团队邀请码可填，例如：TS-XXXXXXXX" />
         </div>
         <button id="regBtn" type="submit" class="btn-primary">注册并登录</button>
         <div id="regErr" class="login-err hidden"></div>
@@ -460,8 +460,9 @@
         </div>
         <div class="top-actions">
           <div class="seg" id="viewSeg">
-            <button type="button" data-view="team" class="active">团队</button>
-            <button type="button" data-view="mine">我的</button>
+            <button type="button" data-view="mine" class="active">我的</button>
+            <button type="button" data-view="team">团队</button>
+            <button type="button" data-view="plaza">广场</button>
             <button type="button" data-view="admin" id="adminViewTab" class="hidden">控制台</button>
           </div>
           <div class="seg" id="scopeSeg">
@@ -478,6 +479,52 @@
     </header>
 
     <main class="container">
+      <!-- Team Switcher & Management Bar (Visible in 'team' view) -->
+      <section id="teamContextBar" class="card hidden" style="margin-bottom:14px; padding:12px 16px;">
+        <div id="teamSwitcherRow" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;"></div>
+        <div id="teamActionForms" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px;">
+          <div style="background:var(--surface-muted); border:1px solid var(--border); border-radius:10px; padding:11px;">
+            <div style="font-size:12.5px; font-weight:600; margin-bottom:7px;">创建我的团队</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <input id="newTeamName" maxlength="24" placeholder="团队名称（如：量子光学组）" style="padding:7px 9px; border:1px solid var(--border); border-radius:8px; font-size:12.5px;" />
+              <input id="newTeamDesc" maxlength="60" placeholder="一句话简介（选填）" style="padding:7px 9px; border:1px solid var(--border); border-radius:8px; font-size:12px;" />
+              <button type="button" id="createTeamBtn" class="chip-btn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep); font-weight:600;">创建并成为管理员</button>
+            </div>
+          </div>
+          <div style="background:var(--surface-muted); border:1px solid var(--border); border-radius:10px; padding:11px;">
+            <div style="font-size:12.5px; font-weight:600; margin-bottom:7px;">用邀请码加入团队</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <input id="joinTeamCode" placeholder="输入团队邀请码，如 TS-XXXXXXXX" style="padding:7px 9px; border:1px solid var(--border); border-radius:8px; font-size:12.5px;" />
+              <div style="font-size:11px; color:var(--ink-3);">支持同时加入多个团队，随时在上方切换或退出。</div>
+              <button type="button" id="joinTeamBtn" class="chip-btn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep); font-weight:600;">加入团队</button>
+            </div>
+          </div>
+        </div>
+        <div id="teamAdminDrawer" class="hidden" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);"></div>
+        <div id="teamActionMsg" style="font-size:11.5px; color:var(--t1-primary-deep); margin-top:6px;"></div>
+      </section>
+
+      <!-- Public Plaza / Leaderboard View (Visible in 'plaza' view) -->
+      <section id="plazaView" class="hidden" style="margin-bottom:14px;">
+        <div class="card" style="margin-bottom:12px; padding:14px 16px;">
+          <div class="card-hd" style="flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div>
+              <h2 class="card-title" style="display:flex; align-items:center; gap:8px;">
+                <span>公开广场 · 天梯榜</span>
+                <span class="pill t1" style="font-size:10.5px;">自愿公开 · 仅纯数字</span>
+              </h2>
+              <div style="font-size:12px; color:var(--ink-3); margin-top:3px;">面向主动开启公开展示的探索者与数字员工，可自由选择是否亮出所属团队标签。</div>
+            </div>
+            <div class="seg" id="plazaSortSeg">
+              <button type="button" data-psort="usage" class="active">天梯榜（按用量）</button>
+              <button type="button" data-psort="active">探索广场（按活跃）</button>
+            </div>
+          </div>
+          <div id="plazaOptHint" style="font-size:12px; color:var(--ink-2); background:var(--surface-muted); border:1px solid var(--border); border-radius:9px; padding:8px 11px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+        <div id="plazaList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
+
       <!-- Milestone Banner -->
       <div id="milestoneBar" class="card" data-section="overview" style="margin-bottom:14px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; background:linear-gradient(90deg, var(--t1-primary-soft) 0%, #FFFFFF 65%); border-color:rgba(79,168,170,0.3);">
         <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:var(--ink);">
@@ -633,6 +680,27 @@
             <div style="margin-top:4px; font-size:11px; color:var(--ink-3); line-height:1.5;">
               本页可唤回已隐藏的桌宠。首次启动或彻底退出后，Windows 请双击已下载的 <code class="mono">TashanPet.exe</code>，macOS 请运行 <code class="mono">bash pet/run_mac.sh</code>。浏览器如询问本地网络权限，允许后可立即同步。
             </div>
+          </section>
+
+          <section class="card hidden" id="publicProfileCard" data-section="overview">
+            <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
+              <h2 class="card-title">公开广场与天梯榜</h2>
+              <span class="pill" id="publicProfileBadge" style="font-size:10.5px;">未公开</span>
+            </div>
+            <div style="font-size:12px; color:var(--ink-2); line-height:1.5; margin-bottom:10px;">
+              默认完全隐身；开启后，你的纯数字探索量将出现在「广场 / 天梯榜」中，仍绝不公开任何对话正文或代码。
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; cursor:pointer; margin-bottom:9px;">
+              <input type="checkbox" id="pubOptInChk" style="width:15px; height:15px; accent-color:var(--t1-primary);" />
+              <span>允许在公开广场 / 天梯榜展示我</span>
+            </label>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="pubTeamSel" style="flex:1; min-width:140px; padding:7px 9px; border:1px solid var(--border); border-radius:8px; font-size:12px; background:#fff; color:var(--ink-1);">
+                <option value="">不展示组织标签（纯个人上榜）</option>
+              </select>
+              <button type="button" id="savePubProfileBtn" class="chip-btn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">保存设置</button>
+            </div>
+            <div id="pubProfileMsg" style="margin-top:6px; font-size:11.5px; color:var(--t1-primary-deep); min-height:15px;"></div>
           </section>
 
           <section class="card hidden" id="pluginsCard" data-section="overview">
@@ -791,7 +859,7 @@
   </div>
 
   <script>
-    const state = { scope: "7d", view: "team", sort: "active", user: null, data: null };
+    const state = { scope: "7d", view: "mine", sort: "active", plazaSort: "usage", teamId: "", user: null, data: null };
     const $ = (id) => document.getElementById(id);
 
     function esc(s) {
@@ -864,14 +932,15 @@
       if (user.role === "admin") {
         $("adminViewTab").classList.remove("hidden");
         $("mobileAdminTab").classList.remove("hidden");
-        state.view = "team";
+        $("mobileNav").style.gridTemplateColumns = "repeat(4, 1fr)";
       } else {
         $("adminViewTab").classList.add("hidden");
         $("mobileAdminTab").classList.add("hidden");
-        $("mobileNav").style.gridTemplateColumns = "repeat(2, 1fr)";
-        state.view = "mine";
+        $("mobileNav").style.gridTemplateColumns = "repeat(3, 1fr)";
       }
+      state.view = "mine";
       $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.view === state.view));
+      $("mobileNav").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.view === state.view));
       fetchDashboard();
     }
 
@@ -890,12 +959,14 @@
     async function fetchDashboard() {
       const seq = ++dashboardSeq;
       try {
-        const r = await fetch("api/dashboard", { credentials: "same-origin" });
+        const q = state.teamId ? `?team_id=${encodeURIComponent(state.teamId)}` : "";
+        const r = await fetch("api/dashboard" + q, { credentials: "same-origin" });
         if (seq !== dashboardSeq) return;
         if (r.status === 401) { showLogin("登录已过期，请重新登录"); return; }
         if (!r.ok) return;
         const data = await r.json();
         if (seq !== dashboardSeq) return;
+        if (data.active_team_id && !state.teamId) state.teamId = data.active_team_id;
         state.data = data;
         render(state.data);
       } catch {}
@@ -1440,62 +1511,322 @@
       $("webPetHideBtn").onclick = () => updateWebPetPrefs({ visible: false }, "/hide");
     }
 
+    function renderPublicProfileCard(data, showCard) {
+      const card = $("publicProfileCard");
+      if (!card) return;
+      if (!showCard) { card.classList.add("hidden"); return; }
+      card.classList.remove("hidden");
+      const pub = data.my_public_profile || { public_opt_in: false, public_team_id: "" };
+      const myTeams = data.my_teams || [];
+      $("pubOptInChk").checked = Boolean(pub.public_opt_in);
+      $("publicProfileBadge").textContent = pub.public_opt_in ? "已公开上榜" : "未公开";
+      const sel = $("pubTeamSel");
+      sel.innerHTML = `<option value="">不展示组织标签（纯个人上榜）</option>` + myTeams.map(t =>
+        `<option value="${esc(t.id)}" ${pub.public_team_id === t.id ? "selected" : ""}>展示组织标签：${esc(t.name)}</option>`
+      ).join("");
+      $("savePubProfileBtn").onclick = async () => {
+        $("pubProfileMsg").textContent = "保存中...";
+        const r = await fetch("api/my/public-profile", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ public_opt_in: $("pubOptInChk").checked, public_team_id: sel.value }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { $("pubProfileMsg").textContent = d.error || "保存失败"; return; }
+        $("pubProfileMsg").textContent = d.public_opt_in ? "✓ 已开启公开上榜" : "✓ 已切换为隐身（不上榜）";
+        fetchDashboard();
+      };
+    }
+
+    function renderTeamContextBar(data) {
+      const bar = $("teamContextBar");
+      const myTeams = data.my_teams || [];
+      const activeTeam = data.active_team || null;
+      bar.classList.remove("hidden");
+      $("teamActionMsg").textContent = "";
+
+      const row = $("teamSwitcherRow");
+      const forms = $("teamActionForms");
+      const adminDrawer = $("teamAdminDrawer");
+
+      if (!myTeams.length) {
+        row.innerHTML = `
+          <div>
+            <div style="font-size:14px; font-weight:700; color:var(--ink-1);">你当前是独立个人模式，尚未加入任何团队</div>
+            <div style="font-size:12px; color:var(--ink-3); margin-top:2px;">你可以一直作为个人独立使用「小玉」，也可以随时创建一个属于自己的团队，或用邀请码加入朋友的团队。</div>
+          </div>`;
+        forms.classList.remove("hidden");
+        adminDrawer.classList.add("hidden");
+      } else {
+        const pills = myTeams.map(t => `
+          <button type="button" class="chip-btn" data-switch-team="${esc(t.id)}" style="height:28px; padding:0 11px; font-size:12px; ${activeTeam && activeTeam.id === t.id ? "background:var(--t1-primary); color:#fff; border-color:var(--t1-primary);" : ""}">
+            ${esc(t.name)} <span class="mono" style="opacity:0.8; font-size:10.5px;">(${t.member_count})</span>
+          </button>
+        `).join("");
+        const isTAdmin = Boolean(activeTeam && (activeTeam.role === "admin" || (state.user && state.user.role === "admin")));
+        row.innerHTML = `
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <span style="font-size:12px; color:var(--ink-3);">当前团队：</span>
+            ${pills}
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="chip-btn" id="toggleTeamFormsBtn" style="height:26px; font-size:11.5px;">+ 创建 / 加入团队</button>
+            ${isTAdmin ? `<button type="button" class="chip-btn" id="toggleTeamAdminBtn" style="height:26px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">团队邀请码 (${(activeTeam.invites || []).length})</button>` : ""}
+            ${activeTeam ? `<button type="button" class="chip-btn danger" id="leaveTeamBtn" style="height:26px; font-size:11.5px;">退出本团队</button>` : ""}
+          </div>`;
+        forms.classList.add("hidden");
+        adminDrawer.classList.add("hidden");
+
+        row.querySelectorAll("[data-switch-team]").forEach(b => {
+          b.onclick = () => {
+            state.teamId = b.dataset.switchTeam;
+            fetchDashboard();
+          };
+        });
+        if ($("toggleTeamFormsBtn")) {
+          $("toggleTeamFormsBtn").onclick = () => forms.classList.toggle("hidden");
+        }
+        if ($("leaveTeamBtn") && activeTeam) {
+          $("leaveTeamBtn").onclick = async () => {
+            if (!confirm(`确定退出团队「${activeTeam.name}」吗？（你的个人数据与设备不受影响）`)) return;
+            const r = await fetch("api/teams/leave", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ team_id: activeTeam.id }),
+            });
+            if (r.ok) { state.teamId = ""; fetchDashboard(); }
+          };
+        }
+        if ($("toggleTeamAdminBtn") && activeTeam) {
+          const invs = activeTeam.invites || [];
+          const joinUrl = `${baseUrl()}join.md`;
+          adminDrawer.innerHTML = `
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <strong style="font-size:12.5px;">「${esc(activeTeam.name)}」团队邀请码管理（仅本团队管理员可见）</strong>
+              <button type="button" class="chip-btn" id="genTeamInvBtn" style="height:26px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 生成 3 个新邀请码</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              ${invs.length ? invs.map(e => `
+                <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; padding:6px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface-muted); font-size:12px;">
+                  <span><code class="mono" style="font-weight:700; color:var(--t1-primary-deep);">${esc(e.code)}</code> <span style="color:var(--ink-3); font-size:11px;">已用 ${e.uses || 0} 次</span></span>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="chip-btn" data-copy-tinv="${esc(e.code)}" style="height:23px; font-size:11px;">复制 AI 邀请话术</button>
+                    <button type="button" class="chip-btn danger" data-rev-tinv="${esc(e.code)}" style="height:23px; font-size:11px;">作废</button>
+                  </div>
+                </div>
+              `).join("") : `<div style="font-size:12px; color:var(--ink-3);">暂无邀请码，点击右上角生成。</div>`}
+            </div>`;
+          $("toggleTeamAdminBtn").onclick = () => adminDrawer.classList.toggle("hidden");
+          if ($("genTeamInvBtn")) {
+            $("genTeamInvBtn").onclick = async () => {
+              const r = await fetch("api/teams/invites", {
+                method: "POST", credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ team_id: activeTeam.id, count: 3 }),
+              });
+              if (r.ok) fetchDashboard();
+            };
+          }
+          adminDrawer.querySelectorAll("[data-copy-tinv]").forEach(btn => {
+            btn.onclick = async () => {
+              const txt = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入「小玉」并加入「${activeTeam.name}」团队。团队邀请码：${btn.dataset.copyTinv}`;
+              try { await navigator.clipboard.writeText(txt); } catch {}
+              btn.textContent = "已复制";
+              setTimeout(() => (btn.textContent = "复制 AI 邀请话术"), 1400);
+            };
+          });
+          adminDrawer.querySelectorAll("[data-rev-tinv]").forEach(btn => {
+            btn.onclick = async () => {
+              if (!confirm(`确定作废团队邀请码 ${btn.dataset.revTinv} 吗？`)) return;
+              const r = await fetch("api/teams/invites/revoke", {
+                method: "POST", credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ team_id: activeTeam.id, code: btn.dataset.revTinv }),
+              });
+              if (r.ok) fetchDashboard();
+            };
+          });
+        }
+      }
+
+      $("createTeamBtn").onclick = async () => {
+        const name = $("newTeamName").value.trim();
+        const description = $("newTeamDesc").value.trim();
+        if (!name) { $("teamActionMsg").textContent = "请填写团队名称"; return; }
+        const r = await fetch("api/teams/create", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, description }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { $("teamActionMsg").textContent = d.error || "创建失败"; return; }
+        $("newTeamName").value = ""; $("newTeamDesc").value = "";
+        state.teamId = d.team.id;
+        $("teamActionMsg").textContent = `✓ 已创建团队「${d.team.name}」，初始邀请码：${d.invite_code}`;
+        fetchDashboard();
+      };
+      $("joinTeamBtn").onclick = async () => {
+        const invite_code = $("joinTeamCode").value.trim();
+        if (!invite_code) { $("teamActionMsg").textContent = "请输入团队邀请码"; return; }
+        const r = await fetch("api/teams/join", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ invite_code }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { $("teamActionMsg").textContent = d.error || "加入失败"; return; }
+        $("joinTeamCode").value = "";
+        state.teamId = d.team.id;
+        $("teamActionMsg").textContent = `✓ 已加入团队「${d.team.name}」`;
+        fetchDashboard();
+      };
+    }
+
+    async function loadPlazaView(data) {
+      const pub = (data && data.my_public_profile) || { public_opt_in: false };
+      $("plazaOptHint").innerHTML = pub.public_opt_in
+        ? `<span>✓ 你已开启公开上榜，大家可以在下方看到你的纯数字探索记录。</span><button type="button" class="chip-btn" id="goMinePubBtn" style="height:25px; font-size:11.5px;">调整公开设置</button>`
+        : `<span>你当前为隐身状态（未上榜）。如果想加入公开天梯榜，可随时在「我的」中一键开启。</span><button type="button" class="chip-btn" id="goMinePubBtn" style="height:25px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">去「我的」开启上榜</button>`;
+      if ($("goMinePubBtn")) {
+        $("goMinePubBtn").onclick = () => {
+          state.view = "mine";
+          $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.view === "mine"));
+          if (state.data) render(state.data);
+        };
+      }
+      const list = $("plazaList");
+      list.innerHTML = `<div class="card" style="padding:18px; color:var(--ink-3); font-size:12.5px;">正在加载公开广场...</div>`;
+      try {
+        const r = await fetch(`api/plaza?scope=${encodeURIComponent(state.scope)}&sort=${encodeURIComponent(state.plazaSort)}`, { credentials: "same-origin" });
+        if (!r.ok) return;
+        const p = await r.json();
+        const rows = p.entries || [];
+        if (!rows.length) {
+          list.innerHTML = `<div class="card" style="padding:22px; text-align:center; color:var(--ink-3); font-size:13px;">广场暂时还没有人公开上榜——去「我的」打开公开开关，成为第一位公开探索者吧！</div>`;
+          return;
+        }
+        const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+        list.innerHTML = rows.map(e => `
+          <div class="card" style="padding:13px 16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:200px;">
+              <div class="mono" style="width:30px; text-align:center; font-size:${e.rank <= 3 ? "18px" : "13px"}; font-weight:700; color:var(--t1-primary-deep);">${medals[e.rank] || ("#" + e.rank)}</div>
+              <div>
+                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                  <span class="dot ${e.online ? "on" : ""}"></span>
+                  <strong style="font-size:14px;">${esc(e.display_name)}</strong>
+                  ${e.member_type === "agent" ? `<span class="pill" style="font-size:10.5px;">数字员工</span>` : ""}
+                  ${e.org_badge ? `<span class="pill t1" style="font-size:10.5px;">${esc(e.org_badge)}</span>` : ""}
+                </div>
+                <div style="font-size:11.5px; color:var(--ink-3); margin-top:3px;">
+                  ${e.status_text ? esc(e.status_text) + " · " : ""}
+                  ${(e.tools || []).length ? esc(e.tools.join(" / ")) : "多工具探索"}
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+              <div style="text-align:right;">
+                <div class="mono" style="font-size:16px; font-weight:700; color:var(--t1-primary-deep);">${fmtNum(e.total_tokens)}</div>
+                <div class="mono" style="font-size:11px; color:var(--ink-3);">In ${fmtNum(e.input)} · Out ${fmtNum(e.output)} · ${e.calls} Calls</div>
+              </div>
+              <div class="mono" style="font-size:11.5px; color:var(--ink-2); background:var(--surface-muted); padding:5px 9px; border-radius:8px; border:1px solid var(--border);">
+                人 ${e.human_hours}h · AI ${e.ai_hours}h
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch {
+        list.innerHTML = `<div class="card" style="padding:18px; color:var(--err); font-size:12.5px;">加载广场失败，请稍后重试。</div>`;
+      }
+    }
+
     function render(data) {
       const sum = data.summary || {};
       const tot = ((sum.totals || {})[state.scope]) || { calls: 0, input: 0, output: 0, cache_read: 0 };
-      $("kpiDevices").textContent = `${sum.accounts_count || 0} / ${sum.devices_count || 0}`;
-      $("kpiOnline").textContent = `近 20 分钟活跃 ${sum.online_devices || 0} 台`;
-      $("kpiIn").textContent = fmtNum(tot.input);
-      $("kpiCalls").textContent = `${(tot.calls || 0).toLocaleString("en-US")} 次调用`;
-      $("kpiOut").textContent = fmtNum(tot.output);
-      $("kpiCache").textContent = fmtNum(tot.cache_read);
       $("syncTime").textContent = (data.server_time || "").slice(11, 19);
 
       const TOOL_LABELS = { antigravity: "Antigravity / Gemini", codex: "Codex", claude: "Claude Code" };
       const TOOL_COLORS = { antigravity: "#4FA8AA", codex: "#2F6F73", claude: "#D97A54" };
 
       const isAdminView = state.view === "admin" && state.user && state.user.role === "admin";
-      $("milestoneBar").classList.toggle("hidden", isAdminView);
-      document.querySelector(".kpi-row").classList.toggle("hidden", isAdminView);
-      document.querySelector(".main-grid:not(#adminConsoleView)").classList.toggle("hidden", isAdminView);
+      const isPlazaView = state.view === "plaza";
+      const isTeamView = state.view === "team";
+      const myTeams = data.my_teams || [];
+      const teamEmpty = isTeamView && myTeams.length === 0;
+
+      const hideOverview = isAdminView || isPlazaView || teamEmpty;
+      $("milestoneBar").classList.toggle("hidden", hideOverview);
+      document.querySelector(".kpi-row").classList.toggle("hidden", hideOverview);
+      document.querySelector(".main-grid:not(#adminConsoleView)").classList.toggle("hidden", hideOverview);
       $("adminConsoleView").classList.toggle("hidden", !isAdminView);
+      $("plazaView").classList.toggle("hidden", !isPlazaView);
+      $("teamContextBar").classList.toggle("hidden", !isTeamView);
+
       if (isAdminView) {
         renderAdminConsole(data);
         return;
+      }
+      if (isPlazaView) {
+        loadPlazaView(data);
+        return;
+      }
+      if (isTeamView) {
+        renderTeamContextBar(data);
+        if (teamEmpty) return;
       }
 
       const accountsAll = data.accounts || [];
       const myAcctId = data.my_account_id || "";
       const myAcct = accountsAll.find(a => a.account_id === myAcctId) || null;
       if (myAcct) $("userName").textContent = myAcct.account_name;
-      const isMine = state.view === "mine" && myAcct;
+      const isMine = state.view === "mine";
+
+      const teamMemberSet = new Set(data.team_member_ids || []);
+      const teamAccounts = teamMemberSet.size
+        ? accountsAll.filter(a => teamMemberSet.has(a.account_id))
+        : accountsAll;
+
+      const sumTeamScope = (accts) => accts.reduce((acc, a) => {
+        const s = (a.scopes || {})[state.scope] || {};
+        acc.calls += Number(s.calls || 0);
+        acc.input += Number(s.input || 0);
+        acc.output += Number(s.output || 0);
+        acc.cache_read += Number(s.cache_read || 0);
+        return acc;
+      }, { calls: 0, input: 0, output: 0, cache_read: 0 });
 
       const activeTot = isMine
-        ? ((myAcct.scopes || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 })
-        : tot;
+        ? (((myAcct && myAcct.scopes) || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 })
+        : sumTeamScope(teamAccounts);
       const scopeLabels = { today: "今天", "7d": "近 7 天", all: "累计" };
       $("milestoneScopeTag").textContent = scopeLabels[state.scope] || "近 7 天";
 
       if (isMine) {
-        $("milestoneText").innerHTML = `<strong>${esc(myAcct.account_name)}</strong> 的个人 AI 协作画像 · ${scopeLabels[state.scope]}累计 <span class="mono"><strong>${(activeTot.calls || 0).toLocaleString("en-US")}</strong></span> Calls`;
-        $("kpiDevices").textContent = `1 / ${(myAcct.devices || []).length}`;
-        $("kpiOnline").textContent = `我的在线设备 ${myAcct.online_devices || 0} 台`;
-        $("toolSummaryTitle").textContent = `我的各 AI 工具消耗占比（${myAcct.account_name}）`;
+        const who = myAcct ? myAcct.account_name : (state.user ? state.user.display_name : "我");
+        $("milestoneText").innerHTML = `<strong>${esc(who)}</strong> 的个人 AI 协作画像 · ${scopeLabels[state.scope]}累计 <span class="mono"><strong>${(activeTot.calls || 0).toLocaleString("en-US")}</strong></span> Calls`;
+        $("kpiDevices").textContent = `1 / ${((myAcct && myAcct.devices) || []).length}`;
+        $("kpiOnline").textContent = `我的在线设备 ${(myAcct && myAcct.online_devices) || 0} 台`;
+        $("toolSummaryTitle").textContent = `我的各 AI 工具消耗占比（${who}）`;
         $("dailyChartTitle").textContent = "我的每日消耗趋势";
         $("modelListTitle").textContent = "我的近 7 天主力模型";
         $("modelListMeta").textContent = "个人汇总";
       } else {
-        const hCnt = sum.humans_count != null ? sum.humans_count : (sum.accounts_count || 0);
-        const aCnt = sum.agents_count || 0;
+        const tName = (data.active_team && data.active_team.name) ? `「${esc(data.active_team.name)}」` : "";
+        const hCnt = teamAccounts.filter(a => a.member_type !== "agent").length;
+        const aCnt = teamAccounts.filter(a => a.member_type === "agent").length;
+        const devCnt = teamAccounts.reduce((n, a) => n + (a.devices || []).length, 0);
+        const onCnt = teamAccounts.reduce((n, a) => n + (a.online_devices || 0), 0);
         const agentTxt = aCnt > 0 ? ` · ${aCnt} 位数字员工` : "";
-        $("milestoneText").innerHTML = `<strong>${hCnt} 位伙伴${agentTxt}</strong> 并肩探索 · ${scopeLabels[state.scope]}累计 <span class="mono"><strong>${(tot.calls || 0).toLocaleString("en-US")}</strong></span> Calls`;
-        $("toolSummaryTitle").textContent = "全团队各 AI 工具消耗占比";
-        $("dailyChartTitle").textContent = "全团队每日消耗趋势";
+        $("milestoneText").innerHTML = `${tName} <strong>${hCnt} 位伙伴${agentTxt}</strong> 并肩探索 · ${scopeLabels[state.scope]}累计 <span class="mono"><strong>${(activeTot.calls || 0).toLocaleString("en-US")}</strong></span> Calls`;
+        $("kpiDevices").textContent = `${teamAccounts.length} / ${devCnt}`;
+        $("kpiOnline").textContent = `近 20 分钟活跃 ${onCnt} 台`;
+        $("toolSummaryTitle").textContent = `${tName || "团队"}各 AI 工具消耗占比`;
+        $("dailyChartTitle").textContent = `${tName || "团队"}每日消耗趋势`;
         $("modelListTitle").textContent = "近 7 天按模型消耗分布";
-        $("modelListMeta").textContent = "全团队汇总";
+        $("modelListMeta").textContent = `${tName || "团队"}汇总`;
       }
-      renderActivityTimelineCard(isMine ? myAcct : (myAcct || accountsAll.find(a => (a.activity_by_day || []).length)));
+      renderActivityTimelineCard(isMine ? myAcct : (myAcct || teamAccounts.find(a => (a.activity_by_day || []).length)));
       renderPetControlCard(isMine ? myAcct : null);
+      renderPublicProfileCard(data, isMine);
       $("kpiIn").textContent = fmtNum(activeTot.input);
       const inNote = fmtWordNote(activeTot.input);
       $("kpiCalls").textContent = `${(activeTot.calls || 0).toLocaleString("en-US")} Calls${inNote ? " · " + inNote : ""}`;
@@ -1504,7 +1835,7 @@
       $("kpiOutNote").textContent = outNote ? `含推理与生成 · ${outNote}` : "含推理与生成";
       $("kpiCache").textContent = fmtNum(activeTot.cache_read);
 
-      const toolSource = isMine ? (myAcct.by_tool || {}) : (sum.by_tool || {});
+      const toolSource = isMine ? ((myAcct && myAcct.by_tool) || {}) : (sum.by_tool || {});
       const sumTools = Object.entries(toolSource).map(([t, sc]) => {
         const b = (sc || {})[state.scope] || { calls: 0, input: 0, output: 0, cache_read: 0 };
         return { tool: t, b, tot: (b.input || 0) + (b.output || 0) };
@@ -1529,8 +1860,8 @@
         $("aiInvitePrompt").textContent = `请阅读 ${joinUrl} 并按里面的步骤，帮我接入「小玉」。邀请码：${data.invite_code}`;
       }
 
-      // Accounts (apply user-chosen sort: active | usage)
-      const accounts = isMine ? [myAcct] : [...accountsAll].sort((a, b) => {
+      // Accounts (apply user-chosen sort: active | usage; scoped to active team in Team view)
+      const accounts = isMine ? (myAcct ? [myAcct] : []) : [...teamAccounts].sort((a, b) => {
         if (state.sort === "usage") {
           const at = ((a.scopes || {})[state.scope]?.input || 0) + ((a.scopes || {})[state.scope]?.output || 0);
           const bt = ((b.scopes || {})[state.scope]?.input || 0) + ((b.scopes || {})[state.scope]?.output || 0);
@@ -1538,7 +1869,7 @@
         }
         return String(b.last_active_at || "").localeCompare(String(a.last_active_at || ""));
       });
-      const grandTotal = accountsAll.reduce((acc, a) => {
+      const grandTotal = (isMine ? (myAcct ? [myAcct] : []) : teamAccounts).reduce((acc, a) => {
         const b = (a.scopes || {})[state.scope] || {};
         return acc + (b.input || 0) + (b.output || 0);
       }, 0);
@@ -2037,6 +2368,14 @@
     });
 
     $("refreshBtn").addEventListener("click", () => fetchDashboard());
+
+    $("plazaSortSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-psort]");
+      if (!btn) return;
+      state.plazaSort = btn.dataset.psort;
+      $("plazaSortSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+      if (state.data && state.view === "plaza") loadPlazaView(state.data);
+    });
 
     $("viewSeg").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-view]");
