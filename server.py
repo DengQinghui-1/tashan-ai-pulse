@@ -916,17 +916,27 @@ def discover_plugins(plugins_dir: Path) -> list[dict[str, Any]]:
         pid = str(meta.get("id") or "").strip()
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", pid) or pid != pdir.name:
             continue
+        icon_svg = str(meta.get("icon_svg") or "").strip()[:120]
+        if icon_svg and (not icon_svg.startswith(f"plugins/{pid}/") or ".." in icon_svg):
+            icon_svg = ""
+        widget = str(meta.get("widget") or "").strip()[:120]
+        if widget and (not widget.startswith(f"plugins/{pid}/") or ".." in widget):
+            widget = ""
         found.append({
             "id": pid,
             "name": str(meta.get("name") or pid)[:40],
             "version": str(meta.get("version") or "0.1.0")[:20],
             "author": str(meta.get("author") or "")[:40],
             "icon": str(meta.get("icon") or "🧩")[:8],
+            "icon_svg": icon_svg,
+            "tagline": str(meta.get("tagline") or "")[:120],
             "description": str(meta.get("description") or "")[:200],
             "slots": [s for s in (meta.get("slots") or []) if s in {"web_card", "pet_bubble", "cli_bridge"}],
             "permissions": [str(p)[:32] for p in (meta.get("permissions") or [])[:8]],
             "default_enabled": bool(meta.get("default_enabled", False)),
             "renderer": str(meta.get("renderer") or pid)[:40],
+            "widget": widget,
+            "homepage": str(meta.get("homepage") or "")[:200],
             "repo": str(meta.get("repo") or "")[:200],
             "readme": str(meta.get("readme") or "")[:120],
             "tracks_file": str(meta.get("tracks_file") or "")[:120],

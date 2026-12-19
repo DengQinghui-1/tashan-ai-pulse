@@ -1900,6 +1900,21 @@
               radioAudio.play().catch(() => {});
             };
             host.appendChild(box);
+          } else if (p.widget) {
+            const box = document.createElement("div");
+            box.style.cssText = "border:1px solid var(--border); border-radius:12px; padding:10px; background:rgba(255,255,255,0.78); overflow:hidden;";
+            const linkHref = p.homepage || p.repo || p.readme || "";
+            box.innerHTML = `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px;">
+                <strong style="font-size:12.5px; display:flex; align-items:center; gap:6px;">
+                  ${p.icon_svg ? `<img src="${esc(p.icon_svg)}" alt="" style="width:18px; height:18px; border-radius:5px;" />` : ""}
+                  <span>${esc(p.name)}</span>
+                </strong>
+                ${linkHref ? `<a href="${esc(linkHref)}" target="_blank" rel="noopener" style="font-size:11px; color:var(--t1-primary-deep); text-decoration:none;">产品主页 ↗</a>` : ""}
+              </div>
+              <iframe src="${esc(p.widget)}" title="${esc(p.name)}" sandbox="allow-scripts allow-forms allow-same-origin allow-popups" style="width:100%; height:310px; border:1px solid var(--border); border-radius:10px; background:#fff; display:block;"></iframe>
+            `;
+            host.appendChild(box);
           }
         }
       } catch {}
