@@ -681,63 +681,328 @@
       }
       .mobile-nav button.active { color: var(--t1-primary-deep); font-weight: 600; }
     }
+    /* =====================================================================
+       PUBLIC PRODUCT LANDING (MinerU-inspired Frosted Jade Open-Source Home)
+       ===================================================================== */
+    .landing-wrap { min-height: 100dvh; display: flex; flex-direction: column; }
+    .pub-nav {
+      position: sticky; top: 0; z-index: 35; height: 62px;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      border-bottom: 1px solid rgba(15, 42, 45, 0.065);
+    }
+    .pub-nav-inner {
+      max-width: 1180px; height: 100%; margin: 0 auto; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .pub-links { display: flex; align-items: center; gap: 22px; font-size: 13px; font-weight: 500; }
+    .pub-links a { color: var(--ink-2); text-decoration: none; transition: color 0.16s; }
+    .pub-links a:hover { color: var(--t1-primary-deep); }
+    .pub-cta-group { display: flex; align-items: center; gap: 8px; }
+    .pub-pill-btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px;
+      border-radius: 999px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.8); color: var(--ink-2);
+      font-size: 12.5px; font-weight: 500; cursor: pointer; text-decoration: none;
+      transition: all 0.16s var(--ease-apple);
+    }
+    .pub-pill-btn:hover { border-color: rgba(63, 158, 159, 0.48); color: var(--ink); background: #fff; }
+    .pub-pill-btn.primary {
+      border: none;
+      background: linear-gradient(180deg, #4BAEAF 0%, #378D8F 100%);
+      color: #fff; font-weight: 600;
+      box-shadow: 0 4px 14px -4px rgba(38, 110, 112, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .pub-pill-btn.primary:hover { filter: brightness(1.05); color: #fff; }
+
+    .pub-main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 48px 24px 64px; flex: 1; }
+    .hero-box { text-align: center; max-width: 820px; margin: 0 auto 38px; }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 14px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78); border: 1px solid var(--glass-border);
+      outline: 1px solid rgba(63, 158, 159, 0.18);
+      font-size: 12px; font-weight: 500; color: var(--t1-primary-deep);
+      box-shadow: var(--shadow-sm); margin-bottom: 18px;
+    }
+    .hero-h1 {
+      font-family: var(--font-serif); font-size: clamp(32px, 4.4vw, 48px);
+      font-weight: 700; line-height: 1.2; letter-spacing: -0.015em;
+      color: var(--ink); margin: 0 0 14px;
+    }
+    .hero-sub {
+      font-size: 15.5px; color: var(--ink-2); line-height: 1.72;
+      max-width: 650px; margin: 0 auto 26px;
+    }
+    .hero-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 11px; }
+    .hero-actions .pub-pill-btn { height: 42px; padding: 0 20px; font-size: 13.5px; }
+
+    .showcase-frame {
+      position: relative; max-width: 980px; margin: 0 auto 56px;
+      border-radius: 22px; padding: 12px;
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border); outline: 1px solid var(--border);
+      box-shadow: 0 24px 60px -20px rgba(15, 42, 45, 0.16), inset 0 1px 0 #fff;
+    }
+    .showcase-media {
+      position: relative; border-radius: 14px; overflow: hidden;
+      background: #EEF4F4; aspect-ratio: 16 / 9; display: block;
+    }
+    .showcase-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .showcase-badge {
+      position: absolute; bottom: 14px; left: 14px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 14px; border-radius: 999px;
+      background: rgba(15, 29, 30, 0.72); backdrop-filter: blur(12px);
+      color: #fff; font-size: 12px; font-weight: 500; text-decoration: none;
+    }
+    .showcase-badge:hover { background: rgba(38, 110, 112, 0.9); }
+
+    .pub-sec { margin-bottom: 52px; }
+    .pub-sec-hd {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    .pub-sec-title { font-family: var(--font-serif); font-size: 23px; font-weight: 700; margin: 0; }
+    .pub-sec-desc { font-size: 13px; color: var(--ink-3); margin: 4px 0 0; }
+    .dual-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .pub-code {
+      background: rgba(15, 29, 30, 0.92); color: #DFF2F2;
+      font-family: var(--font-mono); font-size: 11.5px; line-height: 1.55;
+      padding: 12px 14px; border-radius: 12px; margin: 12px 0;
+      word-break: break-all; white-space: pre-wrap;
+    }
+    .pub-plugins-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .pub-footer {
+      border-top: 1px solid rgba(15, 42, 45, 0.08);
+      background: rgba(255, 255, 255, 0.56); backdrop-filter: blur(16px);
+      padding: 26px 24px;
+    }
+    .pub-footer-inner {
+      max-width: 1180px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px; font-size: 12.5px; color: var(--ink-3);
+    }
+    .pub-footer-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .pub-footer-links a { color: var(--ink-2); text-decoration: none; }
+    .pub-footer-links a:hover { color: var(--t1-primary-deep); }
+    @media (max-width: 900px) {
+      .pub-links { display: none; }
+      .dual-grid, .pub-plugins-grid { grid-template-columns: 1fr; }
+      .pub-main { padding: 28px 16px 48px; }
+    }
+
   </style>
 </head>
 <body data-tab="accounts">
 
-  <!-- LOGIN / REGISTER -->
-  <section id="loginView" class="login-wrap">
-    <div class="login-card">
-      <div class="brand-mark">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
+  <!-- PUBLIC PRODUCT WEBSITE + AUTH MODAL (Visible when unauthenticated) -->
+  <section id="loginView" class="landing-wrap">
+    <header class="pub-nav">
+      <div class="pub-nav-inner">
+        <div class="top-brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
+          </div>
+          <span class="top-title">他山之石</span>
+          <span class="top-tag">桌宠：小玉</span>
         </div>
-        <div>
-          <h1 class="login-title">他山之石</h1>
-          <p class="login-sub" id="loginHost">看清自己的 AI 节奏，桌角留一点陪伴</p>
+        <nav class="pub-links" aria-label="官网导航">
+          <a href="#dualTrackSection">双轨接入</a>
+          <a href="#publicPlazaSection">公开广场</a>
+          <a href="#publicPluginsSection">插件生态</a>
+          <a href="changelog.md" target="_blank" rel="noopener">更新日志</a>
+        </nav>
+        <div class="pub-cta-group">
+          <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener">GitHub ↗</a>
+          <a class="pub-pill-btn" href="https://tashan.ac.cn" target="_blank" rel="noopener">他山社区 ↗</a>
+          <button type="button" class="pub-pill-btn primary" id="openAuthBtn">登录 / 注册</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="pub-main">
+      <!-- Hero -->
+      <div class="hero-box">
+        <div class="hero-eyebrow">
+          <span class="dot on" style="width:7px; height:7px;"></span>
+          <span>MIT 开源 · 仅传纯数字，绝不触碰对话与代码 · 个人免费独立可用</span>
+        </div>
+        <h1 class="hero-h1">他山之石，照见你的 AI 探索节奏</h1>
+        <p class="hero-sub">
+          连接你与本机 AI 智能体（Antigravity / Codex / Claude）的一扇轻盈小窗；住在桌角的玉石伙伴叫 <strong>「小玉」</strong>（可自定义起名如「小石头」）。支持 <strong>AI 一句话自动安装</strong>，也支持 <strong>手动注册与一键下载</strong>。
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="pub-pill-btn primary" id="heroStartBtn">登录 / 自主注册</button>
+          <button type="button" class="pub-pill-btn" id="heroCopyAiBtn">✦ 复制指令给 AI 自动安装</button>
+          <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener">查看 GitHub 源码 ↗</a>
+        </div>
+        <div id="heroCopyFeedback" style="font-size:12px; color:var(--t1-primary-deep); min-height:18px; margin-top:10px;"></div>
+      </div>
+
+      <!-- Showcase Frame -->
+      <div class="showcase-frame">
+        <div class="showcase-media">
+          <img src="assets/promo_cover.png" alt="他山之石 · 桌宠小玉实机界面预览" />
+          <a class="showcase-badge" href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4" target="_blank" rel="noopener">
+            <span>▶ 观看 1080p 60fps 完整演示片（55s）</span>
+          </a>
         </div>
       </div>
 
-      <div class="seg" id="authModeSeg" style="width:100%; margin-bottom:16px;">
-        <button type="button" data-mode="login" class="active" style="flex:1;">登录</button>
-        <button type="button" data-mode="register" style="flex:1;">自助注册</button>
+      <!-- Dual-Track Onboarding (AI-Native x Human-First) -->
+      <section class="pub-sec" id="dualTrackSection">
+        <div class="pub-sec-hd">
+          <div>
+            <h2 class="pub-sec-title">两种接入方式，随时自由切换</h2>
+            <p class="pub-sec-desc">你可以把 GitHub 仓库或接入话术直接扔给本机 AI 自动装好，也可以先在网页注册登录再手动下载安装。</p>
+          </div>
+          <a href="join.md" target="_blank" rel="noopener" style="font-size:12.5px; color:var(--t1-primary-deep); text-decoration:none;">查看完整 AI 接入协议 /join.md ↗</a>
+        </div>
+        <div class="dual-grid">
+          <div class="card">
+            <div class="card-hd" style="margin-bottom:8px;">
+              <h3 class="card-title">方式一 · 交给你的 AI 一键安装</h3>
+              <span class="pill t1">AI-Native · 推荐</span>
+            </div>
+            <p style="font-size:12.5px; color:var(--ink-2); margin:0;">
+              把下面这句话（或直接把 GitHub 仓库地址）粘给你的 Antigravity / Codex / Claude，AI 会先审明文源码并跑 <code class="mono">--dry-run</code>，等你确认后再自动注册/登录并装好。
+            </p>
+            <div class="pub-code" id="publicAiPromptBox">请阅读 https://preview.tashan.ac.cn/quota/join.md 和开源仓库 https://github.com/TashanGKD/tashan-ai-pulse，帮我安装并接入「他山之石（桌宠：小玉）」。先给我看源码审查与 --dry-run 预览，等我确认再上传。</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="pub-pill-btn primary" id="copyAiPromptBtn">复制给 AI 的指令</button>
+              <button type="button" class="pub-pill-btn" id="copyRepoUrlBtn">仅复制 GitHub 链接</button>
+              <span id="dualCopyMsg" style="font-size:11.5px; color:var(--t1-primary-deep);"></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-hd" style="margin-bottom:8px;">
+              <h3 class="card-title">方式二 · 手动注册与一键下载</h3>
+              <span class="pill">自主掌控</span>
+            </div>
+            <p style="font-size:12.5px; color:var(--ink-2); margin:0 0 10px;">
+              像普通独立产品一样先在网页完成自主注册（无需邀请码，0 团队也能独立用），再按系统下载桌宠小玉并开启本地纯数字同步：
+            </p>
+            <div class="pub-code">git clone https://github.com/TashanGKD/tashan-ai-pulse.git
+cd tashan-ai-pulse && bash pet/run_mac.sh</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <button type="button" class="pub-pill-btn primary" id="manualRegisterBtn">立即自主注册</button>
+              <a class="pub-pill-btn" href="https://github.com/TashanGKD/tashan-ai-pulse/releases/latest" target="_blank" rel="noopener">Windows 版下载 ↗</a>
+              <a class="pub-pill-btn" href="agent.py" target="_blank" rel="noopener">审阅 agent.py 源码 ↗</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Public Plaza (No Login Required!) -->
+      <section class="pub-sec" id="publicPlazaSection">
+        <div class="pub-sec-hd">
+          <div>
+            <h2 class="pub-sec-title">公开广场 · 实时天梯榜</h2>
+            <p class="pub-sec-desc">免登录即可浏览——仅展示主动开启公开的探索者纯数字节律，默认完全隐身，自愿上榜。</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="seg" id="pubPlazaSortSeg">
+              <button type="button" data-psort="usage" class="active">天梯榜（按用量）</button>
+              <button type="button" data-psort="active">探索广场（按活跃）</button>
+            </div>
+            <button type="button" class="pub-pill-btn primary" id="pubJoinPlazaBtn">我也要上榜 →</button>
+          </div>
+        </div>
+        <div id="pubPlazaList" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="card" style="padding:18px; color:var(--ink-3); font-size:12.5px;">正在加载实时公开广场...</div>
+        </div>
+      </section>
+
+      <!-- Plugin Ecosystem Preview -->
+      <section class="pub-sec" id="publicPluginsSection">
+        <div class="pub-sec-hd">
+          <div>
+            <h2 class="pub-sec-title">小玉插件商店 · 开源共创生态</h2>
+            <p class="pub-sec-desc">极简内核 + 插件层两层架构，桌面小玉支持云端免重启热同步，欢迎社区通过 PR 上架你的独立作品。</p>
+          </div>
+          <a href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener" class="pub-pill-btn">GitHub 插件商店 ↗</a>
+        </div>
+        <div id="pubPluginsGrid" class="pub-plugins-grid"></div>
+      </section>
+    </main>
+
+    <!-- Product x Organization Footer (MinerU x Shanghai AI Lab style) -->
+    <footer class="pub-footer">
+      <div class="pub-footer-inner">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <strong style="color:var(--ink); font-family:var(--font-serif); font-size:14px;">他山之石</strong>
+          <span>·</span>
+          <span>桌宠：小玉 · MIT 开源共建 · 由 <a href="https://tashan.ac.cn" target="_blank" rel="noopener" style="color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">他山社区（Tashan）</a> 出品</span>
+        </div>
+        <div class="pub-footer-links">
+          <a href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener">他山之石 GitHub ↗</a>
+          <a href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener">插件商店 ↗</a>
+          <a href="https://tashan.ac.cn" target="_blank" rel="noopener">他山社区官网 ↗</a>
+          <a href="https://github.com/TashanGKD" target="_blank" rel="noopener">他山 GitHub 组织 ↗</a>
+        </div>
       </div>
+    </footer>
 
-      <form id="loginForm">
-        <div class="field">
-          <label for="username">账号</label>
-          <input id="username" autocomplete="username" placeholder="请输入账号" required />
+    <!-- Frosted Glass Auth Modal (Opened on Login / Register click) -->
+    <div id="authModalMask" class="modal-mask hidden">
+      <div class="login-card" style="position:relative;">
+        <button type="button" id="closeAuthModal" class="chip-btn" style="position:absolute; top:16px; right:16px; height:28px; padding:0 9px;" aria-label="关闭登录窗口">✕</button>
+        <div class="brand-mark">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
+          </div>
+          <div>
+            <h1 class="login-title">他山之石</h1>
+            <p class="login-sub" id="loginHost">看清自己的 AI 节奏，桌角留一点陪伴</p>
+          </div>
         </div>
-        <div class="field">
-          <label for="password">密码</label>
-          <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" required />
-        </div>
-        <button id="loginBtn" type="submit" class="btn-primary">登录平台</button>
-        <div id="loginErr" class="login-err hidden"></div>
-      </form>
 
-      <form id="registerForm" class="hidden">
-        <div class="field">
-          <label for="regUsername">设置账号（字母/数字）</label>
-          <input id="regUsername" autocomplete="username" placeholder="例如：zhangsan" required />
+        <div class="seg" id="authModeSeg" style="width:100%; margin-bottom:16px;">
+          <button type="button" data-mode="login" class="active" style="flex:1;">登录</button>
+          <button type="button" data-mode="register" style="flex:1;">自助注册</button>
         </div>
-        <div class="field">
-          <label for="regDisplay">个人唯一昵称</label>
-          <input id="regDisplay" placeholder="例如：张三" required />
+
+        <form id="loginForm">
+          <div class="field">
+            <label for="username">账号</label>
+            <input id="username" autocomplete="username" placeholder="请输入账号" required />
+          </div>
+          <div class="field">
+            <label for="password">密码</label>
+            <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" required />
+          </div>
+          <button id="loginBtn" type="submit" class="btn-primary">登录平台</button>
+          <div id="loginErr" class="login-err hidden"></div>
+        </form>
+
+        <form id="registerForm" class="hidden">
+          <div class="field">
+            <label for="regUsername">设置账号（字母/数字）</label>
+            <input id="regUsername" autocomplete="username" placeholder="例如：zhangsan" required />
+          </div>
+          <div class="field">
+            <label for="regDisplay">个人唯一昵称</label>
+            <input id="regDisplay" placeholder="例如：张三" required />
+          </div>
+          <div class="field">
+            <label for="regPassword">设置密码（至少 6 位）</label>
+            <input id="regPassword" type="password" autocomplete="new-password" placeholder="请输入密码" required />
+          </div>
+          <div class="field">
+            <label for="regInvite">团队邀请码（选填，留空即个人独立使用）</label>
+            <input id="regInvite" placeholder="有团队邀请码可填，例如：TS-XXXXXXXX" />
+          </div>
+          <button id="regBtn" type="submit" class="btn-primary">注册并登录</button>
+          <div id="regErr" class="login-err hidden"></div>
+        </form>
+
+        <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border); text-align:center; font-size:11.5px; color:var(--ink-3);">
+          即将接入统一认证：他山账号 SSO · GitHub 一键登录
         </div>
-        <div class="field">
-          <label for="regPassword">设置密码（至少 6 位）</label>
-          <input id="regPassword" type="password" autocomplete="new-password" placeholder="请输入密码" required />
-        </div>
-        <div class="field">
-          <label for="regInvite">团队邀请码（选填，留空即个人独立使用）</label>
-          <input id="regInvite" placeholder="有团队邀请码可填，例如：TS-XXXXXXXX" />
-        </div>
-        <button id="regBtn" type="submit" class="btn-primary">注册并登录</button>
-        <div id="regErr" class="login-err hidden"></div>
-      </form>
-      <div style="margin-top:16px; text-align:center; font-size:11px; color:var(--ink-3);">
-        <a href="https://tashan.ac.cn" target="_blank" rel="noopener" style="color:inherit; text-decoration:none; letter-spacing:0.04em;">他山出品 · Tashan</a>
       </div>
     </div>
   </section>
@@ -975,6 +1240,22 @@
                   </div>
                   <div id="pluginsList" class="plugins-store-grid"></div>
                   <div id="pluginSlotsHost" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;"></div>
+                </section>
+
+                <section class="card" id="xiaoyuOnboardCard">
+                  <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
+                    <h2 class="card-title">本机接入与开源仓库</h2>
+                    <a href="https://github.com/TashanGKD/tashan-ai-pulse" target="_blank" rel="noopener" style="font-size:11.5px; color:var(--t1-primary-deep); text-decoration:none;">GitHub 仓库 ↗</a>
+                  </div>
+                  <div style="font-size:12px; color:var(--ink-2); line-height:1.55; margin-bottom:10px;">
+                    新电脑接入只需把接入话术发给本机 AI，或手动下载桌面小玉；已有账号登录后可直接复用。
+                  </div>
+                  <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+                    <button type="button" class="chip-btn" id="xiaoyuCopyAiBtn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep); font-weight:600;">复制给 AI 的接入话术</button>
+                    <a class="chip-btn" href="https://github.com/TashanGKD/tashan-ai-pulse/releases/latest" target="_blank" rel="noopener" style="text-decoration:none;">Windows 版下载 ↗</a>
+                    <a class="chip-btn" href="https://tashan.ac.cn" target="_blank" rel="noopener" style="text-decoration:none;">他山社区 ↗</a>
+                  </div>
+                  <div id="xiaoyuCopyMsg" style="font-size:11.5px; color:var(--t1-primary-deep); margin-top:6px; min-height:15px;"></div>
                 </section>
               </div>
             </div>
@@ -1303,11 +1584,113 @@
       $("cmdModalMask").classList.remove("hidden");
     }
 
+    function openAuthModal(mode) {
+      const m = $("authModalMask");
+      if (m) m.classList.remove("hidden");
+      const targetMode = mode === "register" ? "register" : "login";
+      if ($("authModeSeg")) {
+        $("authModeSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.mode === targetMode));
+      }
+      $("loginForm").classList.toggle("hidden", targetMode !== "login");
+      $("registerForm").classList.toggle("hidden", targetMode !== "register");
+      $("loginErr").classList.add("hidden");
+      $("regErr").classList.add("hidden");
+      setTimeout(() => {
+        const inp = targetMode === "register" ? $("regUsername") : $("username");
+        if (inp) inp.focus();
+      }, 40);
+    }
+    function closeAuthModal() {
+      if ($("authModalMask")) $("authModalMask").classList.add("hidden");
+    }
+
+    let pubPlazaSort = "usage";
+    async function loadPublicPlaza() {
+      const list = $("pubPlazaList");
+      if (!list) return;
+      try {
+        const r = await fetch(`api/plaza?scope=7d&sort=${encodeURIComponent(pubPlazaSort)}`);
+        if (!r.ok) return;
+        const p = await r.json();
+        const rows = p.entries || [];
+        if (!rows.length) {
+          list.innerHTML = `<div class="card" style="padding:20px; text-align:center; color:var(--ink-3); font-size:13px;">公开广场虚位以待——登录并在「我的」中打开公开开关，成为第一位公开探索者！</div>`;
+          return;
+        }
+        const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
+        list.innerHTML = rows.slice(0, 12).map(e => `
+          <div class="card" style="padding:13px 18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; align-items:center; gap:12px; min-width:200px;">
+              <div class="mono" style="width:30px; text-align:center; font-size:${e.rank <= 3 ? "18px" : "13px"}; font-weight:700; color:var(--t1-primary-deep);">${medals[e.rank] || ("#" + e.rank)}</div>
+              <div>
+                <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                  <span class="dot ${e.online ? "on" : ""}"></span>
+                  <strong style="font-size:14px;">${esc(e.display_name)}</strong>
+                  ${e.member_type === "agent" ? `<span class="pill" style="font-size:10.5px;">数字员工</span>` : ""}
+                  ${e.org_badge ? `<span class="pill t1" style="font-size:10.5px;">${esc(e.org_badge)}</span>` : ""}
+                </div>
+                <div style="font-size:11.5px; color:var(--ink-3); margin-top:3px;">
+                  ${e.status_text ? esc(e.status_text) + " · " : ""}${(e.tools || []).length ? esc(e.tools.join(" / ")) : "多工具探索"}
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+              <div style="text-align:right;">
+                <div class="mono" style="font-size:16px; font-weight:700; color:var(--t1-primary-deep);">${fmtNum(e.total_tokens)}</div>
+                <div class="mono" style="font-size:11px; color:var(--ink-3);">In ${fmtNum(e.input)} · Out ${fmtNum(e.output)} · ${e.calls} Calls</div>
+              </div>
+              <div class="mono" style="font-size:11.5px; color:var(--ink-2); background:var(--surface-muted); padding:5px 10px; border-radius:8px; border:1px solid var(--border);">
+                人 ${e.human_hours}h · AI ${e.ai_hours}h
+              </div>
+            </div>
+          </div>
+        `).join("");
+      } catch {}
+    }
+
+    async function loadPublicPlugins() {
+      const grid = $("pubPluginsGrid");
+      if (!grid) return;
+      try {
+        const r = await fetch("plugins/registry.json", { cache: "no-store" });
+        if (!r.ok) return;
+        const d = await r.json();
+        const items = d.plugins || [];
+        grid.innerHTML = items.map(p => `
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <img src="${esc(p.icon_svg || 'plugins/store-icon.svg')}" alt="" style="width:38px; height:38px; border-radius:10px; flex-shrink:0;" />
+              <div style="min-width:0;">
+                <div style="font-size:14px; font-weight:600; display:flex; align-items:center; gap:6px;">
+                  <span>${esc(p.name)}</span>
+                  <span class="pill t1 mono" style="font-size:10px;">v${esc(p.version || "0.1.0")}</span>
+                </div>
+                <div style="font-size:11.5px; color:var(--ink-3);">${esc(p.category || "开源插件")} · ${esc(p.author || "他山社区")}</div>
+              </div>
+            </div>
+            <div style="font-size:12.5px; color:var(--ink-2); line-height:1.55; flex:1;">${esc(p.tagline || p.description || "")}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+              <span style="color:var(--ink-3);">桌面小玉免重启热同步</span>
+              <a href="${esc(p.homepage || 'https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins')}" target="_blank" rel="noopener" style="color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">查看详情 ↗</a>
+            </div>
+          </div>
+        `).join("");
+      } catch {}
+    }
+
     function showLogin(msg) {
       $("nicknameDialog").close();
       $("appView").classList.add("hidden");
       $("loginView").classList.remove("hidden");
-      if (msg) { $("loginErr").textContent = msg; $("loginErr").classList.remove("hidden"); }
+      loadPublicPlaza();
+      loadPublicPlugins();
+      if (msg) {
+        openAuthModal("login");
+        $("loginErr").textContent = msg;
+        $("loginErr").classList.remove("hidden");
+      } else {
+        closeAuthModal();
+      }
     }
     const VIEW_TITLES = {
       mine: "我的节奏",
@@ -2931,6 +3314,32 @@
       if (state.data) render(state.data);
       window.scrollTo({ top: 0, behavior: "instant" });
     });
+
+    const AI_INSTALL_PROMPT = `请阅读 ${baseUrl()}join.md 和开源仓库 https://github.com/TashanGKD/tashan-ai-pulse，帮我安装并接入「他山之石（桌宠：小玉）」。先给我看源码审查与 --dry-run 预览，等我确认再上传。`;
+    if ($("publicAiPromptBox")) $("publicAiPromptBox").textContent = AI_INSTALL_PROMPT;
+    const copyWithMsg = async (txt, msgEl, label) => {
+      try { await navigator.clipboard.writeText(txt); } catch {}
+      if (msgEl) { msgEl.textContent = label; setTimeout(() => { msgEl.textContent = ""; }, 2600); }
+    };
+    if ($("openAuthBtn")) $("openAuthBtn").onclick = () => openAuthModal("login");
+    if ($("heroStartBtn")) $("heroStartBtn").onclick = () => openAuthModal("register");
+    if ($("manualRegisterBtn")) $("manualRegisterBtn").onclick = () => openAuthModal("register");
+    if ($("pubJoinPlazaBtn")) $("pubJoinPlazaBtn").onclick = () => openAuthModal("register");
+    if ($("closeAuthModal")) $("closeAuthModal").onclick = closeAuthModal;
+    if ($("authModalMask")) $("authModalMask").onclick = (e) => { if (e.target === $("authModalMask")) closeAuthModal(); };
+    if ($("heroCopyAiBtn")) $("heroCopyAiBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("heroCopyFeedback"), "✓ 已复制给 AI 的安装指令，直接粘贴发给你的 Antigravity / Codex / Claude 即可！");
+    if ($("copyAiPromptBtn")) $("copyAiPromptBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("dualCopyMsg"), "✓ 已复制安装指令");
+    if ($("copyRepoUrlBtn")) $("copyRepoUrlBtn").onclick = () => copyWithMsg("https://github.com/TashanGKD/tashan-ai-pulse", $("dualCopyMsg"), "✓ 已复制 GitHub 仓库链接");
+    if ($("xiaoyuCopyAiBtn")) $("xiaoyuCopyAiBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("xiaoyuCopyMsg"), "✓ 已复制给 AI 的接入话术，粘贴发给本机 AI 即可完成接入");
+    if ($("pubPlazaSortSeg")) {
+      $("pubPlazaSortSeg").onclick = (e) => {
+        const btn = e.target.closest("button[data-psort]");
+        if (!btn) return;
+        pubPlazaSort = btn.dataset.psort;
+        $("pubPlazaSortSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+        loadPublicPlaza();
+      };
+    }
 
     if ($("loginHost")) $("loginHost").textContent = window.location.host + window.location.pathname;
     checkAuth();

@@ -1315,6 +1315,25 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     },
                 })
                 return
+            if path in ("/assets/promo_cover.png", "/assets/tashan.svg", "/assets/pet_working.png"):
+                asset_map = {
+                    "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png"),
+                    "/assets/tashan.svg": (APP_DIR / "docs" / "assets" / "tashan.svg", "image/svg+xml"),
+                    "/assets/pet_working.png": (APP_DIR / "pet" / "assets" / "sprites" / "pose_working.png", "image/png"),
+                }
+                apath, ctype = asset_map[path]
+                if not apath.is_file():
+                    self.send_json(404, {"error": "not_found"})
+                    return
+                body = apath.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", ctype)
+                self.send_header("Cache-Control", "public, max-age=300")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if path == "/api/pet-release":
                 ver_file = APP_DIR / "pet" / "VERSION"
                 pet_ver = "3.1.0"
@@ -2257,6 +2276,25 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "account_id": my_acct, "pet_prefs": prefs})
                 return
 
+            if path in ("/assets/promo_cover.png", "/assets/tashan.svg", "/assets/pet_working.png"):
+                asset_map = {
+                    "/assets/promo_cover.png": (APP_DIR / "docs" / "assets" / "promo_cover.png", "image/png"),
+                    "/assets/tashan.svg": (APP_DIR / "docs" / "assets" / "tashan.svg", "image/svg+xml"),
+                    "/assets/pet_working.png": (APP_DIR / "pet" / "assets" / "sprites" / "pose_working.png", "image/png"),
+                }
+                apath, ctype = asset_map[path]
+                if not apath.is_file():
+                    self.send_json(404, {"error": "not_found"})
+                    return
+                body = apath.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", ctype)
+                self.send_header("Cache-Control", "public, max-age=300")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if path == "/api/pet-release":
                 ver_file = APP_DIR / "pet" / "VERSION"
                 pet_ver = "3.1.0"
