@@ -523,6 +523,93 @@
       display: grid; grid-template-columns: 1fr; gap: 12px;
     }
 
+    /* Apple-Slim Translucent Scroll Rails */
+    .dash-col, #plazaView, #adminConsoleView, .side-nav {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(38, 110, 112, 0.20) transparent;
+    }
+    .dash-col::-webkit-scrollbar,
+    #plazaView::-webkit-scrollbar,
+    #adminConsoleView::-webkit-scrollbar,
+    .side-nav::-webkit-scrollbar {
+      width: 5px; height: 5px;
+    }
+    .dash-col::-webkit-scrollbar-track,
+    #plazaView::-webkit-scrollbar-track,
+    #adminConsoleView::-webkit-scrollbar-track,
+    .side-nav::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .dash-col::-webkit-scrollbar-thumb,
+    #plazaView::-webkit-scrollbar-thumb,
+    #adminConsoleView::-webkit-scrollbar-thumb,
+    .side-nav::-webkit-scrollbar-thumb {
+      background: rgba(38, 110, 112, 0.14);
+      border-radius: 999px;
+    }
+    .dash-col:hover::-webkit-scrollbar-thumb,
+    #plazaView:hover::-webkit-scrollbar-thumb,
+    #adminConsoleView:hover::-webkit-scrollbar-thumb,
+    .side-nav:hover::-webkit-scrollbar-thumb {
+      background: rgba(38, 110, 112, 0.32);
+    }
+    .dash-col::-webkit-scrollbar-thumb:hover,
+    #plazaView::-webkit-scrollbar-thumb:hover,
+    #adminConsoleView::-webkit-scrollbar-thumb:hover,
+    .side-nav::-webkit-scrollbar-thumb:hover {
+      background: rgba(38, 110, 112, 0.50);
+    }
+
+    /* Desktop 100dvh Native Frame + Independent Dual Column Scroll Rails */
+    @media (min-width: 1021px) {
+      #appView { height: 100dvh; overflow: hidden; }
+      .app-shell { height: 100dvh; overflow: hidden; }
+      .app-main { height: 100dvh; overflow: hidden; }
+      .container,
+      body[data-layout="sidebar"] .container {
+        flex: 1; min-height: 0;
+        display: flex; flex-direction: column;
+        overflow: hidden;
+        padding-bottom: 14px;
+      }
+      #teamContextBar, #milestoneBar, .kpi-row { flex-shrink: 0; }
+      #dashboardGrid {
+        flex: 1; min-height: 0;
+        align-items: stretch;
+        overflow: hidden;
+      }
+      #dashboardGrid > .dash-col {
+        height: 100%; min-height: 0;
+        overflow-y: auto; overflow-x: hidden;
+        padding: 2px 6px 24px 2px;
+        overscroll-behavior: contain;
+      }
+      #xiaoyuView {
+        flex: 1; min-height: 0;
+        display: flex; flex-direction: column;
+        overflow: hidden;
+        margin-bottom: 0 !important;
+      }
+      .xiaoyu-grid {
+        flex: 1; min-height: 0; height: 100%;
+        align-items: stretch;
+        overflow: hidden;
+      }
+      .xiaoyu-grid > .dash-col {
+        height: 100%; min-height: 0;
+        overflow-y: auto; overflow-x: hidden;
+        padding: 2px 6px 24px 2px;
+        overscroll-behavior: contain;
+      }
+      #plazaView, #adminConsoleView {
+        flex: 1; min-height: 0;
+        overflow-y: auto; overflow-x: hidden;
+        padding: 2px 6px 24px 2px;
+        overscroll-behavior: contain;
+        margin-bottom: 0 !important;
+      }
+    }
+
     /* Inline Plaza Opt-in Bar */
     .plaza-opt-card {
       margin-bottom: 12px; padding: 13px 16px;
