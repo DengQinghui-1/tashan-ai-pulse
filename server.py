@@ -667,7 +667,7 @@ def build_plaza_leaderboard(data_dir: Path, scope: str = "7d", sort_by: str = "u
 
 
 def render_join_markdown(base_url: str) -> str:
-    return f"""# 小玉（XiaoYu · 他山出品）· 智能体交互式接入协议
+    return f"""# 他山之石（Tashan Stone · 桌宠：小玉）· 智能体交互式接入协议
 
 你是用户本机的 AI 智能体。
 **核心原则**：
@@ -1316,7 +1316,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     {
                         "ok": True,
                         "version": pet_ver,
-                        "notes": "小玉 v3.1：支持插件商店云端免重启热同步、Restart to Update 一键更新，以及「他山数字员工」等最新插件。",
+                        "notes": "他山之石 v3.2（桌宠：小玉）：玉石毛玻璃视觉、左右独立双滑轨、插件免重启热同步与 Restart to Update 一键更新。",
                         "plugins_hash": plugins_hash,
                         "plugins_count": len(plist),
                         "plugins": [{"id": p["id"], "name": p["name"], "version": p["version"]} for p in plist],
@@ -2258,7 +2258,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     {
                         "ok": True,
                         "version": pet_ver,
-                        "notes": "小玉 v3.1：支持插件商店云端免重启热同步、Restart to Update 一键更新，以及「他山数字员工」等最新插件。",
+                        "notes": "他山之石 v3.2（桌宠：小玉）：玉石毛玻璃视觉、左右独立双滑轨、插件免重启热同步与 Restart to Update 一键更新。",
                         "plugins_hash": plugins_hash,
                         "plugins_count": len(plist),
                         "plugins": [{"id": p["id"], "name": p["name"], "version": p["version"]} for p in plist],
