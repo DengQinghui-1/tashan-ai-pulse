@@ -106,6 +106,30 @@
         <sub>权限：只读 CLI、剪贴板</sub>
       </td>
     </tr>
+    <tr>
+      <td align="center">
+        <a href="./digital-employee/README.md">
+          <img src="./digital-employee/icon.svg" width="44" height="44" alt="他山数字员工" />
+        </a>
+      </td>
+      <td>
+        <a href="./digital-employee/README.md"><strong>他山数字员工</strong></a><br />
+        <sub>效率工具</sub><br /><br />
+        凭邀请码一键接入他山数字员工闭源底座，后端签发 15 分钟一次性签名包并一键「交给 AI」自动装好。<br /><br />
+        <a href="./digital-employee/README.md">产品主页 →</a> ·
+        <a href="./digital-employee/DESIGN.md">设计档案</a>
+      </td>
+      <td align="center">
+        <a href="./digital-employee/README.md">
+          <img src="./digital-employee/assets/preview.png" width="176" alt="他山数字员工实机预览" />
+        </a>
+      </td>
+      <td>
+        <code>v0.1.0</code><br />
+        <sub>他山社区</sub><br /><br />
+        <sub>权限：剪贴板、打开链接、小玉气泡</sub>
+      </td>
+    </tr>
   </tbody>
 </table>
 
