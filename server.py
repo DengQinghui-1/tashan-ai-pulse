@@ -630,21 +630,39 @@ def build_plaza_leaderboard(data_dir: Path, scope: str = "7d", sort_by: str = "u
         devs = a.get("devices") or []
         stale_vals = [d.get("stale_minutes") for d in devs if isinstance(d.get("stale_minutes"), (int, float))]
         last_seen_min = int(min(stale_vals)) if stale_vals else 999999
-        act_sum = ((a.get("activity_summary") or {}).get(scope)) or {}
+        if scope == "today":
+            act_row = a.get("activity_today") or {}
+            h_min = float(act_row.get("human_min") or 0)
+            a_min = float(act_row.get("ai_min") or 0)
+        elif scope == "7d":
+            act_row = a.get("activity_7d") or {}
+            h_min = float(act_row.get("human_min") or 0)
+            a_min = float(act_row.get("ai_min") or 0)
+        else:
+            act_rows = a.get("activity_by_day") or []
+            h_min = float(sum(int(r.get("human_min") or 0) for r in act_rows))
+            a_min = float(sum(int(r.get("ai_min") or 0) for r in act_rows))
+        tool_labels = {"antigravity": "Antigravity", "codex": "Codex", "claude": "Claude Code"}
+        active_tools = []
+        for tname, tscopes in (a.get("by_tool") or {}).items():
+            tb = (tscopes or {}).get(scope) or {}
+            if (tb.get("calls") or 0) > 0 or (tb.get("input") or 0) > 0 or (tb.get("output") or 0) > 0:
+                active_tools.append((int(tb.get("input") or 0) + int(tb.get("output") or 0), tool_labels.get(tname, tname)))
+        active_tools.sort(key=lambda x: -x[0])
         entries.append({
             "account_id": aid,
             "display_name": str(a.get("account_name") or aid),
             "member_type": str(a.get("member_type") or "human"),
             "status_text": str(a.get("status_text") or ""),
             "org_badge": org_badge,
-            "tools": [t.get("tool") for t in (a.get("tools_7d") or []) if t.get("tool")],
+            "tools": [label for _, label in active_tools],
             "input": inp,
             "output": out_t,
             "cache_read": cache_r,
             "total_tokens": inp + out_t,
             "calls": calls,
-            "human_hours": round(float(act_sum.get("human_minutes") or 0) / 60.0, 1),
-            "ai_hours": round(float(act_sum.get("ai_minutes") or 0) / 60.0, 1),
+            "human_hours": round(h_min / 60.0, 1),
+            "ai_hours": round(a_min / 60.0, 1),
             "online": (a.get("online_devices") or 0) > 0,
             "last_seen_minutes": last_seen_min,
         })
