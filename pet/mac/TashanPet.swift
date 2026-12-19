@@ -126,7 +126,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
     @objc func openDashboard() {
         let site = discoverCredentials().baseUrl
-        if PetProtocol.origin(site) != nil, let u = URL(string: site + "/") {
+        if PetProtocol.origin(site) != nil, let u = URL(string: site + "/#workspace") {
             NSWorkspace.shared.open(u)
         }
     }

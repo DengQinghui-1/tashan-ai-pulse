@@ -68,6 +68,57 @@
       0%, 100% { box-shadow: 0 0 0 0 rgba(36, 130, 101, 0.42); }
       50% { box-shadow: 0 0 0 5px rgba(36, 130, 101, 0); }
     }
+    @keyframes heroShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes xiaoyuBreath {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-2px) scale(1.05); }
+    }
+    @keyframes heroRise {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .xiaoyu-logo {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.95), rgba(63,158,159,0.16));
+      border: 1px solid rgba(63, 158, 159, 0.22);
+      box-shadow: 0 4px 12px -4px rgba(38, 110, 112, 0.28), inset 0 1px 0 rgba(255,255,255,0.9);
+      display: grid; place-items: center; flex-shrink: 0; overflow: hidden;
+      transition: transform 0.24s var(--ease-apple), box-shadow 0.4s ease;
+    }
+    .xiaoyu-logo img {
+      width: 30px; height: 30px; object-fit: contain; display: block;
+      animation: xiaoyuBreath 3.4s ease-in-out infinite;
+      transition: filter 1.2s ease, transform 0.25s var(--ease-apple);
+    }
+    .top-brand:hover .xiaoyu-logo { transform: scale(1.08) rotate(-3deg); }
+    .hero-stagger { animation: heroRise 0.72s var(--ease-apple) both; }
+    .hero-stagger.d1 { animation-delay: 0.06s; }
+    .hero-stagger.d2 { animation-delay: 0.14s; }
+    .hero-stagger.d3 { animation-delay: 0.22s; }
+    .hero-stagger.d4 { animation-delay: 0.30s; }
+    .reveal-up {
+      opacity: 0; transform: translateY(22px);
+      transition: opacity 0.65s var(--ease-apple), transform 0.65s var(--ease-apple);
+    }
+    .reveal-up.in-view { opacity: 1; transform: translateY(0); }
+    .user-menu-wrap { position: relative; display: inline-block; }
+    .user-menu-pop {
+      position: absolute; top: calc(100% + 8px); right: 0; min-width: 156px; z-index: 50;
+      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(20px);
+      border: 1px solid rgba(15, 42, 45, 0.09); border-radius: 14px;
+      padding: 6px; box-shadow: 0 16px 40px -12px rgba(15, 42, 45, 0.18);
+    }
+    .user-menu-item {
+      width: 100%; border: none; background: transparent; padding: 8px 11px;
+      border-radius: 9px; font-size: 12.5px; font-weight: 500; color: var(--ink);
+      text-align: left; cursor: pointer; display: flex; align-items: center; gap: 8px;
+    }
+    .user-menu-item:hover { background: rgba(15, 42, 45, 0.055); }
+    .user-menu-item.danger { color: var(--err); }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -773,7 +824,9 @@
     .hero-h1 {
       font-family: var(--font-display); font-size: clamp(36px, 4.8vw, 54px);
       font-weight: 700; line-height: 1.16; letter-spacing: -0.028em;
-      background: linear-gradient(92deg, #1E7E80 0%, #389FA1 48%, #3B82F6 100%);
+      background: linear-gradient(92deg, #1E7E80 0%, #389FA1 34%, #3B82F6 66%, #1E7E80 100%);
+      background-size: 220% auto;
+      animation: heroShimmer 7.5s ease-in-out infinite;
       -webkit-background-clip: text; background-clip: text; color: transparent;
       margin: 0 0 18px; text-wrap: balance;
     }
@@ -929,8 +982,8 @@
     <header class="pub-nav">
       <div class="pub-nav-inner">
         <div class="top-brand" style="cursor:pointer;" id="pubBrandHome">
-          <div class="brand-icon" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
+          <div class="xiaoyu-logo" aria-hidden="true">
+            <img src="assets/pet_working.png" alt="小玉" class="xiaoyu-orb-img" />
           </div>
           <span class="top-title" style="font-size:18px; letter-spacing:-0.01em;">他山之石</span>
         </div>
@@ -949,6 +1002,20 @@
           </a>
           <button type="button" class="pub-pill-btn" id="openOnlineBtn">在线使用</button>
           <button type="button" class="pub-pill-btn dark" id="openAuthBtn">登录 / 注册</button>
+          <button type="button" class="pub-pill-btn dark hidden" id="enterWorkspaceBtn">我的空间 →</button>
+          <div class="user-menu-wrap hidden" id="pubUserWrap">
+            <button type="button" class="pub-pill-btn" id="pubUserBtn">
+              <span class="dot on" style="width:6px; height:6px;"></span>
+              <span id="pubUserLabel">用户</span>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="user-menu-pop hidden" id="pubUserPop">
+              <button type="button" class="user-menu-item" id="pubMenuWorkspace">进入我的空间</button>
+              <button type="button" class="user-menu-item" id="pubMenuPw">修改密码</button>
+              <div style="height:1px; background:var(--border); margin:4px 6px;"></div>
+              <button type="button" class="user-menu-item danger" id="pubMenuLogout">退出登录</button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -957,15 +1024,15 @@
       <!-- ==================== VIEW 1: 首页 ==================== -->
       <div id="pubPageHome">
         <div class="hero-box">
-          <div class="hero-eyebrow">
+          <div class="hero-eyebrow hero-stagger">
             <span class="dot on" style="width:7px; height:7px;"></span>
             <span>MIT 开源 · 仅上传用量指标，不读取对话与代码</span>
           </div>
-          <h1 class="hero-h1">他山之石，照见你的 AI 探索节奏</h1>
-          <p class="hero-sub">
+          <h1 class="hero-h1 hero-stagger d1">他山之石，照见你的 AI 探索节奏</h1>
+          <p class="hero-sub hero-stagger d2">
             轻量统计主流 AI 工具用量与人机工作时长，搭配桌角伙伴「小玉」——支持注册登录后下载安装，或交给 AI 一键安装。
           </p>
-          <div class="hero-actions">
+          <div class="hero-actions hero-stagger d3">
             <div class="dl-wrap">
               <button type="button" class="pub-pill-btn" id="heroDlToggle">
                 <span>下载客户端</span>
@@ -996,7 +1063,7 @@
           <div id="heroCopyFeedback" style="font-size:12.5px; color:var(--t1-primary-deep); min-height:20px; margin-top:12px;"></div>
         </div>
 
-        <div class="showcase-frame">
+        <div class="showcase-frame hero-stagger d4">
           <div class="showcase-media">
             <img src="assets/promo_cover.png" alt="他山之石与桌面伙伴小玉界面预览" />
             <a class="showcase-badge" href="https://github.com/TashanGKD/tashan-ai-pulse/raw/main/docs/assets/tashan_ai_cowork_promo_16x9.mp4" target="_blank" rel="noopener">
@@ -1011,14 +1078,14 @@
             <h2 class="pub-sec-title">清晰统计人机节奏，轻盈陪伴日常探索</h2>
           </div>
           <div class="dual-grid">
-            <div class="feat-card">
+            <div class="feat-card reveal-up">
               <h3>分开统计人机工作时长</h3>
               <ul>
                 <li>自动区分人主动敲字交互与 AI 后台自主执行时段，按 15 分钟刻度呈现每日节律</li>
                 <li>兼容 Antigravity、Codex、Claude Code，本地汇总用量指标，不触碰对话正文与源码</li>
               </ul>
             </div>
-            <div class="feat-card">
+            <div class="feat-card reveal-up">
               <h3>桌角伙伴「小玉」与开放插件生态</h3>
               <ul>
                 <li>轻量原生桌面客户端常驻桌角，随工作状态呼吸换肤，支持自定义昵称与异步传书</li>
@@ -1286,13 +1353,13 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
     <div class="app-shell">
       <!-- Layout B: Sidebar Navigation (Visible when data-layout="sidebar") -->
       <aside class="side-nav" id="sideNav" aria-label="侧边导航">
-        <div class="side-brand">
-          <div class="brand-icon" aria-hidden="true" style="width:30px; height:30px; border-radius:8px;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
+        <div class="side-brand" style="cursor:pointer;" id="sideBrandHome" title="返回「他山之石」官网首页">
+          <div class="xiaoyu-logo" aria-hidden="true" style="width:32px; height:32px; border-radius:9px;">
+            <img src="assets/pet_working.png" alt="小玉" class="xiaoyu-orb-img" style="width:26px; height:26px;" />
           </div>
           <div>
             <div class="top-title" style="line-height:1.15;">他山之石</div>
-            <div style="font-size:10.5px; color:var(--t1-primary-deep);">AI 探索小窗</div>
+            <div style="font-size:10.5px; color:var(--t1-primary-deep);">← 返回官网</div>
           </div>
         </div>
 
@@ -1354,12 +1421,12 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
       <div class="app-main">
         <header class="topbar">
           <div class="topbar-inner">
-            <div class="top-brand">
-              <div class="brand-icon" aria-hidden="true">
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18L9 7l5 8 3-4 4 7H3z"/></svg>
+            <div class="top-brand" style="cursor:pointer;" id="appBrandHome" title="返回「他山之石」官网首页">
+              <div class="xiaoyu-logo" aria-hidden="true" style="width:34px; height:34px; border-radius:10px;">
+                <img src="assets/pet_working.png" alt="小玉" class="xiaoyu-orb-img" style="width:28px; height:28px;" />
               </div>
               <span class="top-title">他山之石</span>
-              <span class="top-tag">AI 探索小窗</span>
+              <span class="top-tag">← 官网</span>
             </div>
             <div class="side-view-title" id="sideViewTitle">我的节奏</div>
             <div class="top-actions">
@@ -1952,9 +2019,17 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
     }
 
     function showLogin(msg) {
+      state.user = null;
+      syncPubAuthBar(null);
+      if ($("pubUserPop")) $("pubUserPop").classList.add("hidden");
       $("nicknameDialog").close();
       $("appView").classList.add("hidden");
       $("loginView").classList.remove("hidden");
+      try {
+        if (window.location.hash === "#workspace") {
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      } catch {}
       loadPublicPlaza();
       loadPublicPlugins();
       if (msg) {
@@ -1990,13 +2065,39 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
       if (state.data) render(state.data);
     }
 
-    function showApp(user) {
-      state.user = user;
+    function syncPubAuthBar(user) {
+      const authed = Boolean(user);
+      if ($("openOnlineBtn")) $("openOnlineBtn").classList.toggle("hidden", authed);
+      if ($("openAuthBtn")) $("openAuthBtn").classList.toggle("hidden", authed);
+      if ($("enterWorkspaceBtn")) $("enterWorkspaceBtn").classList.toggle("hidden", !authed);
+      if ($("pubUserWrap")) $("pubUserWrap").classList.toggle("hidden", !authed);
+      if (authed && $("pubUserLabel")) $("pubUserLabel").textContent = user.display_name || user.username || "我的账号";
+      if ($("heroStartBtn")) $("heroStartBtn").textContent = authed ? "进入我的空间 →" : "在线使用";
+    }
+
+    function enterWorkspace() {
+      if (!state.user) { openAuthModal("login"); return; }
+      closeAuthModal();
       $("loginView").classList.add("hidden");
       $("appView").classList.remove("hidden");
+      try { history.replaceState(null, "", "#workspace"); } catch {}
+      fetchDashboard();
+    }
+
+    function backToWebsite() {
+      $("appView").classList.add("hidden");
+      $("loginView").classList.remove("hidden");
+      try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch {}
+      loadPublicPlaza();
+      loadPublicPlugins();
+    }
+
+    function showApp(user, stayOnWebsite) {
+      state.user = user;
       const uname = user.display_name || user.username || "";
       $("userName").textContent = uname;
       if ($("sideUserName")) $("sideUserName").textContent = uname;
+      syncPubAuthBar(user);
       if (user.role === "admin") {
         $("adminViewTab").classList.remove("hidden");
         if ($("sideAdminGroup")) $("sideAdminGroup").classList.remove("hidden");
@@ -2012,7 +2113,14 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
       try { savedLayout = localStorage.getItem("xiaoyu_layout") || "topbar"; } catch {}
       applyLayout(savedLayout);
       setActiveView("mine");
-      fetchDashboard();
+      if (stayOnWebsite) {
+        $("appView").classList.add("hidden");
+        $("loginView").classList.remove("hidden");
+        loadPublicPlaza();
+        loadPublicPlugins();
+      } else {
+        enterWorkspace();
+      }
     }
 
     async function checkAuth() {
@@ -2020,9 +2128,15 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
         const r = await fetch("api/me", { credentials: "same-origin" });
         if (r.ok) {
           const u = await r.json();
-          if (u.authenticated) { showApp(u); return; }
+          if (u.authenticated) {
+            const wantWorkspace = window.location.hash === "#workspace";
+            showApp(u, !wantWorkspace);
+            return;
+          }
         }
       } catch {}
+      state.user = null;
+      syncPubAuthBar(null);
       showLogin();
     }
 
@@ -3664,8 +3778,49 @@ cd tashan-ai-pulse && bash pet/run_mac.sh</div>
     });
 
     if ($("openAuthBtn")) $("openAuthBtn").onclick = () => openAuthModal("login");
-    if ($("openOnlineBtn")) $("openOnlineBtn").onclick = () => openAuthModal("login");
-    if ($("heroStartBtn")) $("heroStartBtn").onclick = () => openAuthModal("login");
+    if ($("openOnlineBtn")) $("openOnlineBtn").onclick = () => state.user ? enterWorkspace() : openAuthModal("login");
+    if ($("heroStartBtn")) $("heroStartBtn").onclick = () => state.user ? enterWorkspace() : openAuthModal("login");
+    if ($("enterWorkspaceBtn")) $("enterWorkspaceBtn").onclick = enterWorkspace;
+    if ($("appBrandHome")) $("appBrandHome").onclick = backToWebsite;
+    if ($("sideBrandHome")) $("sideBrandHome").onclick = backToWebsite;
+    if ($("pubUserBtn") && $("pubUserPop")) {
+      $("pubUserBtn").onclick = (e) => { e.stopPropagation(); $("pubUserPop").classList.toggle("hidden"); };
+      document.addEventListener("click", (e) => {
+        if (!$("pubUserPop").contains(e.target) && !$("pubUserBtn").contains(e.target)) {
+          $("pubUserPop").classList.add("hidden");
+        }
+      });
+    }
+    if ($("pubMenuWorkspace")) $("pubMenuWorkspace").onclick = () => { $("pubUserPop").classList.add("hidden"); enterWorkspace(); };
+    if ($("pubMenuPw")) $("pubMenuPw").onclick = () => { $("pubUserPop").classList.add("hidden"); $("changePwBtn").click(); };
+    if ($("pubMenuLogout")) $("pubMenuLogout").onclick = () => { $("pubUserPop").classList.add("hidden"); $("logoutBtn").click(); };
+
+    // Living Color-Shifting Xiaoyu Logo (smoothly cycles 6 discipline jade hues!)
+    const XIAOYU_HUES = [
+      "hue-rotate(0deg) saturate(1.06)",
+      "hue-rotate(-118deg) saturate(1.18) brightness(1.04)",
+      "hue-rotate(-162deg) saturate(1.15)",
+      "hue-rotate(-96deg) saturate(1.22) brightness(1.06)",
+      "hue-rotate(48deg) saturate(1.16)",
+      "hue-rotate(116deg) saturate(1.14)",
+    ];
+    let xiaoyuHueIdx = 0;
+    setInterval(() => {
+      let next = Math.floor(Math.random() * XIAOYU_HUES.length);
+      if (next === xiaoyuHueIdx) next = (xiaoyuHueIdx + 1) % XIAOYU_HUES.length;
+      xiaoyuHueIdx = next;
+      document.querySelectorAll(".xiaoyu-orb-img").forEach(img => { img.style.filter = XIAOYU_HUES[xiaoyuHueIdx]; });
+    }, 3200);
+
+    // Scroll Reveal Observer for flagship fluid motion
+    if ("IntersectionObserver" in window) {
+      const revObs = new IntersectionObserver((entries) => {
+        entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in-view"); revObs.unobserve(en.target); } });
+      }, { threshold: 0.12 });
+      document.querySelectorAll(".reveal-up").forEach(el => revObs.observe(el));
+    } else {
+      document.querySelectorAll(".reveal-up").forEach(el => el.classList.add("in-view"));
+    }
     if ($("manualRegisterBtn")) $("manualRegisterBtn").onclick = () => openAuthModal("register");
     if ($("pubJoinPlazaBtn")) $("pubJoinPlazaBtn").onclick = () => openAuthModal("register");
     if ($("closeAuthModal")) $("closeAuthModal").onclick = closeAuthModal;
