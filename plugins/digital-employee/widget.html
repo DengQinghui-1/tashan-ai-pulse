@@ -78,7 +78,7 @@
 
   <!-- 2A. State 1: Invite Code Activation -->
   <div class="panel" id="activateView">
-    <div class="hint">输入组织颁发的授权邀请码，系统将签发 15 分钟一次性安装凭证，复制给本地 AI 即可自动装好。</div>
+    <div class="hint">输入组织颁发的授权邀请码，系统将签发 15 分钟一次性原生二进制下载链接，交给本地 AI 自动安装并绑定本机设备。</div>
     <div class="input-group">
       <input class="lc-input code mono" id="codeInput" placeholder="输入邀请码，如 TSDE-XXXX-XXXX" autocomplete="off" />
       <input class="lc-input" id="nameInput" placeholder="你的姓名或小玉昵称（选填）" />
@@ -92,7 +92,7 @@
       <span id="readyTitle" style="font-weight:600;color:var(--lc-ok);">✓ 授权已生效</span>
       <span class="mono" id="countdown">剩余 15:00</span>
     </div>
-    <div class="hint">把下方指令粘贴给你的本地智能体（Antigravity / Codex / Claude Code），它将自动拉取闭源底座并完成体检。</div>
+    <div class="hint">把下方指令粘贴给本地智能体，它将自动下载对应系统的闭源原生二进制并绑定本机授权（不可跨设备拷贝）。</div>
     <button class="lc-btn primary btn-full" id="btnCopyPrompt">一键复制给我的 AI</button>
     <div class="btn-row">
       <button class="lc-btn" id="btnTogglePreview">查看指令 ▾</button>
@@ -103,7 +103,7 @@
 
   <!-- 3. Footer -->
   <div class="foot-bar">
-    <span>插件开源 · 底座闭源授权</span>
+    <span>插件开源 · 原生二进制 · 设备绑定</span>
     <button class="link-btn" id="btnOpenReadme">如何获取邀请码 →</button>
   </div>
   <div class="toast" id="toast"></div>
