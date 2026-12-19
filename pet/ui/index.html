@@ -388,6 +388,30 @@
     color: var(--teal-dark);
   }
   .p-head-icon img { width: 18px; height: 18px; border-radius: 5px; display: block; }
+    .cap-btn { position: relative; }
+    .cap-dot {
+      position: absolute; top: 4px; right: 4px; width: 6px; height: 6px;
+      border-radius: 50%; background: #2563EB; box-shadow: 0 0 0 1.5px #fff;
+    }
+    .p-new-badge {
+      font-size: 9px; font-weight: 700; padding: 1px 5px; border-radius: 999px;
+      background: rgba(37, 99, 235, 0.12); color: #1D4ED8; letter-spacing: 0.03em;
+    }
+    .update-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 9px; border-radius: 12px;
+      background: rgba(37, 99, 235, 0.07); border: 1px solid rgba(37, 99, 235, 0.22);
+    }
+    .update-pill {
+      border: none; border-radius: 999px; padding: 5px 12px;
+      background: linear-gradient(180deg, #3B82F6 0%, #2563EB 100%);
+      color: #fff; font-size: 11px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+      transition: filter 0.15s, transform 0.12s;
+    }
+    .update-pill:hover { filter: brightness(1.06); }
+    .update-pill:active { transform: scale(0.97); }
+    .update-pill:disabled { opacity: 0.7; cursor: wait; }
 </style>
 </head>
 <body>
@@ -405,6 +429,11 @@
           <span class="mp-sub mono" id="mpSyncTime">--:--</span>
           <button class="mp-icon-btn" id="btnCloseMonitor" title="关闭面板">✕</button>
         </div>
+      </div>
+
+      <div class="update-bar hidden" id="updateBar">
+        <span id="updateText" style="font-size:11px; color:#1E40AF; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">发现新版本</span>
+        <button type="button" class="update-pill" id="btnRestartUpdate">Restart to Update →</button>
       </div>
 
       <div class="mp-inbox hidden" id="mpInboxCard">
@@ -526,6 +555,7 @@
     </button>
     <div class="cap-sep"></div>
     <button class="cap-btn" id="capPlugins" title="小玉插件商店" aria-label="小玉插件商店">
+      <span class="cap-dot hidden" id="capPluginsDot"></span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/>
       </svg>
@@ -1093,8 +1123,31 @@ function makePluginBridge(pluginId) {
 
 const STORE_ICON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>`;
 
+function getServerBase() {
+  return String(window.__SERVER_BASE__ || dashboardUrl || "https://preview.tashan.ac.cn/quota").replace(/\/+$/, "");
+}
+
+function compareSemver(a, b) {
+  const pa = String(a || "0").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+  const pb = String(b || "0").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const da = pa[i] || 0, db = pb[i] || 0;
+    if (da > db) return 1;
+    if (da < db) return -1;
+  }
+  return 0;
+}
+
 function pluginIconPath(p) {
-  return p && p.icon_svg ? ("../../" + String(p.icon_svg).replace(/^\/+/, "")) : "../../plugins/store-icon.svg";
+  const rel = p && p.icon_svg ? String(p.icon_svg).replace(/^\/+/, "") : "plugins/store-icon.svg";
+  if (p && p._remote) return getServerBase() + "/" + rel;
+  return "../../" + rel;
+}
+
+function pluginWidgetUrl(p) {
+  const rel = String((p && p.widget) || "").replace(/^\/+/, "");
+  if (p && p._remote) return getServerBase() + "/" + rel;
+  return "../../" + rel;
 }
 
 function showPluginList() {
@@ -1120,7 +1173,7 @@ function openPluginWidget(plugin) {
   if (!pluginFrames[plugin.id]) {
     const ifr = document.createElement("iframe");
     ifr.style.cssText = "width:100%; height:268px; border:none; background:transparent; display:block;";
-    ifr.src = "../../" + String(plugin.widget || "").replace(/^\/+/, "");
+    ifr.src = pluginWidgetUrl(plugin);
     ifr.onload = () => {
       try {
         ifr.contentWindow.LingChuangBridge = makePluginBridge(plugin.id);
@@ -1134,54 +1187,110 @@ function openPluginWidget(plugin) {
 
 document.getElementById("btnPluginBack").onclick = showPluginList;
 
-async function initPluginHost() {
-  if (pluginHostLoaded && pluginRegistry.length) return;
-  pluginHostLoaded = true;
-  if (Array.isArray(window.__LOCAL_PLUGINS__) && window.__LOCAL_PLUGINS__.length) {
-    pluginRegistry = window.__LOCAL_PLUGINS__;
-  } else {
-    try {
-      const r = await fetch("../../plugins/registry.json");
-      if (r.ok) {
-        const d = await r.json();
-        pluginRegistry = d.plugins || [];
-      }
-    } catch {}
-    if (!pluginRegistry.length) {
-      try {
-        const r2 = await fetch(dashboardUrl.replace(/\/$/, "") + "/plugins/registry.json");
-        if (r2.ok) {
-          const d2 = await r2.json();
-          pluginRegistry = d2.plugins || [];
+function getSeenPlugins() {
+  try { return JSON.parse(localStorage.getItem("tashan_seen_plugins") || "[]"); } catch { return []; }
+}
+function markAllPluginsSeen(list) {
+  try { localStorage.setItem("tashan_seen_plugins", JSON.stringify(list.map(p => p.id))); } catch {}
+  const dot = document.getElementById("capPluginsDot");
+  if (dot) dot.classList.add("hidden");
+}
+
+async function syncCloudPlugins(silent) {
+  const localList = Array.isArray(window.__LOCAL_PLUGINS__) ? window.__LOCAL_PLUGINS__ : [];
+  const byId = new Map();
+  localList.forEach(p => byId.set(p.id, { ...p, _remote: false }));
+  try {
+    const r = await fetch(getServerBase() + "/plugins/registry.json", { cache: "no-store" });
+    if (r.ok) {
+      const d = await r.json();
+      for (const cp of (d.plugins || [])) {
+        const prev = byId.get(cp.id);
+        if (!prev || compareSemver(cp.version, prev.version) > 0) {
+          byId.set(cp.id, { ...cp, _remote: true });
         }
-      } catch {}
+      }
     }
-  }
+  } catch {}
+  pluginRegistry = Array.from(byId.values());
+  const seen = new Set(getSeenPlugins());
+  const hasNew = seen.size > 0 && pluginRegistry.some(p => !seen.has(p.id));
+  const dot = document.getElementById("capPluginsDot");
+  if (dot) dot.classList.toggle("hidden", !hasNew || (!silent && panelMode === "plugins"));
+  if (!silent) renderPluginListView(seen);
+}
+
+function renderPluginListView(seenSet) {
   const list = document.getElementById("pluginListView");
   if (!pluginRegistry.length) {
-    list.innerHTML = `<div style="font-size:11.5px; color:var(--muted); padding:8px;">暂无已安装的本地插件</div>`;
+    list.innerHTML = `<div style="font-size:11.5px; color:var(--muted); padding:8px;">暂无可用插件</div>`;
     return;
   }
-  list.innerHTML = pluginRegistry.map(p => `
+  const seen = seenSet || new Set(getSeenPlugins());
+  list.innerHTML = pluginRegistry.map(p => {
+    const isNew = seen.size > 0 && !seen.has(p.id);
+    return `
     <div class="p-card" data-open-plugin="${p.id}">
       <img class="p-icon" src="${pluginIconPath(p)}" alt="${p.name}" />
       <div class="p-meta">
         <div class="p-top">
           <span class="p-name">${p.name}</span>
           <span class="p-ver mono">v${p.version || "0.1.0"}</span>
+          ${isNew ? `<span class="p-new-badge">NEW</span>` : ""}
         </div>
         <div class="p-tag">${p.tagline || p.description || ""}</div>
       </div>
       <svg class="p-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-    </div>
-  `).join("");
+    </div>`;
+  }).join("");
   list.querySelectorAll("[data-open-plugin]").forEach(el => {
     el.onclick = () => {
       const p = pluginRegistry.find(x => x.id === el.dataset.openPlugin);
       if (p) openPluginWidget(p);
     };
   });
+  markAllPluginsSeen(pluginRegistry);
 }
+
+async function initPluginHost() {
+  pluginHostLoaded = true;
+  await syncCloudPlugins(false);
+}
+
+let latestReleaseInfo = null;
+async function checkPetRelease() {
+  try {
+    const r = await fetch(getServerBase() + "/api/pet-release", { cache: "no-store" });
+    if (!r.ok) return;
+    const rel = await r.json();
+    if (!rel || !rel.ok || !rel.version) return;
+    latestReleaseInfo = rel;
+    const curVer = String(window.__PET_VERSION__ || "3.1.0");
+    const bar = document.getElementById("updateBar");
+    if (compareSemver(rel.version, curVer) > 0) {
+      document.getElementById("updateText").textContent = `小玉 v${rel.version} 已就绪`;
+      bar.title = rel.notes || "";
+      bar.classList.remove("hidden");
+    } else {
+      bar.classList.add("hidden");
+    }
+  } catch {}
+}
+
+document.getElementById("btnRestartUpdate").onclick = () => {
+  const btn = document.getElementById("btnRestartUpdate");
+  btn.disabled = true;
+  btn.textContent = "Updating…";
+  postNative({
+    type: "restartToUpdate",
+    targetVersion: (latestReleaseInfo && latestReleaseInfo.version) || "",
+    release: latestReleaseInfo || {}
+  });
+};
+
+setTimeout(() => { syncCloudPlugins(true); checkPetRelease(); }, 2500);
+setInterval(() => syncCloudPlugins(true), 5 * 60 * 1000);
+setInterval(() => checkPetRelease(), 15 * 60 * 1000);
 document.getElementById("capSettings").onclick = () => togglePanel("settings");
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { hideCtx(); if (panelOpen) closePanel(); }

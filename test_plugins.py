@@ -93,6 +93,19 @@ class PluginHostTests(unittest.TestCase):
         code, _ = self._req("/plugins/../server.py", cookie="")
         self.assertEqual(code, 404)
 
+    def test_pet_release_and_plugin_cors(self) -> None:
+        code, rel = self._req("/api/pet-release", cookie="")
+        self.assertEqual(code, 200)
+        self.assertTrue(rel["ok"])
+        self.assertTrue(rel["version"])
+        self.assertGreaterEqual(rel["plugins_count"], 3)
+        self.assertIn("digital-employee", [p["id"] for p in rel["plugins"]])
+
+        req = urllib.request.Request(self.base + "/plugins/registry.json")
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertEqual(resp.headers.get("Access-Control-Allow-Origin"), "*")
+
 
 if __name__ == "__main__":
     unittest.main()

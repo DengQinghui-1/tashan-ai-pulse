@@ -1297,6 +1297,36 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     },
                 })
                 return
+            if path == "/api/pet-release":
+                ver_file = APP_DIR / "pet" / "VERSION"
+                pet_ver = "3.1.0"
+                if ver_file.is_file():
+                    try:
+                        v = ver_file.read_text(encoding="utf-8").strip()
+                        if v:
+                            pet_ver = v[:24]
+                    except Exception:
+                        pass
+                reg_file = APP_DIR / "plugins" / "registry.json"
+                reg_bytes = reg_file.read_bytes() if reg_file.is_file() else b"{}"
+                plugins_hash = hashlib.sha256(reg_bytes).hexdigest()[:12]
+                plist = discover_plugins(APP_DIR / "plugins")
+                self.send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "version": pet_ver,
+                        "notes": "小玉 v3.1：支持插件商店云端免重启热同步、Restart to Update 一键更新，以及「他山数字员工」等最新插件。",
+                        "plugins_hash": plugins_hash,
+                        "plugins_count": len(plist),
+                        "plugins": [{"id": p["id"], "name": p["name"], "version": p["version"]} for p in plist],
+                        "plugins_registry_url": "/plugins/registry.json",
+                        "mac": {"mode": "git_and_rebuild", "cmd": "git pull --ff-only origin main && bash pet/run_mac.sh"},
+                        "windows": {"mode": "release_download", "release_page": "https://github.com/TashanGKD/tashan-ai-pulse/releases/latest"},
+                    },
+                    extra_headers=[("Access-Control-Allow-Origin", "*"), ("Cache-Control", "no-cache")],
+                )
+                return
             if path == "/api/plugins":
                 ident = self.resolve_auth_account()
                 if not ident:
@@ -1331,6 +1361,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_response(200)
                 self.send_common_headers()
                 self.send_header("Content-Type", ctype)
+                self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Cache-Control", "no-cache")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
@@ -2208,6 +2239,36 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "account_id": my_acct, "pet_prefs": prefs})
                 return
 
+            if path == "/api/pet-release":
+                ver_file = APP_DIR / "pet" / "VERSION"
+                pet_ver = "3.1.0"
+                if ver_file.is_file():
+                    try:
+                        v = ver_file.read_text(encoding="utf-8").strip()
+                        if v:
+                            pet_ver = v[:24]
+                    except Exception:
+                        pass
+                reg_file = APP_DIR / "plugins" / "registry.json"
+                reg_bytes = reg_file.read_bytes() if reg_file.is_file() else b"{}"
+                plugins_hash = hashlib.sha256(reg_bytes).hexdigest()[:12]
+                plist = discover_plugins(APP_DIR / "plugins")
+                self.send_json(
+                    200,
+                    {
+                        "ok": True,
+                        "version": pet_ver,
+                        "notes": "小玉 v3.1：支持插件商店云端免重启热同步、Restart to Update 一键更新，以及「他山数字员工」等最新插件。",
+                        "plugins_hash": plugins_hash,
+                        "plugins_count": len(plist),
+                        "plugins": [{"id": p["id"], "name": p["name"], "version": p["version"]} for p in plist],
+                        "plugins_registry_url": "/plugins/registry.json",
+                        "mac": {"mode": "git_and_rebuild", "cmd": "git pull --ff-only origin main && bash pet/run_mac.sh"},
+                        "windows": {"mode": "release_download", "release_page": "https://github.com/TashanGKD/tashan-ai-pulse/releases/latest"},
+                    },
+                    extra_headers=[("Access-Control-Allow-Origin", "*"), ("Cache-Control", "no-cache")],
+                )
+                return
             if path == "/api/plugins":
                 ident = self.resolve_auth_account()
                 if not ident:
@@ -2242,6 +2303,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_response(200)
                 self.send_common_headers()
                 self.send_header("Content-Type", ctype)
+                self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Cache-Control", "no-cache")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()

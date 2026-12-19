@@ -170,6 +170,15 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
     func injectLocalPluginData() {
         let repoRoot = resolvePetDir().deletingLastPathComponent()
+        let verPath = repoRoot.appendingPathComponent("pet/VERSION")
+        let petVer = ((try? String(contentsOf: verPath, encoding: .utf8)) ?? "3.1.0")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let safeVer = petVer.isEmpty ? "3.1.0" : petVer
+        let safeBase = discoverCredentials().baseUrl.replacingOccurrences(of: "\"", with: "")
+        webView.evaluateJavaScript(
+            "window.__PET_VERSION__ = \"\(safeVer)\"; window.__SERVER_BASE__ = \"\(safeBase)\";",
+            completionHandler: nil
+        )
         let regPath = repoRoot.appendingPathComponent("plugins/registry.json")
         if let data = try? Data(contentsOf: regPath), let txt = String(data: data, encoding: .utf8) {
             webView.evaluateJavaScript("window.__LOCAL_PLUGINS__ = (\(txt)).plugins || [];", completionHandler: nil)
@@ -255,10 +264,36 @@ class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                let relSrc = body["relSrc"] as? String {
                 analyzeTrackAudio(reqId: reqId, relSrc: relSrc)
             }
+        case "restartToUpdate":
+            triggerSelfUpdateAndRestart()
         case "quit":
             NSApp.terminate(nil)
         default:
             break
+        }
+    }
+
+    func triggerSelfUpdateAndRestart() {
+        let repoRoot = resolvePetDir().deletingLastPathComponent().path
+        let runScript = resolvePetDir().appendingPathComponent("run_mac.sh").path
+        guard FileManager.default.fileExists(atPath: runScript) else {
+            if let u = URL(string: "https://github.com/TashanGKD/tashan-ai-pulse/releases/latest") {
+                NSWorkspace.shared.open(u)
+            }
+            return
+        }
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/bin/bash")
+        proc.arguments = [
+            "-lc",
+            "sleep 0.6; git -C \"$1\" pull --ff-only origin main >/tmp/tashan-pet-update.log 2>&1 || true; bash \"$2\" >>/tmp/tashan-pet-update.log 2>&1 &",
+            "_",
+            repoRoot,
+            runScript
+        ]
+        try? proc.run()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            NSApp.terminate(nil)
         }
     }
 
