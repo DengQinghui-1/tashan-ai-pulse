@@ -204,17 +204,12 @@
     transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .title-card.show { opacity: 1; }
-  .studio-presents {
-    font-size: 15px; font-weight: 600; letter-spacing: 0.28em;
-    color: #4FA8AA; text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-  .title-pet {
-    width: 156px; height: auto;
-    filter: drop-shadow(0 14px 28px rgba(46, 125, 127, 0.22));
+  .title-logo {
+    width: 240px; height: auto;
+    mix-blend-mode: multiply;
   }
   .title-h1 {
-    font-size: 64px; font-weight: 700; letter-spacing: 0.06em; color: #13222A;
+    font-size: 60px; font-weight: 700; letter-spacing: 0.05em; color: #13222A;
   }
   .title-sub {
     font-size: 25px; font-weight: 400; letter-spacing: 0.08em; color: #4A6368;
@@ -233,14 +228,6 @@
     padding: 10px 26px; border-radius: 12px;
     background: rgba(79, 168, 170, 0.10);
     border: 1px solid rgba(79, 168, 170, 0.25);
-  }
-  .outro-brand-foot {
-    position: absolute; bottom: 44px;
-    display: flex; align-items: center; gap: 10px;
-    font-size: 15px; letter-spacing: 0.16em; color: #64748B;
-  }
-  .outro-brand-foot img {
-    height: 22px; width: auto; mix-blend-mode: multiply; opacity: 0.78;
   }
 
   /* ============ SILKY VECTOR CURSOR + CLICK RIPPLE ============ */
@@ -313,28 +300,23 @@
     </svg>
   </div>
 
-  <!-- Intro Card (Studio Model: TASHAN PRESENTS · 小玉) -->
+  <!-- Intro Card -->
   <div class="title-card show" id="introCard">
-    <div class="studio-presents">TASHAN PRESENTS · 他山出品</div>
-    <img class="title-pet" src="/pet/assets/sprites/pose_working.png" alt="小玉" />
-    <div class="title-h1">小玉</div>
-    <div class="title-sub">看清自己的 AI 节奏，桌角留一点陪伴</div>
+    <img class="title-logo" src="/docs/assets/tashan.svg" alt="他山 Logo" />
+    <div class="title-h1">他山小玉</div>
+    <div class="title-sub">连接你与智能体的一扇日常小窗，照见自己的探索节奏</div>
   </div>
 
   <!-- Outro Card -->
   <div class="title-card" id="outroCard">
-    <img class="title-pet" style="width:128px;" src="/pet/assets/sprites/pose_working.png" alt="小玉" />
-    <div class="title-h1" style="font-size:56px;">小玉 · XiaoYu</div>
+    <img class="title-logo" src="/docs/assets/tashan.svg" alt="他山 Logo" />
+    <div class="title-h1" style="font-size:50px;">小玉 · 与你的智能体朝夕同行</div>
     <div class="outro-pills">
       <span class="outro-pill">看清自己的节奏</span>
-      <span class="outro-pill">只传数字不碰隐私</span>
+      <span class="outro-pill">仅传数字不碰隐私</span>
       <span class="outro-pill">MIT 开源共建</span>
     </div>
     <div class="outro-repo">github.com/TashanGKD/tashan-ai-pulse</div>
-    <div class="outro-brand-foot">
-      <img src="/docs/assets/tashan.svg" alt="他山" />
-      <span>他山出品 · TASHAN</span>
-    </div>
   </div>
 </div>
 
