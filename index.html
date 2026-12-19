@@ -424,38 +424,28 @@
       padding: 4px 8px; font-size: 12.5px; color: var(--ink-2);
     }
 
-    /* Bento Personal Grid (mode-mine) & Team Grid (mode-team) */
+    /* Clean 2-Column Dashboard Grid:
+       - mode-mine: Balanced 1fr : 1.15fr (Left: Devices + Public Opt-in; Right: Read-only Analytics)
+       - mode-team: 1.35fr : 1fr (Left: Team Members List; Right: Team Analytics) */
     .dashboard-grid {
-      display: grid; gap: var(--grid-gap); align-items: stretch;
+      display: grid; gap: var(--grid-gap); align-items: start;
     }
     .dashboard-grid.mode-mine {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      grid-auto-flow: dense;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     }
-    .dashboard-grid.mode-mine #activityTimelineCard { grid-column: span 7; }
-    .dashboard-grid.mode-mine #accountsCard { grid-column: span 5; }
-    .dashboard-grid.mode-mine #dailyChartCard { grid-column: span 6; }
-    .dashboard-grid.mode-mine #petControlCard { grid-column: span 6; }
-    .dashboard-grid.mode-mine #toolSummaryCard { grid-column: span 6; }
-    .dashboard-grid.mode-mine #modelListCard { grid-column: span 6; }
-    .dashboard-grid.mode-mine #quotaSourceCard { grid-column: span 12; }
-
     .dashboard-grid.mode-team {
-      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-      align-items: start;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     }
-    .dashboard-grid.mode-team #accountsCard { grid-column: 1; grid-row: 1 / span 6; }
-    .dashboard-grid.mode-team #toolSummaryCard,
-    .dashboard-grid.mode-team #activityTimelineCard,
-    .dashboard-grid.mode-team #dailyChartCard,
-    .dashboard-grid.mode-team #modelListCard,
-    .dashboard-grid.mode-team #quotaSourceCard { grid-column: 2; }
+    .dash-col { display: flex; flex-direction: column; gap: var(--grid-gap); min-width: 0; }
 
-    /* Dedicated Store & Inbox Views */
-    .plugins-store-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px;
+    /* Dedicated Xiaoyu Interactive Workspace (Pet + Inbox + Plugins Store) */
+    .xiaoyu-grid {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: var(--grid-gap); align-items: start;
     }
-    .inbox-shell { max-width: 860px; margin: 0 auto; }
+    .plugins-store-grid {
+      display: grid; grid-template-columns: 1fr; gap: 12px;
+    }
 
     /* Inline Plaza Opt-in Bar */
     .plaza-opt-card {
@@ -481,20 +471,9 @@
       .topbar { height: auto; }
       .topbar-inner { padding-block: 8px; flex-wrap: wrap; gap: 6px; }
       .top-actions { flex-wrap: wrap; gap: 6px; }
-      .dashboard-grid.mode-mine #activityTimelineCard,
-      .dashboard-grid.mode-mine #accountsCard,
-      .dashboard-grid.mode-mine #dailyChartCard,
-      .dashboard-grid.mode-mine #petControlCard,
-      .dashboard-grid.mode-mine #toolSummaryCard,
-      .dashboard-grid.mode-mine #modelListCard,
-      .dashboard-grid.mode-mine #quotaSourceCard { grid-column: span 12; }
-      .dashboard-grid.mode-team { grid-template-columns: 1fr; }
-      .dashboard-grid.mode-team #accountsCard { grid-column: auto; grid-row: auto; }
-      .dashboard-grid.mode-team #toolSummaryCard,
-      .dashboard-grid.mode-team #activityTimelineCard,
-      .dashboard-grid.mode-team #dailyChartCard,
-      .dashboard-grid.mode-team #modelListCard,
-      .dashboard-grid.mode-team #quotaSourceCard { grid-column: auto; }
+      .dashboard-grid.mode-mine,
+      .dashboard-grid.mode-team,
+      .xiaoyu-grid { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 767px) {
@@ -635,17 +614,11 @@
         </div>
 
         <div class="side-group">
-          <div class="side-group-label">伙伴与扩展</div>
-          <button type="button" class="side-item" data-view="plugins">
+          <div class="side-group-label">互动与扩展</div>
+          <button type="button" class="side-item" data-view="xiaoyu">
             <span class="side-item-l">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>
-              <span>插件商店</span>
-            </span>
-          </button>
-          <button type="button" class="side-item" data-view="inbox">
-            <span class="side-item-l">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-              <span>小玉传书</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 8.5 16.5 21 7.5 21 5 8.5 12 2"/></svg>
+              <span>小玉</span>
             </span>
             <span class="nav-badge hidden" id="sideInboxBadge">0</span>
           </button>
@@ -689,8 +662,7 @@
                 <button type="button" data-view="mine" class="active">我的</button>
                 <button type="button" data-view="team">团队</button>
                 <button type="button" data-view="plaza">广场</button>
-                <button type="button" data-view="plugins">插件</button>
-                <button type="button" data-view="inbox">传书<span class="nav-badge hidden" id="topInboxBadge">0</span></button>
+                <button type="button" data-view="xiaoyu">小玉<span class="nav-badge hidden" id="topInboxBadge">0</span></button>
                 <button type="button" data-view="admin" id="adminViewTab" class="hidden">控制台</button>
               </div>
               <div class="seg" id="scopeSeg">
@@ -739,7 +711,7 @@
           <!-- Public Plaza / Leaderboard View (Visible in 'plaza' view) -->
           <section id="plazaView" class="hidden" style="margin-bottom:14px;">
             <div class="card" style="margin-bottom:12px; padding:14px 16px;">
-              <div class="card-hd" style="flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+              <div class="card-hd" style="flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                 <div>
                   <h2 class="card-title" style="display:flex; align-items:center; gap:8px;">
                     <span>公开广场 · 天梯榜</span>
@@ -752,92 +724,94 @@
                   <button type="button" data-psort="active">探索广场（按活跃）</button>
                 </div>
               </div>
+              <div id="plazaOptHint" style="font-size:12px; color:var(--ink-2); background:var(--surface-muted); border:1px solid var(--border); border-radius:9px; padding:8px 11px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;"></div>
             </div>
-
-            <!-- In-place Public Opt-in Controls right inside Plaza -->
-            <section class="card plaza-opt-card" id="publicProfileCard">
-              <div style="display:flex; flex-direction:column; gap:4px; min-width:240px; flex:1;">
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <label style="display:inline-flex; align-items:center; gap:7px; font-size:13px; font-weight:600; cursor:pointer;">
-                    <input type="checkbox" id="pubOptInChk" style="width:15px; height:15px; accent-color:var(--t1-primary);" />
-                    <span>允许在公开广场 / 天梯榜展示我</span>
-                  </label>
-                  <span class="pill" id="publicProfileBadge" style="font-size:10.5px;">未公开</span>
-                </div>
-                <div style="font-size:11.5px; color:var(--ink-2);">默认完全隐身；开启后仅公开纯数字探索量，绝不公开任何对话正文或代码。</div>
-              </div>
-              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <select id="pubTeamSel" style="min-width:170px; height:32px; padding:0 9px; border:1px solid var(--border); border-radius:8px; font-size:12px; background:#fff; color:var(--ink-1);">
-                  <option value="">不展示组织标签（纯个人上榜）</option>
-                </select>
-                <button type="button" id="savePubProfileBtn" class="chip-btn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep); font-weight:600;">保存设置</button>
-                <span id="pubProfileMsg" style="font-size:11.5px; color:var(--t1-primary-deep);"></span>
-              </div>
-            </section>
-            <div id="plazaOptHint" class="hidden"></div>
             <div id="plazaList" style="display:flex; flex-direction:column; gap:10px;"></div>
           </section>
 
-          <!-- Dedicated Plugins Store View (Visible in 'plugins' view) -->
-          <section id="pluginsView" class="hidden" style="margin-bottom:14px;">
-            <section class="card" id="pluginsCard">
-              <div class="card-hd" style="flex-wrap:wrap; gap:8px;">
-                <div>
-                  <h2 class="card-title" style="display:flex; align-items:center; gap:7px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--t1-primary-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>
-                    <span>小玉插件商店</span>
-                    <span class="pill t1" style="font-size:10.5px;">按需开启 · 独立迭代</span>
-                  </h2>
-                  <div style="font-size:12px; color:var(--ink-3); margin-top:3px;">所有插件均通过极简契约挂载，开启后同步生效于桌面小玉与网页小窗。</div>
-                </div>
-                <a href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener" class="chip-btn" style="text-decoration:none; color:var(--t1-primary-deep); border-color:var(--t1-primary);">GitHub 插件商店 ↗</a>
-              </div>
-              <div id="pluginsList" class="plugins-store-grid"></div>
-              <div id="pluginSlotsHost" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;"></div>
-            </section>
-          </section>
+          <!-- Dedicated Xiaoyu Interactive View: Pet Control + Inbox + Plugins Store -->
+          <section id="xiaoyuView" class="hidden" style="margin-bottom:14px;">
+            <div class="xiaoyu-grid">
+              <div class="dash-col">
+                <section class="card" id="petControlCard">
+                  <div class="card-hd">
+                    <h2 class="card-title">我的小玉（桌宠）</h2>
+                    <span class="pill t1" id="petCtrlStatus">已显示</span>
+                  </div>
+                  <div style="display:flex; gap:6px; margin-bottom:10px;">
+                    <input id="webPetName" aria-label="桌宠昵称" maxlength="14" placeholder="小玉" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:9px; padding:6px 10px; font-size:13px; background:var(--surface-muted); color:var(--ink);" />
+                    <button type="button" class="chip-btn" id="webPetSaveName" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">保存昵称</button>
+                  </div>
+                  <div id="webPetSkins" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;"></div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" class="chip-btn" id="webPetShowBtn" style="flex:1; border-color:var(--t1-primary); color:var(--t1-primary-deep);">显示 / 唤回桌宠</button>
+                    <button type="button" class="chip-btn" id="webPetHideBtn" style="flex:1;">隐藏桌宠</button>
+                  </div>
+                  <div id="webPetFeedback" role="status" style="margin-top:6px; font-size:11.5px; color:var(--t1-primary-deep); min-height:16px;"></div>
+                  <div style="margin-top:4px; font-size:11px; color:var(--ink-3); line-height:1.45;">
+                    本页可唤回已隐藏的桌宠；首次启动请运行 <code class="mono">TashanPet.exe</code> 或 <code class="mono">bash pet/run_mac.sh</code>。
+                  </div>
+                </section>
 
-          <!-- Dedicated Inbox View (Visible in 'inbox' view) -->
-          <section id="inboxView" class="hidden inbox-shell" style="margin-bottom:14px;">
-            <section class="card" id="inboxCard">
-              <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
-                <h2 class="card-title">小玉传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
-                <div style="display:flex; gap:5px; align-items:center;">
-                  <button type="button" class="chip-btn" id="inboxTabIn" style="height:26px; padding:0 9px; font-size:12px;">收件箱</button>
-                  <button type="button" class="chip-btn" id="inboxTabSent" style="height:26px; padding:0 9px; font-size:12px;">已发</button>
-                  <button type="button" class="chip-btn" id="inboxComposeToggle" style="height:26px; padding:0 9px; font-size:12px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 写传书</button>
-                </div>
+                <section class="card" id="inboxCard">
+                  <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
+                    <h2 class="card-title">小玉传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
+                    <div style="display:flex; gap:5px; align-items:center;">
+                      <button type="button" class="chip-btn" id="inboxTabIn" style="height:26px; padding:0 9px; font-size:12px;">收件箱</button>
+                      <button type="button" class="chip-btn" id="inboxTabSent" style="height:26px; padding:0 9px; font-size:12px;">已发</button>
+                      <button type="button" class="chip-btn" id="inboxComposeToggle" style="height:26px; padding:0 9px; font-size:12px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 写传书</button>
+                    </div>
+                  </div>
+                  <div id="inboxRenameHint" class="hidden" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.28); font-size:11.5px; color:#92400E; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <span>提示：你的成员昵称仍为机器代号，传书署名将以「人」为主体。</span>
+                    <button type="button" class="chip-btn" id="inboxGoRename" style="height:24px; padding:0 8px; font-size:11px; border-color:#D97706; color:#92400E;">改成员昵称</button>
+                  </div>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; color:var(--ink-3);">
+                    <span>接收权限</span>
+                    <select id="inboxPolicySel" aria-label="小玉传书接收策略" style="border:1px solid var(--border); border-radius:7px; padding:3px 8px; font-size:12px; background:var(--surface-muted); color:var(--ink-2);">
+                      <option value="all">全部（含 AI L1 轻消息）</option>
+                      <option value="human_only">仅接收人审 L2 消息</option>
+                      <option value="dnd">静默免打扰（不弹跳）</option>
+                    </select>
+                  </div>
+                  <div id="inboxCompose" class="hidden" style="display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:12px;">
+                    <div style="display:flex; gap:8px;">
+                      <select id="inboxTo" style="flex:1; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);"></select>
+                      <input id="inboxTitle" maxlength="80" placeholder="标题（可选）" style="flex:1.4; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
+                    </div>
+                    <textarea id="inboxBody" rows="3" maxlength="8000" placeholder="输入经你审核确认的 Markdown 反馈或消息（对方本地 AI 可直接拉取）" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:12.5px; background:#fff; color:var(--ink-1); resize:vertical;"></textarea>
+                    <input id="inboxRefUrl" maxlength="500" placeholder="关联链接，如 GitHub PR（可选）" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12px; background:#fff; color:var(--ink-1);" />
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                      <span style="font-size:11px; color:var(--ink-3);">异步轻提醒 · 仅发送本人确认内容</span>
+                      <button type="button" class="chip-btn" id="inboxSendBtn" style="border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">发送传书</button>
+                    </div>
+                  </div>
+                  <div id="inboxFeedback" style="font-size:11.5px; color:var(--t1-primary-deep); min-height:0; margin-bottom:6px;"></div>
+                  <div id="inboxList" style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;"></div>
+                  <div style="margin-top:10px; font-size:11.5px; color:var(--ink-3);">
+                    AI 直读协议：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a>（在聊天框对你的 AI 说「看看小玉有没有新消息」）
+                  </div>
+                </section>
               </div>
-              <div id="inboxRenameHint" class="hidden" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.28); font-size:11.5px; color:#92400E; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span>提示：你的成员昵称仍为机器代号，传书署名将以「人」为主体。</span>
-                <button type="button" class="chip-btn" id="inboxGoRename" style="height:24px; padding:0 8px; font-size:11px; border-color:#D97706; color:#92400E;">改成员昵称</button>
+
+              <div class="dash-col">
+                <section class="card" id="pluginsCard">
+                  <div class="card-hd" style="flex-wrap:wrap; gap:8px;">
+                    <div>
+                      <h2 class="card-title" style="display:flex; align-items:center; gap:7px;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--t1-primary-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5 L21 17.25 L17.25 21 L13.5 17.25 Z"/></svg>
+                        <span>小玉插件商店</span>
+                        <span class="pill t1" style="font-size:10.5px;">按需开启 · 独立迭代</span>
+                      </h2>
+                      <div style="font-size:12px; color:var(--ink-3); margin-top:3px;">开启后同步生效于桌面小玉与网页小窗。</div>
+                    </div>
+                    <a href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener" class="chip-btn" style="text-decoration:none; color:var(--t1-primary-deep); border-color:var(--t1-primary);">GitHub 商店 ↗</a>
+                  </div>
+                  <div id="pluginsList" class="plugins-store-grid"></div>
+                  <div id="pluginSlotsHost" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;"></div>
+                </section>
               </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; color:var(--ink-3);">
-                <span>接收权限</span>
-                <select id="inboxPolicySel" aria-label="小玉传书接收策略" style="border:1px solid var(--border); border-radius:7px; padding:3px 8px; font-size:12px; background:var(--surface-muted); color:var(--ink-2);">
-                  <option value="all">全部（含 AI L1 轻消息）</option>
-                  <option value="human_only">仅接收人审 L2 消息</option>
-                  <option value="dnd">静默免打扰（不弹跳）</option>
-                </select>
-              </div>
-              <div id="inboxCompose" class="hidden" style="display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:12px;">
-                <div style="display:flex; gap:8px;">
-                  <select id="inboxTo" style="flex:1; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);"></select>
-                  <input id="inboxTitle" maxlength="80" placeholder="标题（可选）" style="flex:1.4; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
-                </div>
-                <textarea id="inboxBody" rows="3" maxlength="8000" placeholder="输入经你审核确认的 Markdown 反馈或消息（对方本地 AI 可直接拉取）" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:12.5px; background:#fff; color:var(--ink-1); resize:vertical;"></textarea>
-                <input id="inboxRefUrl" maxlength="500" placeholder="关联链接，如 GitHub PR（可选）" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12px; background:#fff; color:var(--ink-1);" />
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                  <span style="font-size:11px; color:var(--ink-3);">异步轻提醒 · 仅发送本人确认内容</span>
-                  <button type="button" class="chip-btn" id="inboxSendBtn" style="border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">发送传书</button>
-                </div>
-              </div>
-              <div id="inboxFeedback" style="font-size:11.5px; color:var(--t1-primary-deep); min-height:0; margin-bottom:6px;"></div>
-              <div id="inboxList" style="display:flex; flex-direction:column; gap:8px; max-height:460px; overflow-y:auto;"></div>
-              <div style="margin-top:10px; font-size:11.5px; color:var(--ink-3);">
-                AI 直读协议：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a>（在聊天框对你的 AI 说「看看小玉有没有新消息」）
-              </div>
-            </section>
+            </div>
           </section>
 
           <!-- Milestone Banner -->
@@ -873,87 +847,92 @@
             </div>
           </section>
 
-          <!-- Unified Dashboard Grid: Bento in mode-mine, 2-col Split in mode-team -->
+          <!-- Clean 2-Column Dashboard Grid (Left: Devices + Public Opt-in; Right: Pure Read-Only Analytics) -->
           <div id="dashboardGrid" class="dashboard-grid mode-mine">
-            <section class="card" id="activityTimelineCard" data-section="overview">
-              <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
-                <h2 class="card-title" id="activityTimelineTitle">每日时段 · 人交互 vs AI 执行</h2>
-                <span class="card-meta mono" id="activityTimelineMeta">24h · 15m/格</span>
-              </div>
-              <div id="activityDayPills" class="act-days"></div>
-              <div id="activityKpis" class="act-kpis"></div>
-              <div id="activityTracks"></div>
-              <div style="display:flex; gap:12px; margin-top:8px; font-size:11px; color:var(--ink-3); flex-wrap:wrap;">
-                <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#4FA8AA;margin-right:4px;vertical-align:-1px;"></span>人交互时段（输入指令）</span>
-                <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#E59A38;margin-right:4px;vertical-align:-1px;"></span>AI 执行时段（思考/调工具/输出）</span>
-              </div>
-            </section>
-
-            <section class="card" id="accountsCard" data-section="accounts">
-              <div class="card-hd" style="flex-wrap:wrap;">
-                <h2 class="card-title" id="accountsCardTitle">我的设备与节奏</h2>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <div class="seg" id="sortSeg">
-                    <button type="button" data-sort="active" class="active">近期活跃</button>
-                    <button type="button" data-sort="usage">使用量</button>
+            <div class="dash-col">
+              <section class="card" id="accountsCard" data-section="accounts">
+                <div class="card-hd" style="flex-wrap:wrap;">
+                  <h2 class="card-title" id="accountsCardTitle">成员与设备明细</h2>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <div class="seg" id="sortSeg">
+                      <button type="button" data-sort="active" class="active">近期活跃</button>
+                      <button type="button" data-sort="usage">使用量</button>
+                    </div>
+                    <span class="card-meta mono" id="syncTime">--:--:--</span>
                   </div>
-                  <span class="card-meta mono" id="syncTime">--:--:--</span>
                 </div>
-              </div>
-              <div id="accountsList" class="acct-list"></div>
-            </section>
+                <div id="accountsList" class="acct-list"></div>
+              </section>
 
-            <section class="card" id="dailyChartCard" data-section="overview">
-              <div class="card-hd">
-                <h2 class="card-title" id="dailyChartTitle">我的每日消耗趋势</h2>
-                <span class="card-meta mono">Input + Output</span>
-              </div>
-              <svg id="dailyChart" class="chart-svg" viewBox="0 0 360 132" preserveAspectRatio="none"></svg>
-            </section>
+              <section class="card hidden" id="publicProfileCard" data-section="overview">
+                <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
+                  <h2 class="card-title">公开广场与天梯榜</h2>
+                  <span class="pill" id="publicProfileBadge" style="font-size:10.5px;">未公开</span>
+                </div>
+                <div style="font-size:12px; color:var(--ink-2); line-height:1.5; margin-bottom:10px;">
+                  默认完全隐身；开启后，你的纯数字探索量将出现在「广场 / 天梯榜」中，仍绝不公开任何对话正文或代码。
+                </div>
+                <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; font-weight:600; cursor:pointer; margin-bottom:9px;">
+                  <input type="checkbox" id="pubOptInChk" style="width:15px; height:15px; accent-color:var(--t1-primary);" />
+                  <span>允许在公开广场 / 天梯榜展示我</span>
+                </label>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                  <select id="pubTeamSel" style="flex:1; min-width:160px; height:32px; padding:0 9px; border:1px solid var(--border); border-radius:8px; font-size:12px; background:#fff; color:var(--ink-1);">
+                    <option value="">不展示组织标签（纯个人上榜）</option>
+                  </select>
+                  <button type="button" id="savePubProfileBtn" class="chip-btn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep); font-weight:600;">保存设置</button>
+                </div>
+                <div id="pubProfileMsg" style="margin-top:6px; font-size:11.5px; color:var(--t1-primary-deep); min-height:15px;"></div>
+              </section>
+            </div>
 
-            <section class="card hidden" id="petControlCard" data-section="overview">
-              <div class="card-hd">
-                <h2 class="card-title">我的小玉（桌宠）</h2>
-                <span class="pill t1" id="petCtrlStatus">已显示</span>
-              </div>
-              <div style="display:flex; gap:6px; margin-bottom:10px;">
-                <input id="webPetName" aria-label="桌宠昵称" maxlength="14" placeholder="小玉" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:9px; padding:6px 10px; font-size:13px; background:var(--surface-muted); color:var(--ink);" />
-                <button type="button" class="chip-btn" id="webPetSaveName" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">保存昵称</button>
-              </div>
-              <div id="webPetSkins" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;"></div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="chip-btn" id="webPetShowBtn" style="flex:1; border-color:var(--t1-primary); color:var(--t1-primary-deep);">显示 / 唤回桌宠</button>
-                <button type="button" class="chip-btn" id="webPetHideBtn" style="flex:1;">隐藏桌宠</button>
-              </div>
-              <div id="webPetFeedback" role="status" style="margin-top:6px; font-size:11.5px; color:var(--t1-primary-deep); min-height:16px;"></div>
-              <div style="margin-top:4px; font-size:11px; color:var(--ink-3); line-height:1.45;">
-                本页可唤回已隐藏的桌宠；首次启动请运行 <code class="mono">TashanPet.exe</code> 或 <code class="mono">bash pet/run_mac.sh</code>。
-              </div>
-            </section>
+            <div class="dash-col">
+              <section class="card" id="toolSummaryCard" data-section="overview">
+                <div class="card-hd">
+                  <h2 class="card-title" id="toolSummaryTitle">我的各 AI 工具消耗占比</h2>
+                  <span class="card-meta">Antigravity · Codex · Claude</span>
+                </div>
+                <div id="toolSummaryList" class="model-list"></div>
+              </section>
 
-            <section class="card" id="toolSummaryCard" data-section="overview">
-              <div class="card-hd">
-                <h2 class="card-title" id="toolSummaryTitle">我的各 AI 工具消耗占比</h2>
-                <span class="card-meta">Antigravity · Codex · Claude</span>
-              </div>
-              <div id="toolSummaryList" class="model-list"></div>
-            </section>
+              <section class="card hidden" id="activityTimelineCard" data-section="overview">
+                <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
+                  <h2 class="card-title" id="activityTimelineTitle">每日时段 · 人交互 vs AI 执行</h2>
+                  <span class="card-meta mono" id="activityTimelineMeta">24h · 15m/格</span>
+                </div>
+                <div id="activityDayPills" class="act-days"></div>
+                <div id="activityKpis" class="act-kpis"></div>
+                <div id="activityTracks"></div>
+                <div style="display:flex; gap:12px; margin-top:8px; font-size:11px; color:var(--ink-3); flex-wrap:wrap;">
+                  <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#4FA8AA;margin-right:4px;vertical-align:-1px;"></span>人交互时段（输入指令）</span>
+                  <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#E59A38;margin-right:4px;vertical-align:-1px;"></span>AI 执行时段（思考/调工具/输出）</span>
+                </div>
+              </section>
 
-            <section class="card" id="modelListCard" data-section="overview">
-              <div class="card-hd">
-                <h2 class="card-title" id="modelListTitle">我的近 7 天主力模型</h2>
-                <span class="card-meta" id="modelListMeta">个人汇总</span>
-              </div>
-              <div id="modelList" class="model-list"></div>
-            </section>
+              <section class="card" id="dailyChartCard" data-section="overview">
+                <div class="card-hd">
+                  <h2 class="card-title" id="dailyChartTitle">我的每日消耗趋势</h2>
+                  <span class="card-meta mono">Input + Output</span>
+                </div>
+                <svg id="dailyChart" class="chart-svg" viewBox="0 0 360 132" preserveAspectRatio="none"></svg>
+              </section>
 
-            <section class="card hidden" id="quotaSourceCard" data-section="overview">
-              <div class="card-hd">
-                <h2 class="card-title">共享额度来源统计</h2>
-                <span class="pill">衍生视图</span>
-              </div>
-              <div id="quotaSourceList" class="model-list"></div>
-            </section>
+              <section class="card" id="modelListCard" data-section="overview">
+                <div class="card-hd">
+                  <h2 class="card-title" id="modelListTitle">我的近 7 天主力模型</h2>
+                  <span class="card-meta" id="modelListMeta">个人汇总</span>
+                </div>
+                <div id="modelList" class="model-list"></div>
+              </section>
+
+              <section class="card hidden" id="quotaSourceCard" data-section="overview">
+                <div class="card-hd">
+                  <h2 class="card-title">共享额度来源统计</h2>
+                  <span class="pill">衍生视图</span>
+                </div>
+                <div id="quotaSourceList" class="model-list"></div>
+              </section>
+            </div>
           </div>
 
           <!-- ADMIN CONSOLE (Only visible to admin when view === 'admin') -->
@@ -1168,8 +1147,7 @@
       mine: "我的节奏",
       team: "团队空间",
       plaza: "公开广场",
-      plugins: "插件商店",
-      inbox: "小玉传书",
+      xiaoyu: "小玉",
       admin: "控制台",
     };
 
@@ -1472,10 +1450,8 @@
     }
     $("accountsList").addEventListener("click", e => {
       if (!e.target.closest("[data-open-pet]")) return;
-      if (matchMedia("(max-width: 767px)").matches)
-        $("mobileNav").querySelector('[data-tab="overview"]').click();
-      $("petControlCard").scrollIntoView({block:"center"});
-      $("webPetName").focus({preventScroll:true});
+      setActiveView("xiaoyu");
+      setTimeout(() => { $("webPetName") && $("webPetName").focus({preventScroll:true}); }, 60);
     });
 
     let inboxBox = "inbox";
@@ -1967,9 +1943,8 @@
         : `<span>你当前为隐身状态（未上榜）。如果想加入公开天梯榜，可随时在「我的」中一键开启。</span><button type="button" class="chip-btn" id="goMinePubBtn" style="height:25px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">去「我的」开启上榜</button>`;
       if ($("goMinePubBtn")) {
         $("goMinePubBtn").onclick = () => {
-          state.view = "mine";
-          $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.view === "mine"));
-          if (state.data) render(state.data);
+          setActiveView("mine");
+          setTimeout(() => { $("publicProfileCard") && $("publicProfileCard").scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
         };
       }
       const list = $("plazaList");
@@ -1980,7 +1955,7 @@
         const p = await r.json();
         const rows = p.entries || [];
         if (!rows.length) {
-          list.innerHTML = `<div class="card" style="padding:22px; text-align:center; color:var(--ink-3); font-size:13px;">广场暂时还没有人公开上榜——勾选上方公开开关并保存，成为第一位公开探索者吧！</div>`;
+          list.innerHTML = `<div class="card" style="padding:22px; text-align:center; color:var(--ink-3); font-size:13px;">广场暂时还没有人公开上榜——去「我的」左侧打开公开开关，成为第一位公开探索者吧！</div>`;
           return;
         }
         const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
@@ -2027,20 +2002,18 @@
 
       const isAdminView = state.view === "admin" && state.user && state.user.role === "admin";
       const isPlazaView = state.view === "plaza";
-      const isPluginsView = state.view === "plugins";
-      const isInboxView = state.view === "inbox";
+      const isXiaoyuView = state.view === "xiaoyu";
       const isTeamView = state.view === "team";
       const myTeams = data.my_teams || [];
       const teamEmpty = isTeamView && myTeams.length === 0;
 
-      const hideOverview = isAdminView || isPlazaView || isPluginsView || isInboxView || teamEmpty;
+      const hideOverview = isAdminView || isPlazaView || isXiaoyuView || teamEmpty;
       $("milestoneBar").classList.toggle("hidden", hideOverview);
       document.querySelector(".kpi-row").classList.toggle("hidden", hideOverview);
       $("dashboardGrid").classList.toggle("hidden", hideOverview);
       $("adminConsoleView").classList.toggle("hidden", !isAdminView);
       $("plazaView").classList.toggle("hidden", !isPlazaView);
-      $("pluginsView").classList.toggle("hidden", !isPluginsView);
-      $("inboxView").classList.toggle("hidden", !isInboxView);
+      $("xiaoyuView").classList.toggle("hidden", !isXiaoyuView);
       $("teamContextBar").classList.toggle("hidden", !isTeamView);
 
       const accountsAll = data.accounts || [];
@@ -2056,16 +2029,13 @@
         return;
       }
       if (isPlazaView) {
-        renderPublicProfileCard(data, true);
         loadPlazaView(data);
         return;
       }
-      if (isPluginsView) {
-        loadPlugins(true);
-        return;
-      }
-      if (isInboxView) {
+      if (isXiaoyuView) {
+        renderPetControlCard(myAcct);
         loadInbox(true);
+        loadPlugins(true);
         return;
       }
       if (isTeamView) {
@@ -2076,7 +2046,7 @@
       const isMine = state.view === "mine";
       $("dashboardGrid").classList.toggle("mode-mine", isMine);
       $("dashboardGrid").classList.toggle("mode-team", !isMine);
-      if ($("accountsCardTitle")) $("accountsCardTitle").textContent = isMine ? "我的设备" : "成员与设备明细";
+      if ($("accountsCardTitle")) $("accountsCardTitle").textContent = isMine ? "成员与设备明细" : "成员与设备明细";
       if ($("sortSeg")) $("sortSeg").classList.toggle("hidden", isMine);
 
       const teamMemberSet = new Set(data.team_member_ids || []);
@@ -2124,7 +2094,7 @@
         $("modelListMeta").textContent = `${tName || "团队"}汇总`;
       }
       renderActivityTimelineCard(isMine ? myAcct : (myAcct || teamAccounts.find(a => (a.activity_by_day || []).length)));
-      renderPetControlCard(isMine ? myAcct : null);
+      renderPublicProfileCard(data, isMine);
       $("kpiIn").textContent = fmtNum(activeTot.input);
       const inNote = fmtWordNote(activeTot.input);
       $("kpiCalls").textContent = `${(activeTot.calls || 0).toLocaleString("en-US")} Calls${inNote ? " · " + inNote : ""}`;
