@@ -852,6 +852,16 @@ def render_join_markdown(base_url: str) -> str:
    - 附上验收截图，说明「成员名 · 设备代号 · 工具与额度来源标注 · 首次上报 `OK 200` · 每 5 分钟自动同步已开启」；
    - 给出查看地址 `{base_url}`、登录账号与密码（若是自动生成密码，提醒可在右上角「改密」）；
    - 告知用户：**以后想改设备代号、更新「近期在探索」状态、调整额度来源或暂停同步，不用去网页折腾，直接在这里跟你说一声就能改好**。
+
+6. **如果用户在指令里附带了「加玉号 XXXXX 为好友」**：
+   - 完成注册与接入拿到本机 `ingest_token` 后，直接调用好友申请接口帮用户发起申请：
+     ```bash
+     curl -sS -X POST "{base_url}api/friends/request" \
+       -H "Authorization: Bearer <ingest_token>" \
+       -H "Content-Type: application/json" \
+       -d '{{"target": "<对方5位玉号>", "note": "你好，我是 <用户昵称>，通过玉号加你好友"}}'
+     ```
+   - 对方通过好友后，即可通过 `{base_url}inbox.md` 协议直接互发传书（`POST {base_url}api/messages`，收件人可直接填对方 5 位玉号）。
 """
 
 

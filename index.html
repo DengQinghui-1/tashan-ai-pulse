@@ -669,11 +669,16 @@
         padding: 2px 6px 24px 2px;
         overscroll-behavior: contain;
       }
-      #xiaoyuView {
+      #xiaoyuView, #messagesView {
         flex: 1; min-height: 0;
         display: flex; flex-direction: column;
         overflow: hidden;
         margin-bottom: 0 !important;
+      }
+      #messagesView > #inboxCard {
+        flex: 1; min-height: 0;
+        display: flex; flex-direction: column;
+        overflow: hidden;
       }
       .xiaoyu-grid {
         flex: 1; min-height: 0; height: 100%;
@@ -693,6 +698,11 @@
         overscroll-behavior: contain;
         margin-bottom: 0 !important;
       }
+    }
+    @media (min-width: 1021px) and (max-height: 760px) {
+      #appView, .app-shell, .app-main { height: auto; min-height: 100dvh; overflow: visible; }
+      .container { overflow-y: auto; }
+      #messagesView { height: calc(100dvh - 84px); min-height: 520px; }
     }
 
     /* Inline Plaza Opt-in Bar */
@@ -1132,54 +1142,73 @@
       font-size: 12px; color: var(--ink-3);
     }
     /* Pure Objective Layer-1 Worldline Canvas */
+    .modal-card {
+      width: min(94vw, 600px); max-height: 90dvh; overflow-y: auto;
+      display: flex; flex-direction: column;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 22px 24px; box-shadow: 0 24px 60px rgba(15, 42, 45, 0.22);
+      overscroll-behavior: contain;
+    }
     .wl-bar-ctrl { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px; font-size:11.5px; color:var(--ink-2); }
     .wl-checks { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
     .wl-checks label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; user-select:none; }
     .wl-stage {
-      display:grid; grid-template-columns:164px 1fr; border:1px solid var(--border); border-radius:12px;
-      background:rgba(255,255,255,0.82); overflow:hidden; max-height:310px;
+      display:grid; grid-template-columns:164px minmax(0, 1fr); grid-template-rows:minmax(0, 1fr);
+      border:1px solid var(--border); border-radius:12px;
+      background:rgba(255,255,255,0.82); overflow:hidden; height:310px;
     }
-    .wl-stage.full { max-height:none; height:calc(82dvh - 130px); grid-template-columns:188px 1fr; }
-    .wl-lbls { border-right:1px solid var(--border); overflow:hidden; background:rgba(248,251,251,0.92); }
-    .wl-lbl-hd { height:26px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:var(--ink-3); border-bottom:1px solid var(--border); }
+    .wl-stage.full { height:calc(84dvh - 130px); min-height:360px; grid-template-columns:188px minmax(0, 1fr); }
+    .wl-lbls { display:flex; flex-direction:column; min-height:0; min-width:0; border-right:1px solid var(--border); overflow:hidden; background:rgba(248,251,251,0.96); }
+    .wl-lbl-hd { position:relative; z-index:2; flex-shrink:0; height:26px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:var(--ink-3); border-bottom:1px solid var(--border); background:#F8FBFB; }
+    .wl-lbls-wrap { flex:1; min-height:0; overflow:hidden; position:relative; }
     .wl-lbl-row { height:26px; padding:0 8px; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11px; border-bottom:1px dashed rgba(15,42,45,0.05); cursor:pointer; white-space:nowrap; }
     .wl-lbl-row:hover, .wl-lbl-row.hl { background:rgba(30,127,125,0.08); }
     .wl-lbl-row.h0 { height:32px; background:rgba(44,94,138,0.06); font-weight:600; color:#2C5E8A; }
-    .wl-scroll { overflow:auto; position:relative; }
+    .wl-scroll { min-width:0; min-height:0; height:100%; overflow:auto; position:relative; overscroll-behavior:contain; cursor:grab; }
+    .wl-scroll.dragging { cursor:grabbing; user-select:none; }
     .chat-shell {
-      display:grid; grid-template-columns:196px 1fr; border:1px solid var(--border); border-radius:12px;
-      background:rgba(255,255,255,0.86); overflow:hidden; height:380px;
+      flex:1; min-height:0;
+      display:grid; grid-template-columns:240px minmax(0, 1fr); grid-template-rows:minmax(0, 1fr);
+      border:1px solid var(--border); border-radius:12px;
+      background:rgba(255,255,255,0.86); overflow:hidden;
     }
-    .chat-contacts { border-right:1px solid var(--border); overflow-y:auto; background:rgba(247,250,250,0.9); }
+    .chat-contacts { min-height:0; min-width:0; border-right:1px solid var(--border); overflow-y:auto; overscroll-behavior:contain; background:rgba(247,250,250,0.9); }
     .chat-contact {
-      padding:9px 10px; border-bottom:1px dashed rgba(15,42,45,0.06); cursor:pointer;
+      padding:10px 12px; border-bottom:1px dashed rgba(15,42,45,0.06); cursor:pointer;
       display:flex; flex-direction:column; gap:2px; transition:background 0.15s;
     }
     .chat-contact:hover { background:rgba(30,127,125,0.06); }
     .chat-contact.active { background:rgba(30,127,125,0.12); }
-    .chat-thread { display:flex; flex-direction:column; min-width:0; height:100%; background:#fff; }
+    .chat-thread { display:flex; flex-direction:column; min-width:0; min-height:0; height:100%; overflow:hidden; background:#fff; }
     .chat-thd-hd {
-      padding:8px 11px; border-bottom:1px solid var(--border); display:flex; align-items:center;
-      justify-content:space-between; gap:8px; background:rgba(249,252,252,0.92); flex-shrink:0;
+      padding:9px 13px; border-bottom:1px solid var(--border); display:flex; align-items:center;
+      justify-content:space-between; gap:8px; background:rgba(249,252,252,0.94); flex-shrink:0;
     }
-    .chat-bubbles { flex:1; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
-    .chat-row { display:flex; flex-direction:column; max-width:86%; }
+    .chat-bubbles { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:12px 14px; display:flex; flex-direction:column; gap:9px; }
+    .chat-row { display:flex; flex-direction:column; max-width:82%; }
     .chat-row.me { align-self:flex-end; align-items:flex-end; }
     .chat-row.peer { align-self:flex-start; align-items:flex-start; }
     .chat-bub {
-      padding:8px 11px; border-radius:12px; font-size:12.5px; line-height:1.5;
+      padding:9px 12px; border-radius:12px; font-size:13px; line-height:1.55;
       white-space:pre-wrap; word-break:break-word;
     }
     .chat-row.me .chat-bub { background:var(--t1-primary); color:#fff; border-bottom-right-radius:4px; }
     .chat-row.peer .chat-bub { background:#F1F5F6; color:var(--ink-1); border:1px solid rgba(15,42,45,0.06); border-bottom-left-radius:4px; }
     .chat-meta { font-size:10.5px; color:var(--ink-3); margin-top:3px; display:flex; align-items:center; gap:6px; }
     .chat-compose {
-      padding:8px 10px; border-top:1px solid var(--border); display:flex; gap:6px; align-items:flex-end;
-      background:rgba(249,252,252,0.95); flex-shrink:0;
+      padding:9px 12px; border-top:1px solid var(--border); display:flex; gap:8px; align-items:flex-end;
+      background:rgba(249,252,252,0.96); flex-shrink:0;
     }
     .chat-back-btn { display:none; }
+    @media (max-width: 1020px) {
+      #messagesView > #inboxCard { height: calc(100dvh - 148px); min-height: 460px; display:flex; flex-direction:column; }
+    }
     @media (max-width: 760px) {
-      .chat-shell { grid-template-columns:1fr; height:420px; }
+      .wl-stage { grid-template-columns:120px minmax(0, 1fr); }
+      .wl-stage.full { grid-template-columns:124px minmax(0, 1fr); }
+      .chat-shell { grid-template-columns:1fr; }
       .chat-shell.in-thread .chat-contacts { display:none; }
       .chat-shell:not(.in-thread) .chat-thread { display:none; }
       .chat-back-btn { display:inline-flex; }
@@ -1800,13 +1829,19 @@
         </div>
 
         <div class="side-group">
-          <div class="side-group-label">互动与扩展</div>
+          <div class="side-group-label">协作与扩展</div>
+          <button type="button" class="side-item" data-view="messages">
+            <span class="side-item-l">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <span>传书</span>
+            </span>
+            <span class="nav-badge hidden" id="sideInboxBadge">0</span>
+          </button>
           <button type="button" class="side-item" data-view="xiaoyu">
             <span class="side-item-l">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 8.5 16.5 21 7.5 21 5 8.5 12 2"/></svg>
               <span>小玉</span>
             </span>
-            <span class="nav-badge hidden" id="sideInboxBadge">0</span>
           </button>
         </div>
 
@@ -1848,7 +1883,8 @@
                 <button type="button" data-view="mine" class="active">我的</button>
                 <button type="button" data-view="team">团队</button>
                 <button type="button" data-view="plaza">广场</button>
-                <button type="button" data-view="xiaoyu">小玉<span class="nav-badge hidden" id="topInboxBadge">0</span></button>
+                <button type="button" data-view="messages">传书<span class="nav-badge hidden" id="topInboxBadge">0</span></button>
+                <button type="button" data-view="xiaoyu">小玉</button>
                 <button type="button" data-view="admin" id="adminViewTab" class="hidden">控制台</button>
               </div>
               <div class="seg" id="scopeSeg">
@@ -1867,15 +1903,6 @@
             </div>
           </div>
         </header>
-
-    <!-- Mobile Pill Sub-Navigation -->
-    <nav class="pub-mobile-nav" id="pubMobileNav" aria-label="移动端官网导航">
-      <button type="button" data-pubpage="home" class="active">首页</button>
-      <button type="button" data-pubpage="client">客户端</button>
-      <button type="button" data-pubpage="plaza">广场</button>
-      <button type="button" data-pubpage="eco">生态</button>
-      <button type="button" data-pubpage="news">公告</button>
-    </nav>
 
         <main class="container">
           <!-- Team Switcher & Management Bar (Visible in 'team' view) -->
@@ -1924,7 +1951,93 @@
             <div id="plazaList" style="display:flex; flex-direction:column; gap:10px;"></div>
           </section>
 
-          <!-- Dedicated Xiaoyu Interactive View: Pet Control + Inbox + Plugins Store -->
+          <!-- Standalone Full-Height Messaging Workbench (Visible in 'messages' view) -->
+          <section id="messagesView" class="hidden" style="margin-bottom:14px;">
+            <section class="card" id="inboxCard" style="margin:0;">
+              <div class="card-hd" style="flex-wrap:wrap; gap:6px; flex-shrink:0;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <h2 class="card-title" style="margin:0;">小玉传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
+                  <span class="pill mono" id="myYuNumberPill" style="font-size:11px; background:rgba(30,127,125,0.08); color:var(--t1-primary-deep); cursor:pointer;" title="点击复制我的玉号">玉号 —</span>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <button type="button" class="chip-btn" id="shareInviteToggle" style="height:28px; padding:0 10px; font-size:12px; border-color:var(--t1-primary); background:rgba(30,127,125,0.07); color:var(--t1-primary-deep); font-weight:500;">复制邀请名片</button>
+                  <button type="button" class="chip-btn" id="addFriendToggle" style="height:28px; padding:0 10px; font-size:12px;">+ 加好友</button>
+                  <select id="inboxPolicySel" aria-label="小玉传书接收策略" style="height:28px; border:1px solid var(--border); border-radius:7px; padding:0 8px; font-size:11.5px; background:var(--surface-muted); color:var(--ink-2);">
+                    <option value="all">接收：全部（含 AI）</option>
+                    <option value="human_only">仅手动回复</option>
+                    <option value="dnd">静默免打扰</option>
+                  </select>
+                </div>
+              </div>
+              <div id="inboxRenameHint" class="hidden" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.28); font-size:11.5px; color:#92400E; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-shrink:0;">
+                <span>提示：你的成员昵称仍为机器代号，传书署名将以「人」为主体。</span>
+                <button type="button" class="chip-btn" id="inboxGoRename" style="height:24px; padding:0 8px; font-size:11px; border-color:#D97706; color:#92400E;">改成员昵称</button>
+              </div>
+
+              <!-- Shareable Invite Card (Human Link + Optional Team Code + AI-Ready Copy) -->
+              <div id="shareInviteBox" class="hidden" style="padding:11px 13px; border:1px solid rgba(30,127,125,0.28); border-radius:10px; background:rgba(30,127,125,0.04); margin-bottom:10px; display:flex; flex-direction:column; gap:8px; flex-shrink:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <span style="font-size:12px; font-weight:600; color:var(--t1-primary-deep);">分享给朋友或群聊（点链接直接加你，丢给 AI 也能自动帮你加）</span>
+                  <label id="shareTeamCodeWrap" class="hidden" style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--ink-2); cursor:pointer;">
+                    <input type="checkbox" id="shareWithTeamChk" />
+                    <span id="shareWithTeamLbl">附带团队邀请码</span>
+                  </label>
+                </div>
+                <pre id="shareInvitePreview" style="margin:0; padding:9px 11px; border-radius:8px; background:#fff; border:1px solid var(--border); font-size:12px; line-height:1.55; color:var(--ink-1); white-space:pre-wrap; word-break:break-all; font-family:inherit;"></pre>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                  <button type="button" class="chip-btn" id="copyShareLinkBtn" style="height:28px; font-size:12px;">仅复制链接</button>
+                  <button type="button" class="chip-btn" id="copyShareTextBtn" style="height:28px; font-size:12px; border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">复制整段邀请话术</button>
+                </div>
+              </div>
+
+              <!-- Add Friend by Yu-Number -->
+              <div id="addFriendBox" class="hidden" style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:10px; display:flex; flex-direction:column; gap:8px; flex-shrink:0;">
+                <div style="display:flex; gap:6px;">
+                  <input id="friendSearchInput" maxlength="40" placeholder="输入对方 5 位玉号（如 10001）或用户名" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
+                  <button type="button" class="chip-btn" id="friendSearchBtn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">查找</button>
+                </div>
+                <div id="friendLookupResult" class="hidden" style="padding:8px 10px; border-radius:8px; background:#fff; border:1px solid var(--border); font-size:12px;"></div>
+              </div>
+
+              <!-- Incoming Friend Requests -->
+              <div id="friendReqBar" class="hidden" style="margin-bottom:10px; padding:8px 10px; border-radius:10px; background:rgba(30,127,125,0.06); border:1px solid rgba(30,127,125,0.25); display:flex; flex-direction:column; gap:6px; flex-shrink:0;"></div>
+
+              <div id="inboxFeedback" style="font-size:11.5px; color:var(--t1-primary-deep); min-height:0; margin-bottom:6px; flex-shrink:0;"></div>
+
+              <!-- Full-Height Contact + Bubble Conversation Stream -->
+              <div class="chat-shell" id="chatShell">
+                <div class="chat-contacts" id="chatContacts"></div>
+                <div class="chat-thread" id="chatThread">
+                  <div class="chat-thd-hd">
+                    <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                      <button type="button" class="chip-btn chat-back-btn" id="chatBackBtn" style="height:24px; padding:0 7px; font-size:11px; flex-shrink:0; white-space:nowrap;">← 返回</button>
+                      <strong id="chatPeerTitle" style="font-size:13.5px; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">选择一位联系人</strong>
+                      <span id="chatPeerYu" class="mono" style="font-size:11px; color:var(--ink-3);"></span>
+                    </div>
+                    <select id="chatPeerPolicy" class="hidden" aria-label="该好友的 AI 协作权限" style="height:26px; border:1px solid var(--border); border-radius:6px; padding:0 7px; font-size:11.5px; background:#fff; color:var(--ink-2);">
+                      <option value="strategy_a">允许 AI 自动收发</option>
+                      <option value="manual">仅手动回复</option>
+                      <option value="readonly_sandbox">AI 仅阅读（发送需我确认）</option>
+                    </select>
+                  </div>
+                  <div class="chat-bubbles" id="chatBubbles">
+                    <div style="font-size:12.5px; color:var(--ink-3); text-align:center; margin-top:60px;">选择左侧好友或队友，即可直接收发传书（人发与 AI 发均实时汇聚于此）。</div>
+                  </div>
+                  <div class="chat-compose">
+                    <textarea id="chatInput" rows="2" maxlength="8000" placeholder="输入消息（Enter 发送，Shift+Enter 换行；对方本人或默认 AI 均可接收）" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:8px; padding:7px 10px; font-size:13px; background:#fff; color:var(--ink-1); resize:none;"></textarea>
+                    <button type="button" class="chip-btn" id="chatSendBtn" style="height:36px; padding:0 15px; border-color:var(--t1-primary); background:var(--t1-primary); color:#fff; flex-shrink:0; font-weight:500;">发送</button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top:8px; font-size:11.5px; color:var(--ink-3); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; flex-shrink:0;">
+                <span>加好友仅开通传书，不暴露用量与世界线。</span>
+                <span>AI 直读：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a></span>
+              </div>
+            </section>
+          </section>
+
+          <!-- Dedicated Xiaoyu Interactive View: Pet Control + Plugins Store -->
           <section id="xiaoyuView" class="hidden" style="margin-bottom:14px;">
             <div class="xiaoyu-grid">
               <div class="dash-col">
@@ -1945,73 +2058,6 @@
                   <div id="webPetFeedback" role="status" style="margin-top:6px; font-size:11.5px; color:var(--t1-primary-deep); min-height:16px;"></div>
                   <div style="margin-top:4px; font-size:11px; color:var(--ink-3); line-height:1.45;">
                     本页可唤回已隐藏的桌宠；首次启动请运行 <code class="mono">TashanPet.exe</code> 或 <code class="mono">bash pet/run_mac.sh</code>。
-                  </div>
-                </section>
-
-                <section class="card" id="inboxCard">
-                  <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
-                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                      <h2 class="card-title" style="margin:0;">小玉传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
-                      <span class="pill mono" id="myYuNumberPill" style="font-size:11px; background:rgba(30,127,125,0.08); color:var(--t1-primary-deep); cursor:pointer;" title="点击复制我的玉号">玉号 —</span>
-                    </div>
-                    <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
-                      <button type="button" class="chip-btn" id="copyYuNumBtn" style="height:26px; padding:0 8px; font-size:11.5px;">复制玉号</button>
-                      <button type="button" class="chip-btn" id="addFriendToggle" style="height:26px; padding:0 9px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 加好友</button>
-                      <select id="inboxPolicySel" aria-label="小玉传书接收策略" style="height:26px; border:1px solid var(--border); border-radius:7px; padding:0 7px; font-size:11.5px; background:var(--surface-muted); color:var(--ink-2);">
-                        <option value="all">接收：全部（含 AI）</option>
-                        <option value="human_only">仅人审 L2</option>
-                        <option value="dnd">静默免打扰</option>
-                      </select>
-                    </div>
-                  </div>
-                  <div id="inboxRenameHint" class="hidden" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.28); font-size:11.5px; color:#92400E; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <span>提示：你的成员昵称仍为机器代号，传书署名将以「人」为主体。</span>
-                    <button type="button" class="chip-btn" id="inboxGoRename" style="height:24px; padding:0 8px; font-size:11px; border-color:#D97706; color:#92400E;">改成员昵称</button>
-                  </div>
-
-                  <!-- Add Friend by Yu-Number -->
-                  <div id="addFriendBox" class="hidden" style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:10px; display:flex; flex-direction:column; gap:8px;">
-                    <div style="display:flex; gap:6px;">
-                      <input id="friendSearchInput" maxlength="40" placeholder="输入对方 5 位玉号（如 10001）或用户名" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
-                      <button type="button" class="chip-btn" id="friendSearchBtn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">查找</button>
-                    </div>
-                    <div id="friendLookupResult" class="hidden" style="padding:8px 10px; border-radius:8px; background:#fff; border:1px solid var(--border); font-size:12px;"></div>
-                  </div>
-
-                  <!-- Incoming Friend Requests -->
-                  <div id="friendReqBar" class="hidden" style="margin-bottom:10px; padding:8px 10px; border-radius:10px; background:rgba(30,127,125,0.06); border:1px solid rgba(30,127,125,0.25); display:flex; flex-direction:column; gap:6px;"></div>
-
-                  <div id="inboxFeedback" style="font-size:11.5px; color:var(--t1-primary-deep); min-height:0; margin-bottom:6px;"></div>
-
-                  <!-- Lightweight Contact + Bubble Conversation Stream -->
-                  <div class="chat-shell" id="chatShell">
-                    <div class="chat-contacts" id="chatContacts"></div>
-                    <div class="chat-thread" id="chatThread">
-                      <div class="chat-thd-hd">
-                        <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-                          <button type="button" class="chip-btn chat-back-btn" id="chatBackBtn" style="height:24px; padding:0 7px; font-size:11px;">← 联系人</button>
-                          <strong id="chatPeerTitle" style="font-size:13px; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">选择一位联系人</strong>
-                          <span id="chatPeerYu" class="mono" style="font-size:11px; color:var(--ink-3);"></span>
-                        </div>
-                        <select id="chatPeerPolicy" class="hidden" aria-label="该好友的 AI 协作权限" style="height:24px; border:1px solid var(--border); border-radius:6px; padding:0 6px; font-size:11px; background:#fff; color:var(--ink-2);">
-                          <option value="strategy_a">AI 自动 · 策略 A</option>
-                          <option value="manual">仅人工查看</option>
-                          <option value="readonly_sandbox">AI 只读沙箱</option>
-                        </select>
-                      </div>
-                      <div class="chat-bubbles" id="chatBubbles">
-                        <div style="font-size:12px; color:var(--ink-3); text-align:center; margin-top:40px;">选择左侧好友或队友，即可直接收发传书（人发与 AI 发均实时汇聚于此）。</div>
-                      </div>
-                      <div class="chat-compose">
-                        <textarea id="chatInput" rows="2" maxlength="8000" placeholder="输入消息（Enter 发送，Shift+Enter 换行；对方本人或默认 AI 均可接收）" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1); resize:none;"></textarea>
-                        <button type="button" class="chip-btn" id="chatSendBtn" style="height:34px; padding:0 13px; border-color:var(--t1-primary); background:var(--t1-primary); color:#fff; flex-shrink:0;">发送</button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style="margin-top:8px; font-size:11.5px; color:var(--ink-3); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
-                    <span>加好友仅开通传书，不暴露用量与世界线。</span>
-                    <span>AI 直读：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a></span>
                   </div>
                 </section>
               </div>
@@ -2272,17 +2318,21 @@
 
     <!-- Mobile Bottom Nav -->
     <nav class="mobile-nav" id="mobileNav">
-      <button type="button" data-tab="accounts" class="active">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span>成员</span>
+      <button type="button" data-mview="mine" class="active">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>我的</span>
       </button>
-      <button type="button" data-tab="overview">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>总览</span>
+      <button type="button" data-mview="messages">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>传书</span>
       </button>
-      <button type="button" data-tab="admin" id="mobileAdminTab" class="hidden">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>控制台</span>
+      <button type="button" data-mview="xiaoyu">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 19 8.5 16.5 21 7.5 21 5 8.5 12 2"/></svg>
+        <span>小玉</span>
+      </button>
+      <button type="button" data-mview="plaza">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg>
+        <span>广场</span>
       </button>
     </nav>
   </div>
@@ -2604,6 +2654,7 @@
       mine: "我的节奏",
       team: "团队空间",
       plaza: "公开广场",
+      messages: "小玉传书",
       xiaoyu: "小玉",
       admin: "控制台",
     };
@@ -2620,6 +2671,9 @@
       $("viewSeg").querySelectorAll("button[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
       if ($("sideNav")) {
         $("sideNav").querySelectorAll("button[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      }
+      if ($("mobileNav")) {
+        $("mobileNav").querySelectorAll("button[data-mview]").forEach(b => b.classList.toggle("active", b.dataset.mview === view));
       }
       if ($("sideViewTitle")) $("sideViewTitle").textContent = VIEW_TITLES[view] || "小玉";
       if (state.data) render(state.data);
@@ -2658,17 +2712,17 @@
       $("userName").textContent = uname;
       if ($("sideUserName")) $("sideUserName").textContent = uname;
       syncPubAuthBar(user);
+      setTimeout(() => { if (typeof handlePendingDeepLink === "function") handlePendingDeepLink(); }, 220);
       if (user.role === "admin") {
         $("adminViewTab").classList.remove("hidden");
         if ($("sideAdminGroup")) $("sideAdminGroup").classList.remove("hidden");
-        $("mobileAdminTab").classList.remove("hidden");
-        $("mobileNav").style.gridTemplateColumns = "repeat(4, 1fr)";
+        if ($("mobileAdminTab")) $("mobileAdminTab").classList.remove("hidden");
       } else {
         $("adminViewTab").classList.add("hidden");
         if ($("sideAdminGroup")) $("sideAdminGroup").classList.add("hidden");
-        $("mobileAdminTab").classList.add("hidden");
-        $("mobileNav").style.gridTemplateColumns = "repeat(3, 1fr)";
+        if ($("mobileAdminTab")) $("mobileAdminTab").classList.add("hidden");
       }
+      if ($("mobileNav")) $("mobileNav").style.gridTemplateColumns = "repeat(4, 1fr)";
       let savedLayout = "topbar";
       try { savedLayout = localStorage.getItem("xiaoyu_layout") || "topbar"; } catch {}
       applyLayout(savedLayout);
@@ -3058,11 +3112,46 @@
           if (!yu) return;
           try { await navigator.clipboard.writeText(yu); setInboxMsg(`✓ 已复制我的玉号：${yu}`); } catch { setInboxMsg(`我的玉号：${yu}`); }
         };
-        if ($("copyYuNumBtn")) $("copyYuNumBtn").onclick = copyYu;
         if ($("myYuNumberPill")) $("myYuNumberPill").onclick = copyYu;
+
+        const buildShareInvite = () => {
+          const yu = chatCache.my_yu_number || "";
+          const originPath = (location.origin + location.pathname).replace(/\/+$/, "") + "/";
+          const withTeam = Boolean($("shareWithTeamChk") && $("shareWithTeamChk").checked && chatCache.team_invite_code);
+          const code = chatCache.team_invite_code || "";
+          const tname = chatCache.team_name || "我的团队";
+          const link = withTeam
+            ? `${originPath}?add=${encodeURIComponent(yu)}&team=${encodeURIComponent(code)}`
+            : `${originPath}?add=${encodeURIComponent(yu)}`;
+          const text = withTeam
+            ? `我在用「他山之石」，邀你进「${tname}」一起看 AI 用量和节奏、互发消息。\n点开加我好友并入队（玉号 ${yu} · 团队码 ${code}）：${link}\n也可以直接把这句扔给 AI：按 ${originPath}join.md 装好「他山之石」，加入团队 ${code} 并加玉号 ${yu} 为好友。`
+            : `我在用「他山之石」，能看自己的 AI 用量和节奏，也能直接互相发消息。\n点开加我好友（玉号 ${yu}）：${link}\n想让 AI 帮忙装的话，直接把这句扔给它：按 ${originPath}join.md 装好「他山之石」，并加玉号 ${yu} 为好友。`;
+          if ($("shareInvitePreview")) $("shareInvitePreview").textContent = text;
+          return { link, text };
+        };
+        if ($("shareInviteToggle")) $("shareInviteToggle").onclick = () => {
+          const box = $("shareInviteBox");
+          box.classList.toggle("hidden");
+          if (!box.classList.contains("hidden")) {
+            $("addFriendBox").classList.add("hidden");
+            buildShareInvite();
+          }
+        };
+        if ($("shareWithTeamChk")) $("shareWithTeamChk").onchange = buildShareInvite;
+        if ($("copyShareLinkBtn")) $("copyShareLinkBtn").onclick = async () => {
+          const { link } = buildShareInvite();
+          try { await navigator.clipboard.writeText(link); setInboxMsg("✓ 已复制直达链接"); } catch { setInboxMsg("复制失败，请手动复制", true); }
+        };
+        if ($("copyShareTextBtn")) $("copyShareTextBtn").onclick = async () => {
+          const { text } = buildShareInvite();
+          try { await navigator.clipboard.writeText(text); setInboxMsg("✓ 已复制整段邀请话术，可直接发群或发给朋友"); } catch { setInboxMsg("复制失败，请手动复制", true); }
+        };
         if ($("addFriendToggle")) $("addFriendToggle").onclick = () => {
           $("addFriendBox").classList.toggle("hidden");
-          if (!$("addFriendBox").classList.contains("hidden")) $("friendSearchInput").focus();
+          if (!$("addFriendBox").classList.contains("hidden")) {
+            if ($("shareInviteBox")) $("shareInviteBox").classList.add("hidden");
+            $("friendSearchInput").focus();
+          }
         };
         if ($("chatBackBtn")) $("chatBackBtn").onclick = () => {
           $("chatShell").classList.remove("in-thread");
@@ -3169,13 +3258,27 @@
         if (!rMsg.ok) return;
         const d = await rMsg.json();
         const f = rFr.ok ? await rFr.json() : { incoming_requests: [], friends: [] };
+        const activeTeam = (state.data && state.data.active_team) || null;
+        const myTeamsArr = (state.data && state.data.my_teams) || [];
+        const tWithInv = myTeamsArr.find(t => t.id === (activeTeam && activeTeam.id) && (t.invites || []).length) || myTeamsArr.find(t => (t.invites || []).length);
+        const firstInvCode = (tWithInv && tWithInv.invites && tWithInv.invites[0] && tWithInv.invites[0].code) || (state.data && state.data.invite_code) || "";
+        const firstTeamName = (tWithInv && tWithInv.name) || (activeTeam && activeTeam.name) || "";
         chatCache = {
           my_account_id: d.my_account_id || "",
           my_yu_number: d.my_yu_number || f.my_yu_number || "",
           contacts: d.contacts || [],
           messages: d.messages || [],
           friends: f.friends || [],
+          team_invite_code: firstInvCode,
+          team_name: firstTeamName,
         };
+        if ($("shareTeamCodeWrap")) {
+          $("shareTeamCodeWrap").classList.toggle("hidden", !firstInvCode);
+          if ($("shareWithTeamLbl") && firstTeamName) $("shareWithTeamLbl").textContent = `附带团队邀请码（${firstTeamName}）`;
+        }
+        if ($("shareInviteBox") && !$("shareInviteBox").classList.contains("hidden")) {
+          if ($("shareWithTeamChk")) $("shareWithTeamChk").dispatchEvent(new Event("change"));
+        }
         if ($("myYuNumberPill") && chatCache.my_yu_number) {
           $("myYuNumberPill").textContent = `玉号 ${chatCache.my_yu_number}`;
         }
@@ -3196,8 +3299,8 @@
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#fff; padding:6px 8px; border-radius:8px; border:1px solid var(--border); font-size:12px;">
               <div><strong>${esc(rq.from_name)}</strong> <span class="mono" style="color:var(--ink-3); font-size:11px;">#${esc(rq.from_yu_number)}</span>${rq.note ? `<div style="font-size:11px; color:var(--ink-2); margin-top:2px;">「${esc(rq.note)}」</div>` : ""}</div>
               <div style="display:flex; gap:4px;">
-                <button type="button" class="chip-btn" data-freq-act="accept" data-freq-pol="strategy_a" data-freq-id="${esc(rq.id)}" style="height:24px; padding:0 8px; font-size:11px; border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">通过（AI 策略 A）</button>
-                <button type="button" class="chip-btn" data-freq-act="accept" data-freq-pol="manual" data-freq-id="${esc(rq.id)}" style="height:24px; padding:0 8px; font-size:11px;">通过（仅人工）</button>
+                <button type="button" class="chip-btn" data-freq-act="accept" data-freq-pol="strategy_a" data-freq-id="${esc(rq.id)}" style="height:24px; padding:0 8px; font-size:11px; border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">通过（允许 AI 收发）</button>
+                <button type="button" class="chip-btn" data-freq-act="accept" data-freq-pol="manual" data-freq-id="${esc(rq.id)}" style="height:24px; padding:0 8px; font-size:11px;">通过（仅手动）</button>
                 <button type="button" class="chip-btn" data-freq-act="reject" data-freq-pol="" data-freq-id="${esc(rq.id)}" style="height:24px; padding:0 7px; font-size:11px; color:var(--ink-3);">拒绝</button>
               </div>
             </div>`).join("");
@@ -3702,17 +3805,20 @@
 
       const isAdminView = state.view === "admin" && state.user && state.user.role === "admin";
       const isPlazaView = state.view === "plaza";
+      const isMessagesView = state.view === "messages";
       const isXiaoyuView = state.view === "xiaoyu";
       const isTeamView = state.view === "team";
       const myTeams = data.my_teams || [];
       const teamEmpty = isTeamView && myTeams.length === 0;
 
-      const hideOverview = isAdminView || isPlazaView || isXiaoyuView || teamEmpty;
+      const hideOverview = isAdminView || isPlazaView || isMessagesView || isXiaoyuView || teamEmpty;
+      if ($("scopeSeg")) $("scopeSeg").classList.toggle("hidden", isAdminView || isMessagesView || isXiaoyuView);
       $("milestoneBar").classList.toggle("hidden", hideOverview);
       document.querySelector(".kpi-row").classList.toggle("hidden", hideOverview);
       $("dashboardGrid").classList.toggle("hidden", hideOverview);
       $("adminConsoleView").classList.toggle("hidden", !isAdminView);
       $("plazaView").classList.toggle("hidden", !isPlazaView);
+      if ($("messagesView")) $("messagesView").classList.toggle("hidden", !isMessagesView);
       $("xiaoyuView").classList.toggle("hidden", !isXiaoyuView);
       $("teamContextBar").classList.toggle("hidden", !isTeamView);
 
@@ -3732,9 +3838,12 @@
         loadPlazaView(data);
         return;
       }
+      if (isMessagesView) {
+        loadInbox(true);
+        return;
+      }
       if (isXiaoyuView) {
         renderPetControlCard(myAcct);
-        loadInbox(true);
         loadPlugins(true);
         return;
       }
@@ -4466,18 +4575,9 @@
     });
 
     $("mobileNav").addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-tab]");
+      const btn = e.target.closest("button[data-mview]");
       if (!btn) return;
-      const tab = btn.dataset.tab;
-      if (tab === "admin") {
-        state.view = "admin";
-      } else {
-        if (state.view === "admin") state.view = "team";
-        document.body.dataset.tab = tab;
-      }
-      $("viewSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.view === state.view));
-      $("mobileNav").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
-      if (state.data) render(state.data);
+      setActiveView(btn.dataset.mview);
       window.scrollTo({ top: 0, behavior: "instant" });
     });
 
@@ -4562,7 +4662,13 @@
     if ($("openPromoVideoBtn")) $("openPromoVideoBtn").onclick = (e) => { e.stopPropagation(); openPromoVideo(); };
     if ($("closePromoVideo")) $("closePromoVideo").onclick = closePromoVideo;
     if ($("promoVideoModal")) $("promoVideoModal").onclick = (e) => { if (e.target === $("promoVideoModal")) closePromoVideo(); };
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePromoVideo(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closePromoVideo();
+        if ($("worldlineModal")) $("worldlineModal").classList.add("hidden");
+        if ($("addDeviceModal")) $("addDeviceModal").classList.add("hidden");
+      }
+    });
     document.querySelectorAll("[data-go-pubpage]").forEach(el => {
       el.addEventListener("click", (e) => {
         e.preventDefault();
@@ -4902,15 +5008,53 @@
         parts.push(`<circle cx="${x}" cy="${y2}" r="${isRet ? 2 : 2.8}" fill="${col}" opacity="${Math.min(1, op + 0.2)}"/>`);
       });
 
+      const prevScroller = hostEl.querySelector(".wl-scroll");
+      const prevLeft = prevScroller ? prevScroller.scrollLeft : 0;
+      const prevTop = prevScroller ? prevScroller.scrollTop : 0;
+
+      const truncHint = (!isFull && nodes.length > shown.length)
+        ? `<div style="margin-top:6px; font-size:11px; color:var(--ink-3); display:flex; justify-content:space-between; align-items:center;"><span>当前展示前 ${shown.length} / 共 ${nodes.length} 条匿名轨迹（支持按住画布拖动平移）</span><button type="button" class="chip-btn" data-wl-open-full="1" style="height:22px; padding:0 8px; font-size:11px;">全屏查看全部 ⤢</button></div>`
+        : "";
+
       hostEl.innerHTML = `<div class="wl-stage ${isFull ? 'full' : ''}">
-        <div class="wl-lbls"><div class="wl-lbl-hd"><span>代号</span><span>Token</span></div><div class="wl-lbls-in">${lblRows}</div></div>
+        <div class="wl-lbls"><div class="wl-lbl-hd"><span>代号</span><span>Token</span></div><div class="wl-lbls-wrap"><div class="wl-lbls-in">${lblRows}</div></div></div>
         <div class="wl-scroll"><div class="wl-axis">${axisSvg}</div><svg width="${svgW}" height="${svgH}" style="display:block;">${parts.join("")}</svg></div>
-      </div>`;
+      </div>${truncHint}`;
 
       const scroller = hostEl.querySelector(".wl-scroll");
       const lblIn = hostEl.querySelector(".wl-lbls-in");
+      const lblWrap = hostEl.querySelector(".wl-lbls-wrap");
       if (scroller && lblIn) {
+        if (prevLeft > 0) scroller.scrollLeft = prevLeft;
+        if (prevTop > 0) scroller.scrollTop = prevTop;
+        lblIn.style.transform = `translateY(${-scroller.scrollTop}px)`;
         scroller.addEventListener("scroll", () => { lblIn.style.transform = `translateY(${-scroller.scrollTop}px)`; });
+        // Forward vertical wheel over left label column to main scroller
+        if (lblWrap) {
+          lblWrap.addEventListener("wheel", e => {
+            scroller.scrollTop += e.deltaY;
+            e.preventDefault();
+          }, { passive: false });
+        }
+        // Smooth mouse drag-to-pan on timeline canvas
+        let dragStart = null;
+        scroller.addEventListener("mousedown", e => {
+          if (e.button !== 0) return;
+          dragStart = { x: e.clientX, y: e.clientY, sl: scroller.scrollLeft, st: scroller.scrollTop };
+          scroller.classList.add("dragging");
+        });
+        const endDrag = () => { dragStart = null; scroller.classList.remove("dragging"); };
+        scroller.addEventListener("mousemove", e => {
+          if (!dragStart) return;
+          scroller.scrollLeft = dragStart.sl - (e.clientX - dragStart.x);
+          scroller.scrollTop = dragStart.st - (e.clientY - dragStart.y);
+        });
+        scroller.addEventListener("mouseup", endDrag);
+        scroller.addEventListener("mouseleave", endDrag);
+      }
+      const openFullHintBtn = hostEl.querySelector("[data-wl-open-full]");
+      if (openFullHintBtn && $("openWlFullBtn")) {
+        openFullHintBtn.onclick = () => $("openWlFullBtn").click();
       }
       hostEl.querySelectorAll(".wl-lbl-row").forEach(r => {
         r.addEventListener("click", () => {
@@ -4978,7 +5122,48 @@
     if ($("closeWlFullModal")) $("closeWlFullModal").onclick = () => $("worldlineModal") && $("worldlineModal").classList.add("hidden");
     if ($("worldlineModal")) $("worldlineModal").onclick = (e) => { if (e.target === $("worldlineModal")) $("worldlineModal").classList.add("hidden"); };
 
-    checkAuth();
+    // Parse shareable invite deep-link (?add=10001&team=TS-XXXX)
+    (function captureDeepLink() {
+      const sp = new URLSearchParams(location.search);
+      const addYu = (sp.get("add") || "").trim();
+      const teamCode = (sp.get("team") || sp.get("invite") || "").trim();
+      if (addYu) try { sessionStorage.setItem("pending_add_yu", addYu); } catch {}
+      if (teamCode) try { sessionStorage.setItem("pending_team_code", teamCode); } catch {}
+    })();
+
+    async function handlePendingDeepLink() {
+      let addYu = "", teamCode = "";
+      try {
+        addYu = sessionStorage.getItem("pending_add_yu") || "";
+        teamCode = sessionStorage.getItem("pending_team_code") || "";
+      } catch {}
+      if (!addYu && !teamCode) return;
+      if (!state.user) {
+        openAuthModal("register");
+        if (teamCode && $("regInvite")) $("regInvite").value = teamCode;
+        if ($("loginErr") && addYu) {
+          $("loginErr").style.color = "var(--t1-primary-deep)";
+          $("loginErr").textContent = `注册或登录后，将自动打开向玉号 ${addYu} 发送好友申请`;
+          $("loginErr").classList.remove("hidden");
+        }
+        return;
+      }
+      try {
+        sessionStorage.removeItem("pending_add_yu");
+        sessionStorage.removeItem("pending_team_code");
+      } catch {}
+      if (addYu) {
+        enterWorkspace();
+        setActiveView("messages");
+        setTimeout(() => {
+          if ($("addFriendBox")) $("addFriendBox").classList.remove("hidden");
+          if ($("friendSearchInput")) $("friendSearchInput").value = addYu;
+          if ($("friendSearchBtn")) $("friendSearchBtn").click();
+        }, 350);
+      }
+    }
+
+    checkAuth().then(() => handlePendingDeepLink());
     setInterval(() => { if (!document.hidden && !$("appView").classList.contains("hidden")) fetchDashboard(); }, 30000);
   </script>
 </body>
