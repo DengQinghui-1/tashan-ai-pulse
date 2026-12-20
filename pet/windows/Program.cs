@@ -4,9 +4,8 @@ using System.Threading;
 using System.Windows;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("他山灵窗 · 小玉")]
-[assembly: AssemblyProduct("他山灵窗")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyTitle("他山之石 · 小玉")]
+[assembly: AssemblyProduct("小玉")]
 
 namespace TashanStone
 {
@@ -36,6 +35,11 @@ namespace TashanStone
                 bool first;
                 using (var single = new Mutex(true, @"Local\TashanAI.Pet.Windows", out first))
                 using (var wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\TashanAI.Pet.Wake")){
+                    // An updated copy waits until the previous window and bridge have closed.
+                    if (!first && Array.IndexOf(args, "--after-update") >= 0) {
+                        try { first = single.WaitOne(TimeSpan.FromSeconds(15)); }
+                        catch (AbandonedMutexException) { first = true; }
+                    }
                     if (!first) {
                         if (Array.IndexOf(args,"--autostart") < 0) wake.Set();
                         return;
@@ -53,7 +57,7 @@ namespace TashanStone
                 }
             } catch (Exception ex) {
                 MessageBox.Show("桌宠启动失败。请检查 .NET Framework 和仓库版本。\n" +
-                    ex.GetBaseException().GetType().Name, "他山灵窗 · 小玉", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    ex.GetBaseException().GetType().Name, "他山之石 · 小玉", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }
