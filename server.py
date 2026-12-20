@@ -27,7 +27,9 @@ import threading
 import time
 import unicodedata
 from typing import Any
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
+import urllib.error
+import urllib.request
 
 import shoushu
 
@@ -866,6 +868,143 @@ def render_join_markdown(base_url: str) -> str:
 
 
 _FRIEND_AI_POLICIES = {"strategy_a", "manual", "readonly_sandbox"}
+_SSO_FLOW_LOCK = threading.Lock()
+_SSO_FLOWS: dict[str, dict[str, Any]] = {}
+SSO_FLOW_COOKIE = "tashan_sso_flow"
+
+
+def _pkce_challenge(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode("ascii")).digest()
+    return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
+
+
+def load_tashan_sso_config(data_dir: Path) -> dict[str, Any] | None:
+    """Load official TashanGKD/tashan-auth site.json if configured (env or data_dir or .local/site.json)."""
+    candidates: list[Path] = []
+    env_p = os.environ.get("TASHAN_SSO_CONFIG", "").strip()
+    if env_p:
+        candidates.append(Path(env_p).expanduser())
+    candidates.append(data_dir / "tashan_sso_site.json")
+    candidates.append(Path(__file__).resolve().parent / ".local" / "site.json")
+    for p in candidates:
+        if not p.is_file():
+            continue
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if not isinstance(raw, dict):
+            continue
+        # Support both flat site.json and v2 {provider, clients:[...]} format
+        if "clients" in raw and isinstance(raw.get("clients"), list) and raw["clients"]:
+            merged = dict(raw.get("provider") or {})
+            merged.update(raw["clients"][0] or {})
+            merged["demo"] = bool(raw.get("demo"))
+            raw = merged
+        login_url = str(raw.get("loginUrl") or "").strip()
+        api_base = str(raw.get("apiBase") or "").strip().rstrip("/")
+        origin = str(raw.get("origin") or "").strip().rstrip("/")
+        client_id = str(raw.get("clientId") or "").strip()
+        client_secret = str(raw.get("clientSecret") or "").strip()
+        demo = bool(raw.get("demo"))
+        if not (login_url and api_base and origin and client_id and len(client_secret) >= 32):
+            continue
+        base_path = str(raw.get("basePath") or "").rstrip("/")
+        redirect_uri = str(raw.get("redirectUri") or f"{origin}{base_path}/auth/callback")
+        return {
+            "loginUrl": login_url,
+            "apiBase": api_base,
+            "origin": origin,
+            "basePath": base_path,
+            "redirectUri": redirect_uri,
+            "clientId": client_id,
+            "clientSecret": client_secret,
+            "demo": demo,
+        }
+    return None
+
+
+def _sso_upstream_post(cfg: dict[str, Any], path: str, payload: dict[str, Any], timeout: int = 8) -> dict[str, Any]:
+    url = f"{cfg['apiBase']}/auth/sso/{path.lstrip('/')}"
+    body = json.dumps({"client_id": cfg["clientId"], "client_secret": cfg["clientSecret"], **payload}).encode("utf-8")
+    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "User-Agent": "tashan-stone-sso/1.0"}, method="POST")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _normalize_tashan_identity(user: Any) -> dict[str, Any]:
+    if not isinstance(user, dict):
+        raise ValueError("Invalid upstream user")
+    uid = user.get("user_id")
+    if not isinstance(uid, int) or isinstance(uid, bool) or uid <= 0 or user.get("is_guest") is not False:
+        raise ValueError("Invalid or guest identity")
+    sub = f"topiclab:{uid}"
+    raw_name = user.get("username") if isinstance(user.get("username"), str) else "他山用户"
+    prof = user.get("profile") if isinstance(user.get("profile"), dict) else {}
+    disp = str(prof.get("display_name") or raw_name or "他山用户").strip()[:32] or "他山用户"
+    return {"sub": sub, "user_id": uid, "name": raw_name[:100], "display_name": disp, "profile": prof}
+
+
+def _sso_bind_or_create_account(data_dir: Path, ident: dict[str, Any]) -> tuple[str, str]:
+    """Map stable Tashan SSO sub -> local business account_id (never auto-merge by name or phone)."""
+    sub = ident["sub"]
+    disp = ident["display_name"]
+    links_file = data_dir / "sso_links.json"
+    users_file = data_dir / "users.json"
+    profiles_file = data_dir / "profiles.json"
+    with _STORE_LOCK:
+        links = read_json(links_file, {"by_sub": {}})
+        by_sub = links.setdefault("by_sub", {})
+        if sub in by_sub and str(by_sub[sub]).strip():
+            acct_id = str(by_sub[sub]).strip()
+            # Refresh display name cache from unified profile if no custom override conflict
+            return acct_id, disp
+        acct_id = f"ts_{ident['user_id']}"
+        by_sub[sub] = acct_id
+        atomic_write_json(links_file, links)
+        ureg = read_json(users_file, {"users": {}})
+        users = ureg.setdefault("users", {})
+        if acct_id not in users:
+            users[acct_id] = {
+                "username": acct_id,
+                "display_name": disp,
+                "role": "viewer",
+                "account_id": acct_id,
+                "sso_sub": sub,
+                "created_at": now_iso(),
+            }
+            atomic_write_json(users_file, ureg)
+        pstore = read_json(profiles_file, {"profiles": {}})
+        profs = pstore.setdefault("profiles", {})
+        if acct_id not in profs:
+            profs[acct_id] = {"display_name": disp, "sso_sub": sub, "updated_at": now_iso()}
+            atomic_write_json(profiles_file, pstore)
+        ensure_yu_numbers(data_dir)
+        return acct_id, disp
+
+
+def _sso_save_session(data_dir: Path, sid: str, record: dict[str, Any]) -> None:
+    sf = data_dir / "sso_sessions.json"
+    with _STORE_LOCK:
+        store = read_json(sf, {"sessions": {}})
+        sessions = store.setdefault("sessions", {})
+        now = time.time()
+        sessions = {k: v for k, v in sessions.items() if float(v.get("expires_at") or 0) > now}
+        sessions[sid] = record
+        store["sessions"] = sessions
+        atomic_write_json(sf, store)
+
+
+def _sso_delete_session(data_dir: Path, sid: str) -> dict[str, Any] | None:
+    sf = data_dir / "sso_sessions.json"
+    with _STORE_LOCK:
+        store = read_json(sf, {"sessions": {}})
+        sessions = store.setdefault("sessions", {})
+        removed = sessions.pop(sid, None)
+        if removed is not None:
+            atomic_write_json(sf, store)
+        return removed
 
 
 def ensure_yu_numbers(data_dir: Path) -> dict[str, str]:
@@ -1199,6 +1338,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
             self.wfile.write(body)
 
         def get_current_user(self) -> dict[str, Any] | None:
+            self._sso_upstream_503 = False
             raw_cookie = self.headers.get("Cookie", "")
             if not raw_cookie:
                 return None
@@ -1209,7 +1349,45 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 return None
             if SESSION_COOKIE not in c:
                 return None
-            return verify_session(secret, c[SESSION_COOKIE].value)
+            sess = verify_session(secret, c[SESSION_COOKIE].value)
+            if not sess:
+                return None
+            sid = str(sess.get("sid") or "").strip()
+            if not sid:
+                return sess
+            # Official tashan-auth 60s upstream session recheck
+            sso_cfg = load_tashan_sso_config(data_dir)
+            if not sso_cfg:
+                return None
+            sf = data_dir / "sso_sessions.json"
+            rec = (read_json(sf, {"sessions": {}}).get("sessions") or {}).get(sid)
+            if not rec:
+                return None
+            now = time.time()
+            if float(rec.get("expires_at") or 0) <= now:
+                _sso_delete_session(data_dir, sid)
+                return None
+            recheck = max(5, int(rec.get("recheck_seconds") or 60))
+            if now - float(rec.get("checked_at") or 0) >= recheck:
+                try:
+                    chk = _sso_upstream_post(sso_cfg, "session/check", {"session_token": rec["session_token"]})
+                    if not chk.get("active"):
+                        _sso_delete_session(data_dir, sid)
+                        return None
+                    rec["checked_at"] = now
+                    if chk.get("expires_at"):
+                        rec["expires_at"] = int(chk["expires_at"])
+                    _sso_save_session(data_dir, sid, rec)
+                except urllib.error.HTTPError as e:
+                    if e.code in (401, 403):
+                        _sso_delete_session(data_dir, sid)
+                        return None
+                    self._sso_upstream_503 = True
+                    return None
+                except Exception:
+                    self._sso_upstream_503 = True
+                    return None
+            return sess
 
         def resolve_auth_account(self) -> tuple[str, str, str, str] | None:
             """Authenticate via Bearer ingest_token or Session Cookie; return (account_id, display_name, member_type, device_name)."""
@@ -1314,19 +1492,120 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if path == "/auth/login":
+                sso_cfg = load_tashan_sso_config(data_dir)
+                if not sso_cfg:
+                    self.send_json(404, {"error": "sso_not_configured"})
+                    return
+                state_tok = secrets.token_urlsafe(24)
+                verifier = secrets.token_urlsafe(48)
+                flow_id = secrets.token_urlsafe(24)
+                now = time.time()
+                with _SSO_FLOW_LOCK:
+                    for k in [k for k, v in _SSO_FLOWS.items() if now - v["ts"] > 300]:
+                        _SSO_FLOWS.pop(k, None)
+                    _SSO_FLOWS[state_tok] = {"verifier": verifier, "flow_id": flow_id, "ts": now}
+                qs_out = urlencode({
+                    "sso_client": sso_cfg["clientId"],
+                    "sso_redirect": sso_cfg["redirectUri"],
+                    "sso_state": state_tok,
+                    "sso_code_challenge": _pkce_challenge(verifier),
+                    "sso_code_challenge_method": "S256",
+                })
+                sep = "&" if "?" in sso_cfg["loginUrl"] else "?"
+                loc = f"{sso_cfg['loginUrl']}{sep}{qs_out}"
+                cookie_parts = [f"{SSO_FLOW_COOKIE}={flow_id}", "Path=/", "Max-Age=300", "HttpOnly", "SameSite=Lax"]
+                if secure_cookie:
+                    cookie_parts.append("Secure")
+                self.send_response(302)
+                self.send_common_headers()
+                self.send_header("Location", loc)
+                self.send_header("Set-Cookie", "; ".join(cookie_parts))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
+            if path == "/auth/callback":
+                sso_cfg = load_tashan_sso_config(data_dir)
+                if not sso_cfg:
+                    self.send_json(404, {"error": "sso_not_configured"})
+                    return
+                code = str((query.get("code") or [""])[0]).strip()
+                state_tok = str((query.get("state") or [""])[0]).strip()
+                c = cookies.SimpleCookie()
+                try:
+                    c.load(self.headers.get("Cookie", ""))
+                except Exception:
+                    pass
+                flow_cookie = c[SSO_FLOW_COOKIE].value if SSO_FLOW_COOKIE in c else ""
+                with _SSO_FLOW_LOCK:
+                    flow = _SSO_FLOWS.pop(state_tok, None)
+                if not code or not flow or not flow_cookie or not hmac.compare_digest(flow["flow_id"], flow_cookie) or (time.time() - flow["ts"] > 300):
+                    self.send_json(400, {"error": "登录状态已过期或无效，请重新发起他山统一认证"})
+                    return
+                try:
+                    tok_res = _sso_upstream_post(sso_cfg, "token", {
+                        "code": code,
+                        "redirect_uri": sso_cfg["redirectUri"],
+                        "code_verifier": flow["verifier"],
+                    })
+                    sess_tok = str(tok_res.get("session_token") or "")
+                    exp_at = int(tok_res.get("expires_at") or 0)
+                    if len(sess_tok) < 32 or exp_at <= int(time.time()):
+                        raise ValueError("Invalid upstream session")
+                    ident = _normalize_tashan_identity(tok_res.get("user"))
+                except Exception as e:
+                    self.send_json(502, {"error": f"他山统一认证换票失败：{e}"})
+                    return
+                acct_id, disp_name = _sso_bind_or_create_account(data_dir, ident)
+                sid = secrets.token_urlsafe(24)
+                recheck = int(tok_res.get("recheck_seconds") or 60)
+                _sso_save_session(data_dir, sid, {
+                    "session_token": sess_tok,
+                    "expires_at": exp_at,
+                    "recheck_seconds": recheck,
+                    "checked_at": time.time(),
+                    "sub": ident["sub"],
+                    "account_id": acct_id,
+                })
+                ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                role = str((ureg.get(acct_id) or {}).get("role") or "viewer")
+                sess_payload = {"u": acct_id, "n": disp_name, "r": role, "sid": sid, "sub": ident["sub"], "exp": min(int(time.time()) + SESSION_TTL_SECONDS, exp_at)}
+                raw_sess = base64.urlsafe_b64encode(json.dumps(sess_payload, separators=(",", ":")).encode("utf-8")).decode("ascii")
+                sig = hmac.new(secret, raw_sess.encode("ascii"), hashlib.sha256).hexdigest()
+                cookie_val = f"{raw_sess}.{sig}"
+                c_sess = [f"{SESSION_COOKIE}={cookie_val}", "Path=/", f"Max-Age={max(60, exp_at - int(time.time()))}", "HttpOnly", "SameSite=Lax"]
+                c_clr = [f"{SSO_FLOW_COOKIE}=", "Path=/", "Max-Age=0", "HttpOnly", "SameSite=Lax"]
+                if secure_cookie:
+                    c_sess.append("Secure")
+                    c_clr.append("Secure")
+                dest = (sso_cfg.get("basePath") or "") + "/#workspace"
+                self.send_response(302)
+                self.send_common_headers()
+                self.send_header("Location", dest)
+                self.send_header("Set-Cookie", "; ".join(c_sess))
+                self.send_header("Set-Cookie", "; ".join(c_clr))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return
             if path == "/api/me":
+                sso_enabled = load_tashan_sso_config(data_dir) is not None
                 user = self.get_current_user()
+                if getattr(self, "_sso_upstream_503", False):
+                    self.send_json(503, {"authenticated": False, "sso_enabled": sso_enabled, "error": "sso_upstream_unavailable"})
+                    return
                 if not user:
-                    self.send_json(401, {"authenticated": False})
+                    self.send_json(401, {"authenticated": False, "sso_enabled": sso_enabled})
                     return
                 ureg = read_json(users_file, {"users": {}}).get("users") or {}
-                urec = ureg.get(str(user.get("u") or "").lower()) or {}
+                urec = ureg.get(str(user.get("u") or "").lower()) or ureg.get(str(user.get("u") or "")) or {}
                 my_aid = str(urec.get("account_id") or user.get("u") or "")
                 yu_map = ensure_yu_numbers(data_dir)
                 self.send_json(
                     200,
                     {
                         "authenticated": True,
+                        "sso_enabled": sso_enabled,
+                        "sso_sub": user.get("sub") or urec.get("sso_sub") or "",
                         "username": user.get("u"),
                         "display_name": member_label(data_dir, urec, user.get("n") or user["u"]),
                         "role": user.get("r"),
@@ -2049,6 +2328,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 username = sanitize_id(str(body.get("username") or ""))
                 display_name = str(body.get("display_name") or username).strip()[:40]
                 password = str(body.get("password") or "")
+                password_confirm = body.get("password_confirm")
+                if password_confirm is not None and str(password_confirm) != password:
+                    self.send_json(400, {"error": "两次输入的密码不一致，请重新确认"})
+                    return
                 if len(username) < 2 or len(username) > 24:
                     self.send_json(400, {"error": "账号名需为 2–24 位字母、数字或下划线"})
                     return
@@ -2167,10 +2450,68 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 return
 
             if path == "/api/logout":
+                raw_cookie = self.headers.get("Cookie", "")
+                if raw_cookie:
+                    c = cookies.SimpleCookie()
+                    try:
+                        c.load(raw_cookie)
+                        if SESSION_COOKIE in c:
+                            sess = verify_session(secret, c[SESSION_COOKIE].value)
+                            sid = str((sess or {}).get("sid") or "")
+                            if sid:
+                                removed = _sso_delete_session(data_dir, sid)
+                                sso_cfg = load_tashan_sso_config(data_dir)
+                                if removed and sso_cfg and removed.get("session_token"):
+                                    try:
+                                        _sso_upstream_post(sso_cfg, "session/revoke", {"session_token": removed["session_token"]}, timeout=5)
+                                    except Exception:
+                                        pass
+                    except Exception:
+                        pass
                 cookie_parts = [f"{SESSION_COOKIE}=", "Path=/", "Max-Age=0", "HttpOnly", "SameSite=Lax"]
                 if secure_cookie:
                     cookie_parts.append("Secure")
                 self.send_json(200, {"ok": True}, extra_headers=[("Set-Cookie", "; ".join(cookie_parts))])
+                return
+
+            if path == "/api/my/claim-legacy":
+                user = self.get_current_user()
+                if not user or not user.get("sub") or not user.get("sid"):
+                    self.send_json(401, {"error": "请先通过他山统一认证登录后再认领旧账号"})
+                    return
+                legacy_user = str(body.get("username") or "").strip().lower()
+                legacy_pw = str(body.get("password") or "")
+                if not legacy_user or not legacy_pw:
+                    self.send_json(400, {"error": "请输入原有本地账号与密码"})
+                    return
+                with _STORE_LOCK:
+                    ureg = read_json(users_file, {"users": {}})
+                    users = ureg.get("users") or {}
+                    rec = users.get(legacy_user)
+                    if not rec or not rec.get("password_hash") or not verify_password(legacy_pw, rec.get("salt", ""), rec.get("password_hash", "")):
+                        self.send_json(403, {"error": "原有本地账号或密码不正确"})
+                        return
+                    target_aid = str(rec.get("account_id") or legacy_user)
+                    links_file = data_dir / "sso_links.json"
+                    links = read_json(links_file, {"by_sub": {}})
+                    by_sub = links.setdefault("by_sub", {})
+                    if target_aid in by_sub.values() and by_sub.get(user["sub"]) != target_aid:
+                        self.send_json(409, {"error": "该旧账号已被其他他山统一账号认领"})
+                        return
+                    by_sub[user["sub"]] = target_aid
+                    atomic_write_json(links_file, links)
+                    rec["sso_sub"] = user["sub"]
+                    atomic_write_json(users_file, ureg)
+                # Re-issue session cookie bound to the claimed legacy account_id (preserving Yu-Number & history!)
+                exp_at = int(user.get("exp") or (time.time() + SESSION_TTL_SECONDS))
+                new_sess = {"u": target_aid, "n": rec.get("display_name") or user.get("n"), "r": rec.get("role") or "viewer", "sid": user["sid"], "sub": user["sub"], "exp": exp_at}
+                raw_s = base64.urlsafe_b64encode(json.dumps(new_sess, separators=(",", ":")).encode("utf-8")).decode("ascii")
+                sig = hmac.new(secret, raw_s.encode("ascii"), hashlib.sha256).hexdigest()
+                c_sess = [f"{SESSION_COOKIE}={raw_s}.{sig}", "Path=/", f"Max-Age={max(60, exp_at - int(time.time()))}", "HttpOnly", "SameSite=Lax"]
+                if secure_cookie:
+                    c_sess.append("Secure")
+                yu_map = ensure_yu_numbers(data_dir)
+                self.send_json(200, {"ok": True, "account_id": target_aid, "yu_number": yu_map.get(target_aid, "")}, extra_headers=[("Set-Cookie", "; ".join(c_sess))])
                 return
 
             if path == "/api/join":

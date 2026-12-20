@@ -23,3 +23,4 @@ pet/windows/TashanPet.exe
 today_summary.json
 scan_cache.json
 plugins/classical-radio/local_audio/
+.local/

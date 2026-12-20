@@ -1752,6 +1752,21 @@
           <button type="button" data-mode="register" style="flex:1;">注册</button>
         </div>
 
+        <!-- Official Tashan World SSO (auto-shown when site.json is configured) -->
+        <div id="tashanSsoBox" class="hidden" style="margin-bottom:14px;">
+          <a href="auth/login" id="tashanSsoBtn" class="btn-primary" style="display:flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; width:100%;">
+            <span>使用他山统一账号登录 / 注册</span>
+          </a>
+          <div style="font-size:11.5px; color:var(--ink-3); text-align:center; margin-top:6px;">
+            与他山社区、他山世界、磐石论坛共用同一账号，已登录过可直接免密进入
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--ink-3); font-size:11px;">
+            <span style="flex:1; height:1px; background:var(--border);"></span>
+            <span>或使用本地旧账号</span>
+            <span style="flex:1; height:1px; background:var(--border);"></span>
+          </div>
+        </div>
+
         <form id="loginForm">
           <div class="field">
             <label for="username">账号</label>
@@ -1777,6 +1792,10 @@
           <div class="field">
             <label for="regPassword">密码（至少 6 位）</label>
             <input id="regPassword" type="password" autocomplete="new-password" placeholder="请输入密码" required />
+          </div>
+          <div class="field">
+            <label for="regPassword2">确认密码</label>
+            <input id="regPassword2" type="password" autocomplete="new-password" placeholder="请再次输入密码" required />
           </div>
           <details style="margin:2px 0 14px;">
             <summary style="cursor:pointer; font-size:12px; color:var(--ink-3); user-select:none;">我有团队邀请码（选填）</summary>
@@ -2740,13 +2759,12 @@
     async function checkAuth() {
       try {
         const r = await fetch("api/me", { credentials: "same-origin" });
-        if (r.ok) {
-          const u = await r.json();
-          if (u.authenticated) {
-            const wantWorkspace = window.location.hash === "#workspace";
-            showApp(u, !wantWorkspace);
-            return;
-          }
+        const u = await r.json().catch(() => ({}));
+        if ($("tashanSsoBox")) $("tashanSsoBox").classList.toggle("hidden", !u.sso_enabled);
+        if (r.ok && u.authenticated) {
+          const wantWorkspace = window.location.hash === "#workspace";
+          showApp(u, !wantWorkspace);
+          return;
         }
       } catch {}
       state.user = null;
@@ -4390,6 +4408,14 @@
     $("registerForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       $("regErr").classList.add("hidden");
+      const pw1 = $("regPassword").value;
+      const pw2 = $("regPassword2") ? $("regPassword2").value : pw1;
+      if (pw1 !== pw2) {
+        $("regErr").textContent = "两次输入的密码不一致，请重新确认";
+        $("regErr").classList.remove("hidden");
+        if ($("regPassword2")) $("regPassword2").focus();
+        return;
+      }
       $("regBtn").disabled = true;
       try {
         const r = await fetch("api/register", {
@@ -4399,12 +4425,13 @@
             invite_code: $("regInvite").value.trim(),
             username: $("regUsername").value.trim(),
             display_name: $("regDisplay").value.trim(),
-            password: $("regPassword").value,
+            password: pw1,
+            password_confirm: pw2,
           }),
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) { $("regErr").textContent = d.error || "注册失败"; $("regErr").classList.remove("hidden"); }
-        else { $("regPassword").value = ""; showApp(d); }
+        else { $("regPassword").value = ""; if ($("regPassword2")) $("regPassword2").value = ""; showApp(d); }
       } catch {
         $("regErr").textContent = "网络异常"; $("regErr").classList.remove("hidden");
       } finally { $("regBtn").disabled = false; }
