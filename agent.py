@@ -1204,6 +1204,7 @@ def main() -> int:
     p.add_argument("--auto-reply", action="store_true", help="Mark --reply-inbox as automated L1 reply and increment anti-loop counter")
     p.add_argument("--mark-read", default="", help="Mark a specific incoming message id as read and record locally")
     p.add_argument("--reset-circuit", default="", help="Reset consecutive auto-reply counter for an account_id")
+    p.add_argument("--sync-friends-allowlist", action="store_true", help="Sync accepted friends with ai_policy=strategy_a into local inbox_router.json (respects local blocked_senders)")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
 
@@ -1219,6 +1220,36 @@ def main() -> int:
         return 0
     if not args.server or not args.token:
         p.error("--server and --token are required unless --preview-worldline or --reset-circuit is set")
+
+    if args.sync_friends_allowlist:
+        base = _inbox_base_url(args.server)
+        res = _inbox_http_json(f"{base}/api/friends", args.token, None)
+        rp = Path(args.inbox_router).expanduser()
+        cfg = load_inbox_router(rp)
+        blocked = set(cfg.get("blocked_senders") or [])
+        allowed = list(cfg.get("allowed_senders") or [])
+        added = []
+        for fr in (res.get("friends") or []):
+            fid = str(fr.get("account_id") or "").strip()
+            pol = str(fr.get("ai_policy") or "strategy_a").strip()
+            if not fid or fid in blocked:
+                continue
+            if pol == "strategy_a" and fid not in allowed:
+                allowed.append(fid)
+                added.append(fid)
+            elif pol in ("manual", "readonly_sandbox"):
+                cfg.setdefault("sender_overrides", {})[fid] = pol
+                if fid not in allowed:
+                    allowed.append(fid)
+        cfg["allowed_senders"] = allowed
+        rp.parent.mkdir(parents=True, exist_ok=True)
+        rp.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
+        try:
+            os.chmod(rp, 0o600)
+        except Exception:
+            pass
+        print(json.dumps({"ok": True, "my_yu_number": res.get("my_yu_number", ""), "added": added, "allowed_senders": allowed}, ensure_ascii=False))
+        return 0
 
     if args.watch_inbox or args.watch_once:
         return watch_inbox_loop(

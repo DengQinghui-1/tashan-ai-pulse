@@ -855,11 +855,111 @@ def render_join_markdown(base_url: str) -> str:
 """
 
 
+_FRIEND_AI_POLICIES = {"strategy_a", "manual", "readonly_sandbox"}
+
+
+def ensure_yu_numbers(data_dir: Path) -> dict[str, str]:
+    """Assign and persist unique 5-digit Yu-Numbers (starting at 10001) for all known accounts."""
+    yf = data_dir / "yu_numbers.json"
+    store = read_json(yf, {"by_account": {}, "next_num": 10001})
+    by_acct: dict[str, str] = {str(k): str(v) for k, v in (store.get("by_account") or {}).items() if str(k).strip() and str(v).strip()}
+    used = set(by_acct.values())
+    next_num = max(10001, int(store.get("next_num") or 10001))
+
+    reg = read_json(data_dir / "registry.json", {"devices": {}}).get("devices") or {}
+    users = read_json(data_dir / "users.json", {"users": {}}).get("users") or {}
+    aids: list[str] = []
+    seen_aids: set[str] = set()
+    # Prioritize founder account 'boyuan' for 10001 if present
+    for pref in ("boyuan",):
+        if any(str(m.get("account_id") or "").strip() == pref for m in reg.values()) or any(
+            str(u.get("account_id") or "").strip() == pref for u in users.values()
+        ):
+            aids.append(pref)
+            seen_aids.add(pref)
+    for meta in reg.values():
+        aid = str(meta.get("account_id") or "").strip()
+        if aid and aid not in seen_aids:
+            aids.append(aid)
+            seen_aids.add(aid)
+    for urec in users.values():
+        aid = str(urec.get("account_id") or "").strip()
+        if aid and aid not in seen_aids:
+            aids.append(aid)
+            seen_aids.add(aid)
+
+    dirty = not yf.exists()
+    for aid in aids:
+        if aid not in by_acct:
+            while str(next_num) in used:
+                next_num += 1
+            by_acct[aid] = str(next_num)
+            used.add(str(next_num))
+            next_num += 1
+            dirty = True
+    if dirty:
+        atomic_write_json(yf, {"by_account": by_acct, "next_num": next_num})
+    return by_acct
+
+
+def ensure_friends_store(data_dir: Path) -> dict[str, Any]:
+    ff = data_dir / "friends.json"
+    raw = read_json(ff, {})
+    if not isinstance(raw, dict) or "edges" not in raw:
+        raw = {"version": 1, "edges": {}, "requests": [], "blocks": {}}
+    raw.setdefault("edges", {})
+    raw.setdefault("requests", [])
+    raw.setdefault("blocks", {})
+    return raw
+
+
+def save_friends_store(data_dir: Path, store: dict[str, Any]) -> None:
+    atomic_write_json(data_dir / "friends.json", store)
+
+
+def are_friends(fstore: dict[str, Any], a: str, b: str) -> bool:
+    if not a or not b or a == b:
+        return False
+    edges = fstore.get("edges") or {}
+    return b in (edges.get(a) or {}) and a in (edges.get(b) or {})
+
+
+def is_blocked_by(fstore: dict[str, Any], owner: str, sender: str) -> bool:
+    blocks = fstore.get("blocks") or {}
+    return sender in (blocks.get(owner) or [])
+
+
+def share_any_team(data_dir: Path, a: str, b: str) -> bool:
+    if not a or not b:
+        return False
+    if a == b:
+        return True
+    tstore = ensure_teams_store(data_dir)
+    for trec in (tstore.get("teams") or {}).values():
+        mems = trec.get("members") or {}
+        if a in mems and b in mems:
+            return True
+    return False
+
+
+def can_message_peer(data_dir: Path, fstore: dict[str, Any], sender: str, recipient: str) -> tuple[bool, str]:
+    if sender == recipient:
+        return True, ""
+    if is_blocked_by(fstore, recipient, sender):
+        return False, "对方已屏蔽来自你的传书"
+    if are_friends(fstore, sender, recipient):
+        return True, ""
+    if share_any_team(data_dir, sender, recipient):
+        return True, ""
+    return False, "请先通过玉号添加对方为好友后再发传书"
+
+
 def list_known_members(data_dir: Path) -> list[dict[str, str]]:
     """Return deduplicated list of human members and digital employees known to this instance."""
     reg = read_json(data_dir / "registry.json", {"devices": {}}).get("devices") or {}
     users = read_json(data_dir / "users.json", {"users": {}}).get("users") or {}
     profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
+    yu_map = ensure_yu_numbers(data_dir)
     by_id: dict[str, dict[str, str]] = {}
     for meta in reg.values():
         aid = str(meta.get("account_id") or "").strip()
@@ -868,14 +968,14 @@ def list_known_members(data_dir: Path) -> list[dict[str, str]]:
         p = profiles.get(aid) or {}
         name = str(p.get("display_name") or meta.get("account_name") or aid).strip()
         kind = str(meta.get("member_type") or ("agent" if meta.get("account_type") == "agent" else "human"))
-        by_id[aid] = {"account_id": aid, "name": name, "kind": kind}
+        by_id[aid] = {"account_id": aid, "name": name, "kind": kind, "yu_number": yu_map.get(aid, "")}
     for urec in users.values():
         aid = str(urec.get("account_id") or "").strip()
         if not aid or aid in by_id:
             continue
         p = profiles.get(aid) or {}
         name = str(p.get("display_name") or urec.get("display_name") or aid).strip()
-        by_id[aid] = {"account_id": aid, "name": name, "kind": "human"}
+        by_id[aid] = {"account_id": aid, "name": name, "kind": "human", "yu_number": yu_map.get(aid, "")}
     return sorted(by_id.values(), key=lambda x: (x["kind"] == "agent", x["name"].lower()))
 
 
@@ -1211,6 +1311,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     return
                 ureg = read_json(users_file, {"users": {}}).get("users") or {}
                 urec = ureg.get(str(user.get("u") or "").lower()) or {}
+                my_aid = str(urec.get("account_id") or user.get("u") or "")
+                yu_map = ensure_yu_numbers(data_dir)
                 self.send_json(
                     200,
                     {
@@ -1218,7 +1320,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "username": user.get("u"),
                         "display_name": member_label(data_dir, urec, user.get("n") or user["u"]),
                         "role": user.get("r"),
-                        "account_id": urec.get("account_id") or "",
+                        "account_id": my_aid,
+                        "yu_number": yu_map.get(my_aid, ""),
                     },
                 )
                 return
@@ -1689,13 +1792,151 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     enriched["untrusted_external_content"] = True
                     filtered.append(enriched)
                 filtered.sort(key=lambda m: str(m.get("created_at") or ""), reverse=True)
+                all_members = list_known_members(data_dir)
+                mem_by_id = {m["account_id"]: m for m in all_members}
+                fstore = ensure_friends_store(data_dir)
+                my_edges = (fstore.get("edges") or {}).get(my_acct_id) or {}
+                tstore = ensure_teams_store(data_dir)
+                teammate_ids: set[str] = set()
+                for trec in (tstore.get("teams") or {}).values():
+                    tm = trec.get("members") or {}
+                    if my_acct_id in tm:
+                        teammate_ids.update(k for k in tm.keys() if k != my_acct_id)
+                contact_ids = set(my_edges.keys()) | teammate_ids
+                for m in all_msgs:
+                    if m.get("to_account_id") == my_acct_id and m.get("from_account_id") and m.get("from_account_id") != my_acct_id:
+                        contact_ids.add(str(m["from_account_id"]))
+                    elif m.get("from_account_id") == my_acct_id and m.get("to_account_id") and m.get("to_account_id") != my_acct_id:
+                        contact_ids.add(str(m["to_account_id"]))
+                contacts = []
+                for cid in contact_ids:
+                    cm = mem_by_id.get(cid)
+                    if not cm:
+                        continue
+                    is_f = cid in my_edges
+                    is_t = cid in teammate_ids
+                    rel = "both" if (is_f and is_t) else ("friend" if is_f else ("team" if is_t else "history"))
+                    c_unread = sum(1 for m in all_msgs if m.get("from_account_id") == cid and m.get("to_account_id") == my_acct_id and not m.get("read_at"))
+                    c_last = max((str(m.get("created_at") or "") for m in all_msgs if (m.get("from_account_id") == cid and m.get("to_account_id") == my_acct_id) or (m.get("from_account_id") == my_acct_id and m.get("to_account_id") == cid)), default="")
+                    contacts.append({
+                        "account_id": cid,
+                        "name": cm["name"],
+                        "kind": cm["kind"],
+                        "yu_number": cm.get("yu_number", ""),
+                        "relation": rel,
+                        "ai_policy": str((my_edges.get(cid) or {}).get("ai_policy") or "strategy_a"),
+                        "unread_count": c_unread,
+                        "last_message_at": c_last,
+                    })
+                contacts.sort(key=lambda c: (c["unread_count"] > 0, c["last_message_at"], c["name"].lower()), reverse=True)
+                yu_map = ensure_yu_numbers(data_dir)
                 self.send_json(200, {
                     "ok": True,
                     "my_account_id": my_acct_id,
+                    "my_yu_number": yu_map.get(my_acct_id, ""),
                     "inbox_policy": my_policy,
                     "unread_count": unread_count,
                     "messages": filtered[:limit],
-                    "members": list_known_members(data_dir),
+                    "members": all_members,
+                    "contacts": contacts,
+                })
+                return
+            if path == "/api/friends":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, _my_kind, _my_dev = ident
+                all_members = list_known_members(data_dir)
+                mem_by_id = {m["account_id"]: m for m in all_members}
+                yu_map = ensure_yu_numbers(data_dir)
+                fstore = ensure_friends_store(data_dir)
+                my_edges = (fstore.get("edges") or {}).get(my_acct_id) or {}
+                friends_list = []
+                for fid, fmeta in my_edges.items():
+                    fm = mem_by_id.get(fid)
+                    if not fm:
+                        continue
+                    friends_list.append({
+                        "account_id": fid,
+                        "display_name": fm["name"],
+                        "yu_number": fm.get("yu_number", ""),
+                        "member_type": fm["kind"],
+                        "ai_policy": str((fmeta or {}).get("ai_policy") or "strategy_a"),
+                        "since": str((fmeta or {}).get("since") or ""),
+                    })
+                friends_list.sort(key=lambda x: x["display_name"].lower())
+                inc, outg = [], []
+                for req in (fstore.get("requests") or []):
+                    if req.get("status") != "pending":
+                        continue
+                    if req.get("to_account_id") == my_acct_id:
+                        fm = mem_by_id.get(req.get("from_account_id"), {})
+                        inc.append({
+                            "id": req["id"],
+                            "from_account_id": req["from_account_id"],
+                            "from_name": fm.get("name") or req["from_account_id"],
+                            "from_yu_number": fm.get("yu_number") or "",
+                            "from_kind": fm.get("kind") or "human",
+                            "note": req.get("note") or "",
+                            "created_at": req.get("created_at") or "",
+                        })
+                    elif req.get("from_account_id") == my_acct_id:
+                        tm = mem_by_id.get(req.get("to_account_id"), {})
+                        outg.append({
+                            "id": req["id"],
+                            "to_account_id": req["to_account_id"],
+                            "to_name": tm.get("name") or req["to_account_id"],
+                            "to_yu_number": tm.get("yu_number") or "",
+                            "note": req.get("note") or "",
+                            "created_at": req.get("created_at") or "",
+                        })
+                self.send_json(200, {
+                    "ok": True,
+                    "my_account_id": my_acct_id,
+                    "my_yu_number": yu_map.get(my_acct_id, ""),
+                    "friends": friends_list,
+                    "incoming_requests": inc,
+                    "outgoing_requests": outg,
+                })
+                return
+            if path == "/api/friends/lookup":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, _my_kind, _my_dev = ident
+                q = str((query.get("q") or [""])[0]).strip()
+                if not q:
+                    self.send_json(400, {"error": "请输入玉号或用户名"})
+                    return
+                all_members = list_known_members(data_dir)
+                target = next((m for m in all_members if m.get("yu_number") == q), None)
+                if not target:
+                    target = next((m for m in all_members if m["account_id"].casefold() == q.casefold()), None)
+                if not target:
+                    self.send_json(404, {"error": f"未找到玉号或用户：{q}"})
+                    return
+                fstore = ensure_friends_store(data_dir)
+                tid = target["account_id"]
+                pending = any(
+                    r.get("status") == "pending" and (
+                        (r.get("from_account_id") == my_acct_id and r.get("to_account_id") == tid) or
+                        (r.get("from_account_id") == tid and r.get("to_account_id") == my_acct_id)
+                    )
+                    for r in (fstore.get("requests") or [])
+                )
+                self.send_json(200, {
+                    "ok": True,
+                    "user": {
+                        "account_id": tid,
+                        "display_name": target["name"],
+                        "yu_number": target.get("yu_number", ""),
+                        "member_type": target["kind"],
+                        "is_self": tid == my_acct_id,
+                        "is_friend": are_friends(fstore, my_acct_id, tid),
+                        "request_pending": pending,
+                    },
                 })
                 return
             self.send_json(404, {"error": "not_found"})
@@ -1714,7 +1955,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(400, {"error": "invalid_json"})
                 return
 
-            if path.startswith("/api/my/") or path.startswith("/api/teams/") or path in {"/api/messages", "/api/messages/read"}:
+            if path.startswith("/api/my/") or path.startswith("/api/teams/") or path.startswith("/api/friends/") or path in {"/api/messages", "/api/messages/read"}:
                 # Cookie-backed writes share this guard. Native pet clients use
                 # JSON with a device bearer token but have no browser Origin.
                 if self.headers.get_content_type() != "application/json":
@@ -2978,15 +3219,14 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     return
 
                 members = list_known_members(data_dir)
-                # A nickname can change or duplicate another member's. The web
-                # picker supplies a stable ID, which always takes precedence.
-                matches = [m for m in members if m["account_id"] == to_raw]
+                # A nickname can change or duplicate another member's. Exact ID or Yu-Number takes precedence.
+                matches = [m for m in members if m["account_id"] == to_raw or (m.get("yu_number") and m["yu_number"] == to_raw)]
                 if not matches:
                     matches = [m for m in members if m["account_id"].casefold() == to_raw.casefold()]
                 if not matches and not body.get("to_account_id"):
                     matches = [m for m in members if m["name"].casefold() == to_raw.casefold()]
                 if len(matches) > 1:
-                    self.send_json(409, {"error": "存在同名成员，请使用成员账号 ID"})
+                    self.send_json(409, {"error": "存在同名成员，请使用玉号或成员账号 ID"})
                     return
                 target = matches[0] if matches else None
                 if not target:
@@ -2995,6 +3235,11 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
 
                 now_ts = time.time()
                 with _STORE_LOCK:
+                    fstore = ensure_friends_store(data_dir)
+                    allowed_msg, deny_reason = can_message_peer(data_dir, fstore, from_id, target["account_id"])
+                    if not allowed_msg:
+                        self.send_json(403, {"error": deny_reason})
+                        return
                     profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
                     target_policy = str((profiles.get(target["account_id"]) or {}).get("inbox_policy") or "all")
                     if level == "L1" and target_policy == "human_only":
@@ -3053,9 +3298,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     return
                 my_acct_id, _my_name, _my_kind, _my_dev = ident
                 msg_id = str(body.get("id") or "").strip()
+                from_peer = str(body.get("from_account_id") or "").strip()
                 mark_all = body.get("all") is True
-                if not msg_id and not mark_all:
-                    self.send_json(400, {"error": "请提供 id 或 all=true"})
+                if not msg_id and not from_peer and not mark_all:
+                    self.send_json(400, {"error": "请提供 id、from_account_id 或 all=true"})
                     return
                 marked = 0
                 remaining = 0
@@ -3067,13 +3313,146 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     for m in msgs:
                         if m.get("to_account_id") != my_acct_id:
                             continue
-                        if not m.get("read_at") and (mark_all or m.get("id") == msg_id):
+                        if not m.get("read_at") and (mark_all or (msg_id and m.get("id") == msg_id) or (from_peer and m.get("from_account_id") == from_peer)):
                             m["read_at"] = ts
                             marked += 1
                     if marked > 0:
                         atomic_write_json(msg_file, {"messages": msgs})
                     remaining = sum(1 for m in msgs if m.get("to_account_id") == my_acct_id and not m.get("read_at"))
                 self.send_json(200, {"ok": True, "marked": marked, "unread_count": remaining})
+                return
+
+            if path == "/api/friends/request":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, _my_kind, _my_dev = ident
+                target_q = str(body.get("target") or body.get("yu_number") or "").strip()
+                note = str(body.get("note") or "").strip()[:120]
+                if not target_q:
+                    self.send_json(400, {"error": "请输入对方玉号或账号 ID"})
+                    return
+                all_members = list_known_members(data_dir)
+                target = next((m for m in all_members if m.get("yu_number") == target_q), None)
+                if not target:
+                    target = next((m for m in all_members if m["account_id"].casefold() == target_q.casefold()), None)
+                if not target:
+                    self.send_json(404, {"error": f"未找到玉号或用户：{target_q}"})
+                    return
+                tid = target["account_id"]
+                if tid == my_acct_id:
+                    self.send_json(400, {"error": "不能添加自己为好友"})
+                    return
+                with _STORE_LOCK:
+                    fstore = ensure_friends_store(data_dir)
+                    if is_blocked_by(fstore, tid, my_acct_id):
+                        self.send_json(403, {"error": "无法向对方发送好友申请"})
+                        return
+                    if are_friends(fstore, my_acct_id, tid):
+                        self.send_json(200, {"ok": True, "status": "already_friends", "friend_account_id": tid})
+                        return
+                    reqs = list(fstore.get("requests") or [])
+                    # Check if target already sent us a pending request -> auto mutual accept!
+                    rev = next((r for r in reqs if r.get("status") == "pending" and r.get("from_account_id") == tid and r.get("to_account_id") == my_acct_id), None)
+                    ts = now_iso()
+                    if rev:
+                        rev["status"] = "accepted"
+                        rev["handled_at"] = ts
+                        edges = fstore.setdefault("edges", {})
+                        edges.setdefault(my_acct_id, {})[tid] = {"since": ts, "ai_policy": "strategy_a"}
+                        edges.setdefault(tid, {})[my_acct_id] = {"since": ts, "ai_policy": "strategy_a"}
+                        fstore["requests"] = reqs[-300:]
+                        save_friends_store(data_dir, fstore)
+                        self.send_json(200, {"ok": True, "status": "accepted", "friend_account_id": tid})
+                        return
+                    dup = next((r for r in reqs if r.get("status") == "pending" and r.get("from_account_id") == my_acct_id and r.get("to_account_id") == tid), None)
+                    if dup:
+                        self.send_json(200, {"ok": True, "status": "pending", "request": dup})
+                        return
+                    new_req = {
+                        "id": f"freq_{datetime.now(CST).strftime('%Y%m%d%H%M%S')}_{secrets.token_hex(4)}",
+                        "from_account_id": my_acct_id,
+                        "to_account_id": tid,
+                        "note": note,
+                        "status": "pending",
+                        "created_at": ts,
+                        "handled_at": None,
+                    }
+                    reqs.append(new_req)
+                    fstore["requests"] = reqs[-300:]
+                    save_friends_store(data_dir, fstore)
+                self.send_json(201, {"ok": True, "status": "pending", "request": new_req})
+                return
+
+            if path == "/api/friends/respond":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, _my_kind, _my_dev = ident
+                req_id = str(body.get("request_id") or "").strip()
+                action = str(body.get("action") or "").strip().lower()
+                ai_policy = str(body.get("ai_policy") or "strategy_a").strip().lower()
+                if ai_policy not in _FRIEND_AI_POLICIES:
+                    ai_policy = "strategy_a"
+                if action not in {"accept", "reject", "block"}:
+                    self.send_json(400, {"error": "action 仅支持 accept / reject / block"})
+                    return
+                with _STORE_LOCK:
+                    fstore = ensure_friends_store(data_dir)
+                    reqs = list(fstore.get("requests") or [])
+                    rec = next((r for r in reqs if r.get("id") == req_id and r.get("to_account_id") == my_acct_id and r.get("status") == "pending"), None)
+                    if not rec:
+                        self.send_json(404, {"error": "未找到待处理的好友申请"})
+                        return
+                    ts = now_iso()
+                    fid = rec["from_account_id"]
+                    rec["handled_at"] = ts
+                    if action == "accept":
+                        rec["status"] = "accepted"
+                        edges = fstore.setdefault("edges", {})
+                        edges.setdefault(my_acct_id, {})[fid] = {"since": ts, "ai_policy": ai_policy}
+                        edges.setdefault(fid, {})[my_acct_id] = {"since": ts, "ai_policy": "strategy_a"}
+                    elif action == "reject":
+                        rec["status"] = "rejected"
+                    else:
+                        rec["status"] = "blocked"
+                        bl = fstore.setdefault("blocks", {}).setdefault(my_acct_id, [])
+                        if fid not in bl:
+                            bl.append(fid)
+                    save_friends_store(data_dir, fstore)
+                self.send_json(200, {"ok": True, "action": action, "friend_account_id": fid, "ai_policy": ai_policy})
+                return
+
+            if path == "/api/friends/policy":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, _my_kind, _my_dev = ident
+                fid = str(body.get("friend_account_id") or "").strip()
+                ai_policy = str(body.get("ai_policy") or "").strip().lower()
+                if not fid or ai_policy not in (_FRIEND_AI_POLICIES | {"remove", "block"}):
+                    self.send_json(400, {"error": "无效的好友或策略参数"})
+                    return
+                with _STORE_LOCK:
+                    fstore = ensure_friends_store(data_dir)
+                    edges = fstore.setdefault("edges", {})
+                    if ai_policy in {"remove", "block"}:
+                        (edges.get(my_acct_id) or {}).pop(fid, None)
+                        (edges.get(fid) or {}).pop(my_acct_id, None)
+                        if ai_policy == "block":
+                            bl = fstore.setdefault("blocks", {}).setdefault(my_acct_id, [])
+                            if fid not in bl:
+                                bl.append(fid)
+                    else:
+                        if not are_friends(fstore, my_acct_id, fid):
+                            self.send_json(404, {"error": "对方不在你的好友列表中"})
+                            return
+                        edges[my_acct_id][fid]["ai_policy"] = ai_policy
+                    save_friends_store(data_dir, fstore)
+                self.send_json(200, {"ok": True, "friend_account_id": fid, "ai_policy": ai_policy})
                 return
 
             if path == "/api/admin/invite/add":
@@ -3259,6 +3638,8 @@ def main() -> int:
 
     data_dir = Path(getattr(args, "data_dir", str(DEFAULT_DATA_DIR))).expanduser()
     data_dir.mkdir(parents=True, exist_ok=True)
+    ensure_teams_store(data_dir)
+    ensure_yu_numbers(data_dir)
     secret = load_or_create_secret(data_dir / "session_secret.key")
     host = getattr(args, "host", "127.0.0.1")
     port = getattr(args, "port", 18791)

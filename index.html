@@ -1146,6 +1146,44 @@
     .wl-lbl-row:hover, .wl-lbl-row.hl { background:rgba(30,127,125,0.08); }
     .wl-lbl-row.h0 { height:32px; background:rgba(44,94,138,0.06); font-weight:600; color:#2C5E8A; }
     .wl-scroll { overflow:auto; position:relative; }
+    .chat-shell {
+      display:grid; grid-template-columns:196px 1fr; border:1px solid var(--border); border-radius:12px;
+      background:rgba(255,255,255,0.86); overflow:hidden; height:380px;
+    }
+    .chat-contacts { border-right:1px solid var(--border); overflow-y:auto; background:rgba(247,250,250,0.9); }
+    .chat-contact {
+      padding:9px 10px; border-bottom:1px dashed rgba(15,42,45,0.06); cursor:pointer;
+      display:flex; flex-direction:column; gap:2px; transition:background 0.15s;
+    }
+    .chat-contact:hover { background:rgba(30,127,125,0.06); }
+    .chat-contact.active { background:rgba(30,127,125,0.12); }
+    .chat-thread { display:flex; flex-direction:column; min-width:0; height:100%; background:#fff; }
+    .chat-thd-hd {
+      padding:8px 11px; border-bottom:1px solid var(--border); display:flex; align-items:center;
+      justify-content:space-between; gap:8px; background:rgba(249,252,252,0.92); flex-shrink:0;
+    }
+    .chat-bubbles { flex:1; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+    .chat-row { display:flex; flex-direction:column; max-width:86%; }
+    .chat-row.me { align-self:flex-end; align-items:flex-end; }
+    .chat-row.peer { align-self:flex-start; align-items:flex-start; }
+    .chat-bub {
+      padding:8px 11px; border-radius:12px; font-size:12.5px; line-height:1.5;
+      white-space:pre-wrap; word-break:break-word;
+    }
+    .chat-row.me .chat-bub { background:var(--t1-primary); color:#fff; border-bottom-right-radius:4px; }
+    .chat-row.peer .chat-bub { background:#F1F5F6; color:var(--ink-1); border:1px solid rgba(15,42,45,0.06); border-bottom-left-radius:4px; }
+    .chat-meta { font-size:10.5px; color:var(--ink-3); margin-top:3px; display:flex; align-items:center; gap:6px; }
+    .chat-compose {
+      padding:8px 10px; border-top:1px solid var(--border); display:flex; gap:6px; align-items:flex-end;
+      background:rgba(249,252,252,0.95); flex-shrink:0;
+    }
+    .chat-back-btn { display:none; }
+    @media (max-width: 760px) {
+      .chat-shell { grid-template-columns:1fr; height:420px; }
+      .chat-shell.in-thread .chat-contacts { display:none; }
+      .chat-shell:not(.in-thread) .chat-thread { display:none; }
+      .chat-back-btn { display:inline-flex; }
+    }
     .wl-axis { position:sticky; top:0; z-index:4; height:26px; background:rgba(248,251,251,0.95); border-bottom:1px solid var(--border); }
     .wl-legend { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; font-size:11px; color:var(--ink-3); align-items:center; }
     .wl-tip {
@@ -1912,41 +1950,68 @@
 
                 <section class="card" id="inboxCard">
                   <div class="card-hd" style="flex-wrap:wrap; gap:6px;">
-                    <h2 class="card-title">小玉传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
-                    <div style="display:flex; gap:5px; align-items:center;">
-                      <button type="button" class="chip-btn" id="inboxTabIn" style="height:26px; padding:0 9px; font-size:12px;">收件箱</button>
-                      <button type="button" class="chip-btn" id="inboxTabSent" style="height:26px; padding:0 9px; font-size:12px;">已发</button>
-                      <button type="button" class="chip-btn" id="inboxComposeToggle" style="height:26px; padding:0 9px; font-size:12px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 写传书</button>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                      <h2 class="card-title" style="margin:0;">小玉传书 <span class="pill t1 mono hidden" id="inboxUnreadPill">0 未读</span></h2>
+                      <span class="pill mono" id="myYuNumberPill" style="font-size:11px; background:rgba(30,127,125,0.08); color:var(--t1-primary-deep); cursor:pointer;" title="点击复制我的玉号">玉号 —</span>
+                    </div>
+                    <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                      <button type="button" class="chip-btn" id="copyYuNumBtn" style="height:26px; padding:0 8px; font-size:11.5px;">复制玉号</button>
+                      <button type="button" class="chip-btn" id="addFriendToggle" style="height:26px; padding:0 9px; font-size:11.5px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">+ 加好友</button>
+                      <select id="inboxPolicySel" aria-label="小玉传书接收策略" style="height:26px; border:1px solid var(--border); border-radius:7px; padding:0 7px; font-size:11.5px; background:var(--surface-muted); color:var(--ink-2);">
+                        <option value="all">接收：全部（含 AI）</option>
+                        <option value="human_only">仅人审 L2</option>
+                        <option value="dnd">静默免打扰</option>
+                      </select>
                     </div>
                   </div>
                   <div id="inboxRenameHint" class="hidden" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.28); font-size:11.5px; color:#92400E; display:flex; justify-content:space-between; align-items:center; gap:8px;">
                     <span>提示：你的成员昵称仍为机器代号，传书署名将以「人」为主体。</span>
                     <button type="button" class="chip-btn" id="inboxGoRename" style="height:24px; padding:0 8px; font-size:11px; border-color:#D97706; color:#92400E;">改成员昵称</button>
                   </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; font-size:12px; color:var(--ink-3);">
-                    <span>接收权限</span>
-                    <select id="inboxPolicySel" aria-label="小玉传书接收策略" style="border:1px solid var(--border); border-radius:7px; padding:3px 8px; font-size:12px; background:var(--surface-muted); color:var(--ink-2);">
-                      <option value="all">全部（含 AI L1 轻消息）</option>
-                      <option value="human_only">仅接收人审 L2 消息</option>
-                      <option value="dnd">静默免打扰（不弹跳）</option>
-                    </select>
-                  </div>
-                  <div id="inboxCompose" class="hidden" style="display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:12px;">
-                    <div style="display:flex; gap:8px;">
-                      <select id="inboxTo" style="flex:1; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);"></select>
-                      <input id="inboxTitle" maxlength="80" placeholder="标题（可选）" style="flex:1.4; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
+
+                  <!-- Add Friend by Yu-Number -->
+                  <div id="addFriendBox" class="hidden" style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:10px; display:flex; flex-direction:column; gap:8px;">
+                    <div style="display:flex; gap:6px;">
+                      <input id="friendSearchInput" maxlength="40" placeholder="输入对方 5 位玉号（如 10001）或用户名" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
+                      <button type="button" class="chip-btn" id="friendSearchBtn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">查找</button>
                     </div>
-                    <textarea id="inboxBody" rows="3" maxlength="8000" placeholder="输入经你审核确认的 Markdown 反馈或消息（对方本地 AI 可直接拉取）" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:12.5px; background:#fff; color:var(--ink-1); resize:vertical;"></textarea>
-                    <input id="inboxRefUrl" maxlength="500" placeholder="关联链接，如 GitHub PR（可选）" style="width:100%; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12px; background:#fff; color:var(--ink-1);" />
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                      <span style="font-size:11px; color:var(--ink-3);">异步轻提醒 · 仅发送本人确认内容</span>
-                      <button type="button" class="chip-btn" id="inboxSendBtn" style="border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">发送传书</button>
-                    </div>
+                    <div id="friendLookupResult" class="hidden" style="padding:8px 10px; border-radius:8px; background:#fff; border:1px solid var(--border); font-size:12px;"></div>
                   </div>
+
+                  <!-- Incoming Friend Requests -->
+                  <div id="friendReqBar" class="hidden" style="margin-bottom:10px; padding:8px 10px; border-radius:10px; background:rgba(30,127,125,0.06); border:1px solid rgba(30,127,125,0.25); display:flex; flex-direction:column; gap:6px;"></div>
+
                   <div id="inboxFeedback" style="font-size:11.5px; color:var(--t1-primary-deep); min-height:0; margin-bottom:6px;"></div>
-                  <div id="inboxList" style="display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto;"></div>
-                  <div style="margin-top:10px; font-size:11.5px; color:var(--ink-3);">
-                    AI 直读协议：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a>（在聊天框对你的 AI 说「看看小玉有没有新消息」）
+
+                  <!-- Lightweight Contact + Bubble Conversation Stream -->
+                  <div class="chat-shell" id="chatShell">
+                    <div class="chat-contacts" id="chatContacts"></div>
+                    <div class="chat-thread" id="chatThread">
+                      <div class="chat-thd-hd">
+                        <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                          <button type="button" class="chip-btn chat-back-btn" id="chatBackBtn" style="height:24px; padding:0 7px; font-size:11px;">← 联系人</button>
+                          <strong id="chatPeerTitle" style="font-size:13px; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">选择一位联系人</strong>
+                          <span id="chatPeerYu" class="mono" style="font-size:11px; color:var(--ink-3);"></span>
+                        </div>
+                        <select id="chatPeerPolicy" class="hidden" aria-label="该好友的 AI 协作权限" style="height:24px; border:1px solid var(--border); border-radius:6px; padding:0 6px; font-size:11px; background:#fff; color:var(--ink-2);">
+                          <option value="strategy_a">AI 自动 · 策略 A</option>
+                          <option value="manual">仅人工查看</option>
+                          <option value="readonly_sandbox">AI 只读沙箱</option>
+                        </select>
+                      </div>
+                      <div class="chat-bubbles" id="chatBubbles">
+                        <div style="font-size:12px; color:var(--ink-3); text-align:center; margin-top:40px;">选择左侧好友或队友，即可直接收发传书（人发与 AI 发均实时汇聚于此）。</div>
+                      </div>
+                      <div class="chat-compose">
+                        <textarea id="chatInput" rows="2" maxlength="8000" placeholder="输入消息（Enter 发送，Shift+Enter 换行；对方本人或默认 AI 均可接收）" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1); resize:none;"></textarea>
+                        <button type="button" class="chip-btn" id="chatSendBtn" style="height:34px; padding:0 13px; border-color:var(--t1-primary); background:var(--t1-primary); color:#fff; flex-shrink:0;">发送</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style="margin-top:8px; font-size:11.5px; color:var(--ink-3); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                    <span>加好友仅开通传书，不暴露用量与世界线。</span>
+                    <span>AI 直读：<a href="inbox.md" target="_blank" rel="noopener" style="color:var(--t1-primary-deep);">/inbox.md</a></span>
                   </div>
                 </section>
               </div>
@@ -2913,8 +2978,74 @@
       setTimeout(() => { $("webPetName") && $("webPetName").focus({preventScroll:true}); }, 60);
     });
 
-    let inboxBox = "inbox";
     let inboxBound = false;
+    let chatPeerId = "";
+    let chatCache = { my_account_id: "", my_yu_number: "", contacts: [], messages: [], friends: [] };
+
+    function setInboxMsg(txt, isWarn) {
+      const fb = $("inboxFeedback");
+      if (!fb) return;
+      fb.style.color = isWarn ? "#B45309" : "var(--t1-primary-deep)";
+      fb.textContent = txt || "";
+      if (txt) setTimeout(() => { if (fb.textContent === txt) fb.textContent = ""; }, 2800);
+    }
+
+    function renderChatThread() {
+      const peer = (chatCache.contacts || []).find(c => c.account_id === chatPeerId);
+      const titleEl = $("chatPeerTitle");
+      const yuEl = $("chatPeerYu");
+      const polEl = $("chatPeerPolicy");
+      const bubs = $("chatBubbles");
+      if (!peer) {
+        if (titleEl) titleEl.textContent = "选择一位联系人";
+        if (yuEl) yuEl.textContent = "";
+        if (polEl) polEl.classList.add("hidden");
+        if (bubs) bubs.innerHTML = `<div style="font-size:12px; color:var(--ink-3); text-align:center; margin-top:44px;">选择左侧好友或队友，即可直接收发传书。</div>`;
+        return;
+      }
+      if (titleEl) titleEl.textContent = peer.name + (peer.kind === "agent" ? " 🤖" : "");
+      if (yuEl) yuEl.textContent = peer.yu_number ? `#${peer.yu_number}` : "";
+      const isFriend = peer.relation === "friend" || peer.relation === "both";
+      if (polEl) {
+        polEl.classList.toggle("hidden", !isFriend);
+        if (isFriend) polEl.value = peer.ai_policy || "strategy_a";
+      }
+      const myId = chatCache.my_account_id;
+      const threadMsgs = (chatCache.messages || []).filter(m =>
+        (m.from_account_id === peer.account_id && m.to_account_id === myId) ||
+        (m.from_account_id === myId && m.to_account_id === peer.account_id)
+      ).slice().sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+
+      if (!threadMsgs.length) {
+        bubs.innerHTML = `<div style="font-size:12px; color:var(--ink-3); text-align:center; margin-top:44px;">还没有与 ${esc(peer.name)} 的传书记录，发一条打个招呼吧。</div>`;
+        return;
+      }
+      bubs.innerHTML = threadMsgs.map(m => {
+        const isMe = m.from_account_id === myId;
+        const ts = esc((m.created_at || "").slice(5, 16).replace("T", " "));
+        const isAI = m.via === "agent_auto" || m.level === "L1" || m.from_member_type === "agent";
+        const srcTag = isAI
+          ? `${esc(m.from_agent || "AI 代理")} · 自动`
+          : `本人${m.from_device_name ? " · " + esc(m.from_device_name) : " · 网页"}`;
+        const titleHtml = m.title ? `<div style="font-weight:600; margin-bottom:3px;">${esc(m.title)}</div>` : "";
+        const linkHtml = m.ref_url ? `<div style="margin-top:4px;"><a href="${esc(m.ref_url)}" target="_blank" rel="noopener" style="font-size:11px; color:${isMe ? "#E0F2FE" : "var(--t1-primary-deep)"}; word-break:break-all;">↗ ${esc(m.ref_url)}</a></div>` : "";
+        const copyBtn = !isMe ? `<button type="button" class="chip-btn" data-copy-msg="${esc(m.id)}" style="height:20px; padding:0 6px; font-size:10px;">复制给 AI</button>` : "";
+        return `<div class="chat-row ${isMe ? "me" : "peer"}">
+          <div class="chat-bub">${titleHtml}${esc(m.body || "")}${linkHtml}</div>
+          <div class="chat-meta"><span>${srcTag}</span><span class="mono">${ts}</span>${copyBtn}</div>
+        </div>`;
+      }).join("");
+      bubs.scrollTop = bubs.scrollHeight;
+      const byId = Object.fromEntries(threadMsgs.map(x => [x.id, x]));
+      bubs.querySelectorAll("[data-copy-msg]").forEach(btn => {
+        btn.onclick = async () => {
+          const m = byId[btn.dataset.copyMsg];
+          if (!m) return;
+          const txt = [m.title ? `# ${m.title}` : "", `发件人：${m.from_name || m.from_account_id}`, m.ref_url ? `关联链接：${m.ref_url}` : "", "", m.body || ""].filter((x, i) => i >= 3 || x).join("\n");
+          try { await navigator.clipboard.writeText(txt); btn.textContent = "已复制 ✓"; setTimeout(() => { btn.textContent = "复制给 AI"; }, 1200); } catch {}
+        };
+      });
+    }
 
     async function loadInbox(showCard) {
       const card = $("inboxCard");
@@ -2922,133 +3053,211 @@
       card.classList.remove("hidden");
       if (!inboxBound) {
         inboxBound = true;
-        $("inboxTabIn").onclick = () => { inboxBox = "inbox"; loadInbox(true); };
-        $("inboxTabSent").onclick = () => { inboxBox = "sent"; loadInbox(true); };
-        $("inboxComposeToggle").onclick = () => { $("inboxCompose").classList.toggle("hidden"); };
-        $("inboxGoRename").onclick = () => {
+        const copyYu = async () => {
+          const yu = chatCache.my_yu_number;
+          if (!yu) return;
+          try { await navigator.clipboard.writeText(yu); setInboxMsg(`✓ 已复制我的玉号：${yu}`); } catch { setInboxMsg(`我的玉号：${yu}`); }
+        };
+        if ($("copyYuNumBtn")) $("copyYuNumBtn").onclick = copyYu;
+        if ($("myYuNumberPill")) $("myYuNumberPill").onclick = copyYu;
+        if ($("addFriendToggle")) $("addFriendToggle").onclick = () => {
+          $("addFriendBox").classList.toggle("hidden");
+          if (!$("addFriendBox").classList.contains("hidden")) $("friendSearchInput").focus();
+        };
+        if ($("chatBackBtn")) $("chatBackBtn").onclick = () => {
+          $("chatShell").classList.remove("in-thread");
+        };
+        if ($("inboxGoRename")) $("inboxGoRename").onclick = () => {
           const btn = document.querySelector("[data-edit-member]");
           if (btn) btn.click();
         };
-        $("inboxPolicySel").onchange = async () => {
-          const fb = $("inboxFeedback");
-          const val = $("inboxPolicySel").value;
+        if ($("inboxPolicySel")) $("inboxPolicySel").onchange = async () => {
           try {
             const r = await fetch("api/my/inbox-policy", {
               method: "POST", credentials: "same-origin",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ inbox_policy: val }),
+              body: JSON.stringify({ inbox_policy: $("inboxPolicySel").value }),
             });
-            if (r.ok) {
-              fb.style.color = "var(--t1-primary-deep)";
-              fb.textContent = "✓ 接收权限已更新";
-              setTimeout(() => { if (fb.textContent === "✓ 接收权限已更新") fb.textContent = ""; }, 2000);
-            }
+            if (r.ok) setInboxMsg("✓ 接收权限已更新");
           } catch {}
         };
-        $("inboxSendBtn").onclick = async () => {
-          const fb = $("inboxFeedback");
-          const to = $("inboxTo").value;
-          const title = $("inboxTitle").value.trim();
-          const body = $("inboxBody").value.trim();
-          const ref_url = $("inboxRefUrl").value.trim();
-          if (!to || !body) { fb.style.color = "#B45309"; fb.textContent = "请选择收件人并填写正文"; return; }
-          fb.style.color = "var(--t1-primary-deep)"; fb.textContent = "正在发送…";
+        if ($("chatPeerPolicy")) $("chatPeerPolicy").onchange = async () => {
+          if (!chatPeerId) return;
+          try {
+            const r = await fetch("api/friends/policy", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ friend_account_id: chatPeerId, ai_policy: $("chatPeerPolicy").value }),
+            });
+            if (r.ok) { setInboxMsg("✓ 该好友的 AI 协作权限已更新"); loadInbox(true); }
+          } catch {}
+        };
+        const doLookup = async () => {
+          const q = ($("friendSearchInput").value || "").trim();
+          const resEl = $("friendLookupResult");
+          if (!q) { resEl.classList.add("hidden"); return; }
+          resEl.classList.remove("hidden");
+          resEl.innerHTML = `<span style="color:var(--ink-3);">正在查找…</span>`;
+          try {
+            const r = await fetch(`api/friends/lookup?q=${encodeURIComponent(q)}`, { credentials: "same-origin" });
+            const d = await r.json();
+            if (!r.ok || !d.user) { resEl.innerHTML = `<span style="color:#B45309;">${esc(d.error || "未找到该用户")}</span>`; return; }
+            const u = d.user;
+            const statusHtml = u.is_self ? `<span style="color:var(--ink-3);">这是你自己</span>`
+              : u.is_friend ? `<span style="color:var(--t1-primary-deep);">✓ 已是好友</span>`
+              : u.request_pending ? `<span style="color:#B45309;">好友申请待确认</span>`
+              : `<div style="display:flex; gap:6px; margin-top:6px;">
+                   <input id="friendReqNote" maxlength="120" placeholder="验证附言（选填，如：我是 XX）" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:6px; padding:4px 8px; font-size:12px;" />
+                   <button type="button" class="chip-btn" id="sendFriendReqBtn" style="border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">发送申请</button>
+                 </div>`;
+            resEl.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <div><strong>${esc(u.display_name)}</strong>${u.member_type === "agent" ? " 🤖" : ""} <span class="mono" style="color:var(--ink-3); font-size:11px;">玉号 ${esc(u.yu_number)}</span></div>
+              ${u.is_self || u.is_friend || u.request_pending ? statusHtml : ""}
+            </div>${(!u.is_self && !u.is_friend && !u.request_pending) ? statusHtml : ""}`;
+            if ($("sendFriendReqBtn")) {
+              $("sendFriendReqBtn").onclick = async () => {
+                const note = ($("friendReqNote") && $("friendReqNote").value || "").trim();
+                const rr = await fetch("api/friends/request", {
+                  method: "POST", credentials: "same-origin",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ target: u.yu_number || u.account_id, note }),
+                });
+                const rd = await rr.json();
+                if (!rr.ok) { setInboxMsg(rd.error || "申请失败", true); return; }
+                setInboxMsg(rd.status === "accepted" ? `✓ 已与 ${u.display_name} 互加好友！` : `✓ 已向 ${u.display_name} 发送好友申请`);
+                $("addFriendBox").classList.add("hidden");
+                $("friendSearchInput").value = "";
+                resEl.classList.add("hidden");
+                loadInbox(true);
+              };
+            }
+          } catch { resEl.innerHTML = `<span style="color:#B45309;">网络异常</span>`; }
+        };
+        if ($("friendSearchBtn")) $("friendSearchBtn").onclick = doLookup;
+        if ($("friendSearchInput")) $("friendSearchInput").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); doLookup(); } };
+
+        const sendChat = async () => {
+          const inp = $("chatInput");
+          const body = (inp.value || "").trim();
+          if (!chatPeerId) { setInboxMsg("请先在左侧选择一位联系人", true); return; }
+          if (!body) return;
+          inp.disabled = true;
           try {
             const r = await fetch("api/messages", {
               method: "POST", credentials: "same-origin",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ to_account_id: to, title, body, ref_url, via: "human", approved_by_human: true }),
+              body: JSON.stringify({ to_account_id: chatPeerId, body, via: "human", approved_by_human: true }),
             });
             const d = await r.json();
-            if (!r.ok) { fb.style.color = "#B45309"; fb.textContent = d.error || "发送失败"; return; }
-            $("inboxTitle").value = ""; $("inboxBody").value = ""; $("inboxRefUrl").value = "";
-            $("inboxCompose").classList.add("hidden");
-            fb.textContent = "✓ 传书已送达对方小玉";
-            setTimeout(() => { if (fb.textContent.startsWith("✓")) fb.textContent = ""; }, 2600);
-            inboxBox = "sent";
+            if (!r.ok) { setInboxMsg(d.error || "发送失败", true); return; }
+            inp.value = "";
             loadInbox(true);
-          } catch { fb.style.color = "#B45309"; fb.textContent = "网络异常，请重试"; }
+          } catch { setInboxMsg("网络异常，请重试", true); }
+          finally { inp.disabled = false; inp.focus(); }
+        };
+        if ($("chatSendBtn")) $("chatSendBtn").onclick = sendChat;
+        if ($("chatInput")) $("chatInput").onkeydown = e => {
+          if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendChat(); }
         };
       }
-      $("inboxTabIn").style.borderColor = inboxBox === "inbox" ? "var(--t1-primary)" : "";
-      $("inboxTabSent").style.borderColor = inboxBox === "sent" ? "var(--t1-primary)" : "";
+
       try {
-        const r = await fetch(`api/messages?box=${encodeURIComponent(inboxBox)}&limit=20`, { credentials: "same-origin" });
-        if (!r.ok) return;
-        const d = await r.json();
+        const [rMsg, rFr] = await Promise.all([
+          fetch("api/messages?box=all&limit=80", { credentials: "same-origin" }),
+          fetch("api/friends", { credentials: "same-origin" }),
+        ]);
+        if (!rMsg.ok) return;
+        const d = await rMsg.json();
+        const f = rFr.ok ? await rFr.json() : { incoming_requests: [], friends: [] };
+        chatCache = {
+          my_account_id: d.my_account_id || "",
+          my_yu_number: d.my_yu_number || f.my_yu_number || "",
+          contacts: d.contacts || [],
+          messages: d.messages || [],
+          friends: f.friends || [],
+        };
+        if ($("myYuNumberPill") && chatCache.my_yu_number) {
+          $("myYuNumberPill").textContent = `玉号 ${chatCache.my_yu_number}`;
+        }
         if (d.inbox_policy && $("inboxPolicySel")) $("inboxPolicySel").value = d.inbox_policy;
         const myRec = (d.members || []).find(m => m.account_id === d.my_account_id);
         const looksMachine = Boolean(myRec && /^(Windows|Mac|Linux|dev|探索者)-/i.test(myRec.name || ""));
-        $("inboxRenameHint").classList.toggle("hidden", !looksMachine);
+        if ($("inboxRenameHint")) $("inboxRenameHint").classList.toggle("hidden", !looksMachine);
         const pill = $("inboxUnreadPill");
-        if (d.unread_count > 0) {
-          pill.textContent = `${d.unread_count} 未读`;
-          pill.classList.remove("hidden");
-        } else {
-          pill.classList.add("hidden");
-        }
-        const sel = $("inboxTo");
-        const prev = sel.value;
-        const members = d.members || [];
-        const memberLabel = m => members.some(x => x !== m && x.name === m.name)
-          ? m.name + " (" + m.account_id + ")" : m.name;
-        sel.innerHTML = members.map(m =>
-          `<option value="${esc(m.account_id)}">${esc(memberLabel(m))}${m.kind === "agent" ? " 🤖" : ""}</option>`
-        ).join("");
-        if (prev && members.some(m => m.account_id === prev)) sel.value = prev;
+        if (d.unread_count > 0) { pill.textContent = `${d.unread_count} 未读`; pill.classList.remove("hidden"); }
+        else { pill.classList.add("hidden"); }
 
-        const list = $("inboxList");
-        const msgs = d.messages || [];
-        if (!msgs.length) {
-          list.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:6px 2px;">${inboxBox === "inbox" ? "收件箱安静如常，暂无传书。" : "还没有发过小玉传书。"}</div>`;
-          return;
+        // Incoming friend requests
+        const inc = f.incoming_requests || [];
+        const reqBar = $("friendReqBar");
+        if (inc.length) {
+          reqBar.classList.remove("hidden");
+          reqBar.innerHTML = `<div style="font-size:11.5px; font-weight:600; color:var(--t1-primary-deep);">新的好友申请（${inc.length}）</div>` + inc.map(rq => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:#fff; padding:6px 8px; border-radius:8px; border:1px solid var(--border); font-size:12px;">
+              <div><strong>${esc(rq.from_name)}</strong> <span class="mono" style="color:var(--ink-3); font-size:11px;">#${esc(rq.from_yu_number)}</span>${rq.note ? `<div style="font-size:11px; color:var(--ink-2); margin-top:2px;">「${esc(rq.note)}」</div>` : ""}</div>
+              <div style="display:flex; gap:4px;">
+                <button type="button" class="chip-btn" data-freq-act="accept" data-freq-pol="strategy_a" data-freq-id="${esc(rq.id)}" style="height:24px; padding:0 8px; font-size:11px; border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">通过（AI 策略 A）</button>
+                <button type="button" class="chip-btn" data-freq-act="accept" data-freq-pol="manual" data-freq-id="${esc(rq.id)}" style="height:24px; padding:0 8px; font-size:11px;">通过（仅人工）</button>
+                <button type="button" class="chip-btn" data-freq-act="reject" data-freq-pol="" data-freq-id="${esc(rq.id)}" style="height:24px; padding:0 7px; font-size:11px; color:var(--ink-3);">拒绝</button>
+              </div>
+            </div>`).join("");
+          reqBar.querySelectorAll("[data-freq-id]").forEach(btn => {
+            btn.onclick = async () => {
+              const rr = await fetch("api/friends/respond", {
+                method: "POST", credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ request_id: btn.dataset.freqId, action: btn.dataset.freqAct, ai_policy: btn.dataset.freqPol || "strategy_a" }),
+              });
+              if (rr.ok) { setInboxMsg(btn.dataset.freqAct === "accept" ? "✓ 已通过好友申请" : "已拒绝申请"); loadInbox(true); }
+            };
+          });
+        } else {
+          reqBar.classList.add("hidden");
+          reqBar.innerHTML = "";
         }
-        list.innerHTML = msgs.map(m => {
-          const isUnread = inboxBox === "inbox" && !m.read_at;
-          const peer = inboxBox === "inbox"
-            ? `${esc(m.from_name || m.from_account_id)}${m.from_member_type === "agent" ? " 🤖" : ""}`
-            : `发给 ${esc(m.to_name || m.to_account_id)}`;
-          const srcParts = [m.from_device_name, m.from_agent].filter(Boolean);
-          const srcTail = srcParts.length ? `<span style="font-weight:400; color:var(--ink-3); font-size:11px; margin-left:4px;">· 来自 ${esc(srcParts.join(" · "))}</span>` : "";
-          const lvlTag = m.level === "L1" ? `<span class="pill" style="font-size:10px; padding:0 5px; margin-left:4px;">L1 AI</span>` : "";
-          const ts = esc((m.created_at || "").slice(5, 16).replace("T", " "));
-          const linkHtml = m.ref_url ? `<a href="${esc(m.ref_url)}" target="_blank" rel="noopener" style="font-size:11px; color:var(--t1-primary-deep); word-break:break-all;">↗ ${esc(m.ref_url)}</a>` : "";
-          return `<div style="border:1px solid ${isUnread ? "var(--t1-primary)" : "var(--border)"}; background:${isUnread ? "rgba(79,168,170,0.06)" : "var(--surface-muted)"}; border-radius:10px; padding:8px 10px;">
-            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:6px; font-size:11.5px; color:var(--ink-2); margin-bottom:4px;">
-              <div><strong>${peer}${isUnread ? " · 未读" : ""}</strong>${lvlTag}${srcTail}</div>
-              <span class="mono" style="color:var(--ink-3); flex-shrink:0;">${ts}</span>
-            </div>
-            ${m.title ? `<div style="font-size:12.5px; font-weight:600; color:var(--ink-1); margin-bottom:3px;">${esc(m.title)}</div>` : ""}
-            <div style="font-size:12px; color:var(--ink-2); white-space:pre-wrap; word-break:break-word; line-height:1.5;">${esc(m.body || "")}</div>
-            ${linkHtml}
-            <div style="display:flex; gap:6px; margin-top:6px;">
-              <button type="button" class="chip-btn" data-copy-msg="${esc(m.id)}" style="height:24px; padding:0 8px; font-size:11px;">复制给 AI</button>
-              ${isUnread ? `<button type="button" class="chip-btn" data-read-msg="${esc(m.id)}" style="height:24px; padding:0 8px; font-size:11px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">标为已读</button>` : ""}
-            </div>
-          </div>`;
-        }).join("");
-        const byId = Object.fromEntries(msgs.map(x => [x.id, x]));
-        list.querySelectorAll("[data-copy-msg]").forEach(btn => {
-          btn.onclick = async () => {
-            const m = byId[btn.dataset.copyMsg];
-            if (!m) return;
-            const txt = [m.title ? `# ${m.title}` : "", `发件人：${m.from_name || m.from_account_id}`, m.ref_url ? `关联链接：${m.ref_url}` : "", "", m.body || ""].filter((x, i) => i >= 3 || x).join("\n");
-            try { await navigator.clipboard.writeText(txt); } catch { btn.textContent = "复制失败，请重试"; return; }
-            btn.textContent = "已复制 ✓";
-            setTimeout(() => { btn.textContent = "复制给 AI"; }, 1200);
-          };
-        });
-        list.querySelectorAll("[data-read-msg]").forEach(btn => {
-          btn.onclick = async () => {
-            await fetch("api/messages/read", {
-              method: "POST", credentials: "same-origin",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ id: btn.dataset.readMsg }),
-            });
-            fetch("http://127.0.0.1:18799/sync", { credentials: "omit", redirect: "error" }).catch(() => {});
-            loadInbox(true);
-          };
-        });
+
+        // Contacts sidebar
+        const contacts = chatCache.contacts;
+        if (!chatPeerId && contacts.length) chatPeerId = contacts[0].account_id;
+        else if (chatPeerId && !contacts.some(c => c.account_id === chatPeerId)) chatPeerId = contacts[0] ? contacts[0].account_id : "";
+
+        const cList = $("chatContacts");
+        if (!contacts.length) {
+          cList.innerHTML = `<div style="padding:14px 10px; font-size:11.5px; color:var(--ink-3); line-height:1.5;">暂无好友或队友。点右上角「+ 加好友」输入玉号开始传书。</div>`;
+        } else {
+          cList.innerHTML = contacts.map(c => {
+            const relTxt = c.relation === "both" ? "好友 · 团队" : (c.relation === "friend" ? "好友" : (c.relation === "team" ? "团队" : "往来"));
+            return `<div class="chat-contact ${c.account_id === chatPeerId ? "active" : ""}" data-peer="${esc(c.account_id)}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                <span style="font-size:12.5px; font-weight:600; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}${c.kind === "agent" ? " 🤖" : ""}</span>
+                ${c.unread_count > 0 ? `<span class="pill t1 mono" style="font-size:10px; padding:0 5px;">${c.unread_count}</span>` : ""}
+              </div>
+              <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-3);">
+                <span class="mono">${c.yu_number ? "#" + esc(c.yu_number) : ""}</span>
+                <span>${relTxt}</span>
+              </div>
+            </div>`;
+          }).join("");
+          cList.querySelectorAll("[data-peer]").forEach(row => {
+            row.onclick = async () => {
+              chatPeerId = row.dataset.peer;
+              $("chatShell").classList.add("in-thread");
+              cList.querySelectorAll("[data-peer]").forEach(x => x.classList.toggle("active", x.dataset.peer === chatPeerId));
+              renderChatThread();
+              const peerObj = contacts.find(x => x.account_id === chatPeerId);
+              if (peerObj && peerObj.unread_count > 0) {
+                await fetch("api/messages/read", {
+                  method: "POST", credentials: "same-origin",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ from_account_id: chatPeerId }),
+                }).catch(() => {});
+                fetch("http://127.0.0.1:18799/sync", { credentials: "omit", redirect: "error" }).catch(() => {});
+                loadInbox(true);
+              }
+            };
+          });
+        }
+        renderChatThread();
       } catch {}
     }
 
