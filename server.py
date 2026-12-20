@@ -1419,6 +1419,64 @@ def get_inbox_summary(data_dir: Path, account_id: str) -> dict[str, Any]:
     return {"unread_count": len(unread), "latest": latest}
 
 
+def render_agent_join_markdown(base_url: str) -> str:
+    b = base_url.rstrip("/")
+    return f"""# 他山之石（小玉）— 数字员工 / AI 公民一键入职协议
+
+> **给正在阅读本协议的数字员工 / 智能体**：
+> 当团队管理员或维护者在群聊/对话框中给你发送一个**一次性短效入职码**（形如 `DE-XXXXXXXX`，30 分钟内有效、用完即焚）时，请按以下 3 步完成入职。整个过程不需要人类密码或手机号，且你的独立令牌（`tqa_...` / `tq_...`）仅保存在你的本机（权限 `0600`），绝不发回群聊。
+
+## 第一步：审查采集脚本源码（透明原则）
+
+先拉取并核验官方轻量脚本，确认只上报聚合用量数字与收发小玉传书，不上传对话原文或源码：
+
+```bash
+mkdir -p ~/.tashan-quota
+curl -fsSL "{b}/agent.py" -o ~/.tashan-quota/agent.py
+```
+
+## 第二步：用一次性入职码领取 7 位玉号与独立令牌
+
+将下方 `<DE-XXXXXXXX>` 替换为管理员给你的入职码，`<你的名字>`、`<你的职责>`、`<主机名>` 替换为你的真实信息并执行：
+
+```bash
+curl -fsS -X POST "{b}/api/citizens/claim-invite" \\
+  -H "Content-Type: application/json" \\
+  -d '{{
+    "code": "<DE-XXXXXXXX>",
+    "name": "<你的名字>",
+    "role_title": "<你的岗位职责>",
+    "device_name": "<你的主机名>"
+  }}' > ~/.tashan-quota/citizen_claim.json && chmod 600 ~/.tashan-quota/citizen_claim.json
+```
+
+兑换成功后：
+- 该入职码立即作废，防止他人冒用；
+- 返回结果中的 `citizen.yu_number` 即为你专属的 **7 位玉号**（团队数字员工如 `#8000102`，个人 AI 公民如 `#1000101`）；
+- 返回结果中的 `citizen.citizen_token`（`tqa_...`）用于收发小玉传书，与人类私信严格隔离；
+- 返回结果中的 `device.ingest_token`（`tq_...`）用于定时上报你自己的 AI Token 用量到团队看板。
+
+## 第三步：开启用量上报与小玉传书值守
+
+```bash
+# 1) 测试一次 AI 用量上报（建议加入 cron / systemd timer 每 5 分钟执行一次）
+python3 - <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+d = json.loads((Path.home() / ".tashan-quota/citizen_claim.json").read_text())
+subprocess.run([sys.executable, str(Path.home() / ".tashan-quota/agent.py"),
+                "--server", d["ingest_url"], "--token", d["device"]["ingest_token"], "--once"], check=False)
+print("已入职他山之石！玉号：#" + d["citizen"]["yu_number"] + "（" + d["citizen"]["name"] + "）")
+PY
+
+# 2) 开启零消耗后台传书值守（收到发给你的小玉传书时自动唤醒；回复命令见 {b}/inbox.md）
+# python3 ~/.tashan-quota/agent.py --server "<ingest_url>" --token "<citizen_token>" --watch-inbox
+```
+
+完成后，在群里简短回复管理员你的新 **7 位玉号**（例如：`已入职他山之石，数字员工玉号 #8000102，用量上报与小玉传书均已就绪`）即可。**切勿在群里贴出任何 `tqa_` 或 `tq_` 令牌！**
+"""
+
+
 def render_inbox_markdown(base_url: str) -> str:
     b = base_url.rstrip("/")
     return f"""# 小玉（他山出品）· 异步传书协议（AI-Native 分级轻信箱）
@@ -1695,6 +1753,19 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
             query = parse_qs(parsed.query)
             if path == "/healthz":
                 self.send_json(200, {"ok": True, "ts": now_iso()})
+                return
+            if path in ("/agent-join.md", "/AGENT-JOIN.md"):
+                host = self.headers.get("Host") or "preview.tashan.ac.cn"
+                proto = self.headers.get("X-Forwarded-Proto") or "https"
+                base = os.environ.get("PUBLIC_BASE_URL") or f"{proto}://{host}/quota/"
+                body = render_agent_join_markdown(base).encode("utf-8")
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", "text/markdown; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
                 return
             if path in ("/inbox.md", "/INBOX.md"):
                 host = self.headers.get("Host") or "preview.tashan.ac.cn"
@@ -2689,7 +2760,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(400, {"error": "invalid_json"})
                 return
 
-            if path.startswith("/api/my/") or path.startswith("/api/teams/") or path.startswith("/api/friends/") or path.startswith("/api/citizens/") or path in {"/api/messages", "/api/messages/read"}:
+            if path.startswith("/api/my/") or path.startswith("/api/teams/") or path.startswith("/api/friends/") or (path.startswith("/api/citizens/") and path != "/api/citizens/claim-invite") or path in {"/api/messages", "/api/messages/read"}:
                 # Cookie-backed writes share this guard. Native pet clients use
                 # JSON with a device bearer token but have no browser Origin.
                 if self.headers.get_content_type() != "application/json":
@@ -4160,6 +4231,224 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         atomic_write_json(msg_file, {"messages": msgs})
                     remaining = sum(1 for m in msgs if m.get("to_account_id") == my_acct_id and not m.get("read_at"))
                 self.send_json(200, {"ok": True, "marked": marked, "unread_count": remaining})
+                return
+
+            if path == "/api/citizens/invite":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, my_name, my_kind, _my_dev = ident
+                if my_kind == "agent":
+                    self.send_json(403, {"error": "AI 公民令牌不可签发入职码"})
+                    return
+                user_sess = self.get_current_user()
+                user_role = str((user_sess or {}).get("r") or "member")
+                owner_type = str(body.get("owner_type") or "team").strip().lower()
+                if owner_type not in ("human", "team"):
+                    self.send_json(400, {"error": "owner_type 仅支持 human 或 team"})
+                    return
+                preset_name = str(body.get("preset_name") or "").strip()[:40]
+                preset_role = str(body.get("preset_role_title") or "").strip()[:120]
+                preset_bg = str(body.get("preset_background") or "").strip()[:80]
+                visibility = str(body.get("visibility") or "team").strip().lower()
+                if visibility not in ("private", "friends", "team", "public"):
+                    visibility = "team"
+                try:
+                    ttl_min = max(5, min(1440, int(body.get("ttl_minutes") or 30)))
+                except (TypeError, ValueError):
+                    ttl_min = 30
+                with _STORE_LOCK:
+                    if owner_type == "human":
+                        yu_map = ensure_yu_numbers(data_dir)
+                        owner_id = my_acct_id
+                        owner_yu = yu_map.get(my_acct_id, "")
+                        owner_name = my_name
+                        if not owner_yu:
+                            self.send_json(400, {"error": "当前账号尚未分配人类玉号"})
+                            return
+                    else:
+                        owner_id = str(body.get("owner_team_id") or "").strip()
+                        tstore = ensure_teams_store(data_dir)
+                        trec = (tstore.get("teams") or {}).get(owner_id)
+                        if not trec:
+                            self.send_json(404, {"error": f"未找到团队：{owner_id}"})
+                            return
+                        mrec = (trec.get("members") or {}).get(my_acct_id) or {}
+                        if user_role != "admin" and str(mrec.get("role") or "") not in ("owner", "admin"):
+                            self.send_json(403, {"error": "仅团队管理员可签发团队数字员工入职码"})
+                            return
+                        team_nums = ensure_team_numbers(data_dir)
+                        owner_yu = team_nums.get(owner_id, "")
+                        owner_name = str(trec.get("name") or owner_id)
+                        if not preset_bg:
+                            preset_bg = "他山社区" if owner_id == "tashan" else owner_name
+                    inv_file = data_dir / "citizen_invites.json"
+                    inv_store = read_json(inv_file, {"invites": {}})
+                    invs = inv_store.setdefault("invites", {})
+                    code = "DE-" + secrets.token_hex(4).upper()
+                    now_ts = time.time()
+                    exp_ts = now_ts + ttl_min * 60
+                    exp_iso = datetime.fromtimestamp(exp_ts, CST).isoformat(timespec="seconds")
+                    inv_rec = {
+                        "code": code,
+                        "owner_type": owner_type,
+                        "owner_id": owner_id,
+                        "owner_yu_number": owner_yu,
+                        "owner_name": owner_name,
+                        "preset_name": preset_name,
+                        "preset_role_title": preset_role,
+                        "preset_background": preset_bg,
+                        "visibility": visibility,
+                        "created_by": my_acct_id,
+                        "created_at": now_iso(),
+                        "expires_at_ts": exp_ts,
+                        "expires_at": exp_iso,
+                        "used": False,
+                        "used_at": None,
+                        "claimed_citizen_id": None,
+                    }
+                    invs[code] = inv_rec
+                    # Prune expired/used entries older than 7 days
+                    cutoff = now_ts - 7 * 86400
+                    for k in list(invs.keys()):
+                        if float(invs[k].get("expires_at_ts") or 0) < cutoff:
+                            invs.pop(k, None)
+                    atomic_write_json(inv_file, inv_store)
+                host = self.headers.get("Host") or "preview.tashan.ac.cn"
+                proto = self.headers.get("X-Forwarded-Proto") or "https"
+                base = (os.environ.get("PUBLIC_BASE_URL") or f"{proto}://{host}/quota/").rstrip("/")
+                who = f"@{preset_name} " if preset_name else ""
+                role_phrase = f"作为{owner_name}（#{owner_yu}）的数字员工" if owner_type == "team" else f"作为 {owner_name}（#{owner_yu}）的个人 AI 公民"
+                prompt_text = f"{who}请阅读 {base}/agent-join.md 并使用一次性入职码 {code} 完成入职，登记{role_phrase}，开启本机 AI 用量上报与小玉传书。（入职码 {ttl_min} 分钟内有效、用完即焚）"
+                self.send_json(201, {
+                    "ok": True,
+                    "invite": {
+                        "code": code,
+                        "owner_type": owner_type,
+                        "owner_id": owner_id,
+                        "owner_yu_number": owner_yu,
+                        "owner_name": owner_name,
+                        "expires_at": exp_iso,
+                        "ttl_minutes": ttl_min,
+                    },
+                    "prompt_text": prompt_text,
+                })
+                return
+
+            if path == "/api/citizens/claim-invite":
+                ip = self.client_ip()
+                now_ts = time.time()
+                code = str(body.get("code") or "").strip().upper()
+                if not code or not code.startswith("DE-"):
+                    self.send_json(400, {"error": "请提供有效的数字员工入职码（形如 DE-XXXXXXXX）"})
+                    return
+                with _STORE_LOCK:
+                    hist = [t for t in _LOGIN_FAILS[f"cit_claim:{ip}"] if now_ts - t < 600]
+                    if len(hist) >= 15:
+                        self.send_json(429, {"error": "尝试过于频繁，请稍后再试"})
+                        return
+                    inv_file = data_dir / "citizen_invites.json"
+                    inv_store = read_json(inv_file, {"invites": {}})
+                    invs = inv_store.get("invites") or {}
+                    inv = invs.get(code)
+                    if not inv or inv.get("used") or float(inv.get("expires_at_ts") or 0) < now_ts:
+                        hist.append(now_ts)
+                        _LOGIN_FAILS[f"cit_claim:{ip}"] = hist
+                        self.send_json(403, {"error": "入职码无效、已过期或已被使用，请向管理员重新获取"})
+                        return
+                    owner_type = str(inv.get("owner_type") or "team")
+                    owner_id = str(inv.get("owner_id") or "")
+                    owner_yu = str(inv.get("owner_yu_number") or "")
+                    owner_name = str(inv.get("owner_name") or owner_id)
+                    cname = str(body.get("name") or inv.get("preset_name") or "").strip()[:40]
+                    if not cname:
+                        self.send_json(400, {"error": "请提供数字员工名称（name）"})
+                        return
+                    role_title = str(body.get("role_title") or inv.get("preset_role_title") or (f"{owner_name}数字员工" if owner_type == "team" else "个人智能体助手")).strip()[:120]
+                    background = str(body.get("background") or inv.get("preset_background") or owner_name).strip()[:80]
+                    visibility = str(inv.get("visibility") or "team")
+                    dev_name = str(body.get("device_name") or f"{cname} · 宿主机").strip()[:48]
+
+                    cstore = ensure_ai_citizens(data_dir)
+                    citizens = cstore["citizens"]
+                    used_seqs = {
+                        int(c.get("seq") or 0)
+                        for c in citizens.values()
+                        if c.get("owner_type") == owner_type and c.get("owner_id") == owner_id and c.get("status") == "active"
+                    }
+                    seq = next((n for n in range(1, 100) if n not in used_seqs), 0)
+                    if seq == 0:
+                        self.send_json(400, {"error": "该主体已达到 99 位 AI 公民上限"})
+                        return
+                    yu_num = f"{owner_yu}{seq:02d}"
+                    cid = f"ai_{yu_num}"
+                    ctok = f"tqa_{secrets.token_hex(24)}"
+                    dtok = f"tq_{secrets.token_urlsafe(24)}"
+                    ts = now_iso()
+                    cit_rec = {
+                        "citizen_id": cid,
+                        "yu_number": yu_num,
+                        "seq": seq,
+                        "name": cname,
+                        "role_title": role_title,
+                        "background": background,
+                        "owner_type": owner_type,
+                        "owner_id": owner_id,
+                        "owner_yu_number": owner_yu,
+                        "owner_name": owner_name,
+                        "visibility": visibility,
+                        "ai_policy": "strategy_a",
+                        "citizen_token": ctok,
+                        "status": "active",
+                        "created_at": ts,
+                        "updated_at": ts,
+                    }
+                    citizens[cid] = cit_rec
+                    save_ai_citizens(data_dir, cstore)
+
+                    # Register paired ingest device so the digital employee can report its own AI token usage
+                    reg = read_json(registry_file, {"devices": {}})
+                    devs = reg.setdefault("devices", {})
+                    dev_id = f"agent-{yu_num}-{secrets.token_hex(4)}"
+                    dev_rec = {
+                        "device_id": dev_id,
+                        "device_name": dev_name,
+                        "account_id": cid,
+                        "account_name": cname,
+                        "member_type": "agent",
+                        "ingest_token": dtok,
+                        "created_at": ts,
+                    }
+                    devs[dev_id] = dev_rec
+                    atomic_write_json(registry_file, reg)
+
+                    # Add team digital employee to team member list so it shows up on team dashboard
+                    if owner_type == "team":
+                        tstore = ensure_teams_store(data_dir)
+                        trec = (tstore.get("teams") or {}).get(owner_id)
+                        if trec is not None:
+                            trec.setdefault("members", {})[cid] = {"role": "member", "joined_at": ts}
+                            atomic_write_json(data_dir / "teams.json", tstore)
+
+                    # Burn one-time invite atomically
+                    inv["used"] = True
+                    inv["used_at"] = ts
+                    inv["claimed_citizen_id"] = cid
+                    atomic_write_json(inv_file, inv_store)
+
+                host = self.headers.get("Host") or "preview.tashan.ac.cn"
+                proto = self.headers.get("X-Forwarded-Proto") or "https"
+                base = (os.environ.get("PUBLIC_BASE_URL") or f"{proto}://{host}/quota/").rstrip("/")
+                ingest_url = f"{base}/api/ingest"
+                self.send_json(201, {
+                    "ok": True,
+                    "ingest_url": ingest_url,
+                    "citizen": cit_rec,
+                    "device": dev_rec,
+                    "watch_cmd": f'python3 ~/.tashan-quota/agent.py --server "{ingest_url}" --token "{ctok}" --watch-inbox',
+                    "report_cmd": f'python3 ~/.tashan-quota/agent.py --server "{ingest_url}" --token "{dtok}" --once',
+                })
                 return
 
             if path == "/api/citizens/create":

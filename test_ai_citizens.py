@@ -228,6 +228,49 @@ class AiCitizensHierarchyTest(unittest.TestCase):
             "approved_by_human": True,
         })[0], 403)
 
+        # 6. Generic One-Time Digital Employee Onboarding Invite (DE-XXXXXXXX) + /agent-join.md
+        with urllib.request.urlopen(self.base + "/agent-join.md", timeout=5) as r:
+            self.assertEqual(r.status, 200)
+            md = r.read().decode("utf-8")
+            self.assertIn("/api/citizens/claim-invite", md)
+
+        # Non-admin yuhan cannot mint team digital employee invite
+        self.assertEqual(self._req(op_y, "/api/citizens/invite", {
+            "owner_type": "team", "owner_team_id": "tashan", "preset_name": "星语",
+        })[0], 403)
+
+        # Admin boyuan mints a 30-min one-time invite for team tashan (#80001)
+        code, inv_res = self._req(op_b, "/api/citizens/invite", {
+            "owner_type": "team",
+            "owner_team_id": "tashan",
+            "preset_name": "星语",
+            "preset_role_title": "他山生态数字员工",
+        })
+        self.assertEqual(code, 201)
+        de_code = inv_res["invite"]["code"]
+        self.assertTrue(de_code.startswith("DE-"))
+        self.assertIn(de_code, inv_res["prompt_text"])
+
+        # Headless digital employee claims the invite without any browser cookie or Origin
+        req = urllib.request.Request(
+            self.base + "/api/citizens/claim-invite",
+            data=json.dumps({"code": de_code, "name": "星语", "device_name": "Xingyu-Server"}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as r:
+            self.assertEqual(r.status, 201)
+            claimed = json.loads(r.read().decode("utf-8"))
+        self.assertEqual(claimed["citizen"]["yu_number"], "8000102")
+        self.assertEqual(claimed["citizen"]["name"], "星语")
+        self.assertTrue(claimed["citizen"]["citizen_token"].startswith("tqa_"))
+        self.assertTrue(claimed["device"]["ingest_token"].startswith("tq_"))
+
+        # Second claim with the same DE- code MUST be rejected (single-use burn!)
+        self.assertEqual(self._req(self._opener(), "/api/citizens/claim-invite", {
+            "code": de_code, "name": "冒充者",
+        })[0], 403)
+
 
 if __name__ == "__main__":
     unittest.main()
