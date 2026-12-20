@@ -487,16 +487,16 @@
     .acct-name, #milestoneText, #toolSummaryTitle, #activityTimelineTitle { overflow-wrap: anywhere; }
     .acct-top > div { min-width: 0; max-width: 100%; }
     .chip-btn.nickname-edit { height: 25px; padding: 0 8px; font-size: 12px; color: #246D6D; }
-    #nicknameDialog {
+    #nicknameDialog, #claimDialog {
       margin: auto; max-width: min(414px, calc(100vw - 28px)); border: 1px solid var(--border);
       color: var(--ink); padding: 23px; box-shadow: 0 22px 70px #102C3130;
     }
-    #nicknameDialog::backdrop { background: rgba(8,33,37,.36); backdrop-filter: blur(3px); }
-    #nicknameDialog h2 { margin: 0; font-size: 18px; }
-    #nicknameHint { color: var(--ink-2); font-size: 13px; margin: 7px 0 20px; }
+    #nicknameDialog::backdrop, #claimDialog::backdrop { background: rgba(8,33,37,.36); backdrop-filter: blur(3px); }
+    #nicknameDialog h2, #claimDialog h2 { margin: 0; font-size: 18px; }
+    #nicknameHint, #claimHint { color: var(--ink-2); font-size: 13px; margin: 7px 0 20px; }
     #nicknameDialog label { display: flex; justify-content: space-between; }
-    #nicknameDialog footer { display: flex; justify-content: end; gap: 9px; margin-top: 19px; }
-    #nicknameDialog footer button { width: auto; height: 37px; padding: 0 17px; border-radius: 8px; }
+    #nicknameDialog footer, #claimDialog footer { display: flex; justify-content: end; gap: 9px; margin-top: 19px; }
+    #nicknameDialog footer button, #claimDialog footer button { width: auto; height: 37px; padding: 0 17px; border-radius: 8px; }
     #nicknameDialog .btn-primary { background: #226F70; }
     #nicknameDialog .btn-primary:hover { background: #15585A; }
     #nicknameError:empty { display: none; }
@@ -1648,7 +1648,7 @@
               <div class="tri-grid">
                 <div class="card">
                   <h3 style="margin:0 0 6px; font-size:15px;">/join.md</h3>
-                  <p style="margin:0 0 12px; font-size:12.5px; color:var(--ink-2);">AI 原生两轮交互式接入协议，先审源码预览再授权注册与同步。</p>
+                  <p style="margin:0 0 12px; font-size:12.5px; color:var(--ink-2);">查看设备接入步骤，先审查源码和预览数据，再授权同步。</p>
                   <a href="join.md" target="_blank" rel="noopener" style="font-size:12px; color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">打开协议 ↗</a>
                 </div>
                 <div class="card">
@@ -1758,12 +1758,7 @@
             <span>使用他山统一账号登录 / 注册</span>
           </a>
           <div style="font-size:11.5px; color:var(--ink-3); text-align:center; margin-top:6px;">
-            与他山社区、他山世界、磐石论坛共用同一账号，已登录过可直接免密进入
-          </div>
-          <div style="display:flex; align-items:center; gap:8px; margin-top:12px; color:var(--ink-3); font-size:11px;">
-            <span style="flex:1; height:1px; background:var(--border);"></span>
-            <span>或使用本地旧账号</span>
-            <span style="flex:1; height:1px; background:var(--border);"></span>
+            与他山社区、他山世界、磐石论坛共用同一账号。已有小玉账号？登录后选择「认领旧账号」，找回原玉号和历史记录。
           </div>
         </div>
 
@@ -1777,8 +1772,8 @@
             <input id="password" type="password" autocomplete="current-password" placeholder="请输入密码" required />
           </div>
           <button id="loginBtn" type="submit" class="btn-primary">登录</button>
-          <div id="loginErr" class="login-err hidden"></div>
         </form>
+        <div id="loginErr" role="status" class="login-err hidden"></div>
 
         <form id="registerForm" class="hidden">
           <div class="field">
@@ -2406,6 +2401,26 @@
     </form>
   </dialog>
 
+  <dialog id="claimDialog" class="modal" aria-labelledby="claimTitle" aria-describedby="claimHint">
+    <form id="claimForm">
+      <h2 id="claimTitle">认领旧账号</h2>
+      <p id="claimHint">请输入原小玉账号和密码。认领后，当前他山账号将使用原玉号和历史记录。新旧记录不会自动合并，请先核对账号。</p>
+      <div class="field">
+        <label for="legacyUsername">原小玉账号</label>
+        <input id="legacyUsername" autocomplete="username" required autofocus />
+      </div>
+      <div class="field">
+        <label for="legacyPassword">原小玉密码</label>
+        <input id="legacyPassword" type="password" autocomplete="current-password" required />
+      </div>
+      <div id="claimError" role="alert" class="login-err hidden"></div>
+      <footer>
+        <button id="claimCancel" type="button" class="chip-btn">取消</button>
+        <button id="claimSubmit" type="submit" class="btn-primary">确认认领</button>
+      </footer>
+    </form>
+  </dialog>
+
   <!-- Change Password Modal -->
   <div id="pwModalMask" class="modal-mask hidden">
     <div class="modal" style="max-width:400px;">
@@ -2510,7 +2525,11 @@
           <a class="pub-pill-btn" href="downloads/TashanStone-Windows-x64.exe" download>⊞ Windows (.exe)</a>
           <a class="pub-pill-btn" href="downloads/TashanStone-Linux.tar.gz" download>⌘ Linux (.tar.gz)</a>
         </div>
-        <div style="font-size:12px; font-weight:600; color:var(--ink); margin-bottom:6px;">或交给本地 AI 一键完成接入：</div>
+        <div id="ssoLocalDevice" class="hidden">
+          <p>已有小玉账号请先认领。每台新电脑只需生成一次令牌，请在本机填写，勿发给助手。</p>
+          <button type="button" class="chip-btn" id="createLocalDevice">生成本机设备令牌</button>
+        </div>
+        <div style="font-size:12px; font-weight:600; color:var(--ink); margin-bottom:6px;">请本地 AI 协助安装</div>
         <div class="pub-prompt-box" id="addDevLocalAiPrompt" style="font-size:12px; margin:0 0 8px;"></div>
         <div style="display:flex; align-items:center; gap:8px;">
           <button type="button" class="chip-btn" id="copyLocalAiPromptBtn">复制给 AI 的接入指令</button>
@@ -2529,7 +2548,7 @@
   </div>
 
   <script>
-    const state = { scope: "7d", view: "mine", sort: "active", plazaSort: "usage", teamId: "", user: null, data: null };
+    const state = { scope: "7d", view: "mine", sort: "active", plazaSort: "usage", teamId: "", user: null, data: null, ssoEnabled: null };
     const $ = (id) => document.getElementById(id);
 
     function esc(s) {
@@ -2591,14 +2610,25 @@
     function openAuthModal(mode) {
       const m = $("authModalMask");
       if (m) m.classList.remove("hidden");
+      $("loginErr").classList.add("hidden");
+      $("regErr").classList.add("hidden");
+      const local = state.ssoEnabled === false;
+      $("authModeSeg").classList.toggle("hidden", !local);
+      $("tashanSsoBox").classList.toggle("hidden", !state.ssoEnabled);
       const targetMode = mode === "register" ? "register" : "login";
       if ($("authModeSeg")) {
         $("authModeSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.mode === targetMode));
       }
-      $("loginForm").classList.toggle("hidden", targetMode !== "login");
-      $("registerForm").classList.toggle("hidden", targetMode !== "register");
-      $("loginErr").classList.add("hidden");
-      $("regErr").classList.add("hidden");
+      $("loginForm").classList.toggle("hidden", !local || targetMode !== "login");
+      $("registerForm").classList.toggle("hidden", !local || targetMode !== "register");
+      if (!local) {
+        if (state.ssoEnabled) $("tashanSsoBtn").focus();
+        else {
+          $("loginErr").textContent = "暂时无法获取登录方式，请刷新页面重试。";
+          $("loginErr").classList.remove("hidden");
+        }
+        return;
+      }
       setTimeout(() => {
         const inp = targetMode === "register" ? $("regUsername") : $("username");
         if (inp) inp.focus();
@@ -2686,6 +2716,8 @@
       syncPubAuthBar(null);
       if ($("pubUserPop")) $("pubUserPop").classList.add("hidden");
       $("nicknameDialog").close();
+      $("claimDialog").close();
+      $("pwModalMask").classList.add("hidden");
       $("appView").classList.add("hidden");
       $("loginView").classList.remove("hidden");
       try {
@@ -2734,6 +2766,13 @@
 
     function syncPubAuthBar(user) {
       const authed = Boolean(user);
+      if (state.ssoEnabled) {
+        $("manualRegisterBtn").textContent = authed ? "进入我的空间" : "他山账号登录 / 注册";
+        for (const id of ["pubMenuPw", "changePwBtn", "sideChangePwBtn"]) {
+          $(id).classList.toggle("hidden", !user?.can_claim_legacy);
+          $(id).textContent = "认领旧账号";
+        }
+      }
       if ($("openOnlineBtn")) $("openOnlineBtn").classList.toggle("hidden", authed);
       if ($("openAuthBtn")) $("openAuthBtn").classList.toggle("hidden", authed);
       if ($("enterWorkspaceBtn")) $("enterWorkspaceBtn").classList.toggle("hidden", !authed);
@@ -2794,7 +2833,7 @@
       try {
         const r = await fetch("api/me", { credentials: "same-origin" });
         const u = await r.json().catch(() => ({}));
-        if ($("tashanSsoBox")) $("tashanSsoBox").classList.toggle("hidden", !u.sso_enabled);
+        if (typeof u.sso_enabled === "boolean") state.ssoEnabled = u.sso_enabled;
         if (r.ok && u.authenticated) {
           const wantWorkspace = window.location.hash === "#workspace";
           showApp(u, !wantWorkspace);
@@ -4620,18 +4659,24 @@
       });
     }
 
+    // A tab may still have local forms open when the server switches to SSO.
+    function handleSsoRequired(response) {
+      if (!response.sso_enabled) return false;
+      state.ssoEnabled = true;
+      for (const id of ["loginForm", "registerForm", "changePwForm"]) $(id).reset();
+      showLogin(response.error || "请使用他山统一账号登录");
+      return true;
+    }
+
     // Auth mode toggle (Login / Register)
     $("authModeSeg").addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-mode]");
-      if (!btn) return;
-      const mode = btn.dataset.mode;
-      $("authModeSeg").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
-      $("loginForm").classList.toggle("hidden", mode !== "login");
-      $("registerForm").classList.toggle("hidden", mode !== "register");
+      if (btn) openAuthModal(btn.dataset.mode);
     });
 
     $("registerForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (state.ssoEnabled !== false) return;
       $("regErr").classList.add("hidden");
       const pw1 = $("regPassword").value;
       const pw2 = $("regPassword2") ? $("regPassword2").value : pw1;
@@ -4655,6 +4700,7 @@
           }),
         });
         const d = await r.json().catch(() => ({}));
+        if (!r.ok && handleSsoRequired(d)) return;
         if (!r.ok) { $("regErr").textContent = d.error || "注册失败"; $("regErr").classList.remove("hidden"); }
         else { $("regPassword").value = ""; if ($("regPassword2")) $("regPassword2").value = ""; showApp(d); }
       } catch {
@@ -4663,15 +4709,48 @@
     });
 
     $("changePwBtn").addEventListener("click", () => {
+      if (state.ssoEnabled) {
+        if (!state.user?.can_claim_legacy) return;
+        $("claimError").classList.add("hidden");
+        $("claimDialog").showModal();
+        return;
+      }
       $("pwMsg").classList.add("hidden");
       $("oldPw").value = ""; $("newPw").value = ""; $("newPw2").value = "";
       $("pwModalMask").classList.remove("hidden");
     });
+    $("claimCancel").onclick = () => $("claimDialog").close();
+    $("claimDialog").onclose = () => $("claimForm").reset();
+    $("claimDialog").oncancel = e => { if ($("claimSubmit").disabled) e.preventDefault(); };
+    $("claimForm").onsubmit = async e => {
+      e.preventDefault();
+      if (!state.ssoEnabled || !state.user?.can_claim_legacy || $("claimSubmit").disabled) return;
+      const msg = $("claimError");
+      msg.classList.add("hidden");
+      $("claimSubmit").disabled = $("claimCancel").disabled = true;
+      try {
+        const r = await fetch("api/my/claim-legacy", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: $("legacyUsername").value.trim(), password: $("legacyPassword").value }),
+        });
+        const d = await r.json();
+        if (r.ok && d.ok) { location.reload(); return; }
+        msg.textContent = d.error || "认领失败，请重试";
+      } catch {
+        msg.textContent = "未能确认认领结果，请刷新页面查看。";
+      } finally {
+        $("legacyPassword").value = "";
+        $("claimSubmit").disabled = $("claimCancel").disabled = false;
+      }
+      msg.classList.remove("hidden");
+    };
     $("pwModalClose").addEventListener("click", () => $("pwModalMask").classList.add("hidden"));
     $("pwModalMask").addEventListener("click", (e) => { if (e.target === $("pwModalMask")) $("pwModalMask").classList.add("hidden"); });
 
     $("changePwForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (state.ssoEnabled !== false) return;
       const msg = $("pwMsg");
       msg.classList.add("hidden");
       const old_password = $("oldPw").value;
@@ -4690,6 +4769,7 @@
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) {
+          if (handleSsoRequired(d)) return;
           msg.style.background = "var(--err-bg)"; msg.style.color = "var(--err)";
           msg.textContent = d.error || "修改失败"; msg.classList.remove("hidden");
         } else {
@@ -4706,6 +4786,7 @@
     // Events
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (state.ssoEnabled !== false) return;
       $("loginErr").classList.add("hidden");
       $("loginBtn").disabled = true;
       try {
@@ -4715,6 +4796,7 @@
           body: JSON.stringify({ username: $("username").value.trim(), password: $("password").value }),
         });
         const d = await r.json().catch(() => ({}));
+        if (!r.ok && handleSsoRequired(d)) return;
         if (!r.ok) { $("loginErr").textContent = d.error || "登录失败"; $("loginErr").classList.remove("hidden"); }
         else { $("password").value = ""; showApp(d); }
       } catch {
@@ -5068,8 +5150,8 @@
     } else {
       document.querySelectorAll(".reveal-up").forEach(el => el.classList.add("in-view"));
     }
-    if ($("manualRegisterBtn")) $("manualRegisterBtn").onclick = () => openAuthModal("register");
-    if ($("pubJoinPlazaBtn")) $("pubJoinPlazaBtn").onclick = () => openAuthModal("register");
+    if ($("manualRegisterBtn")) $("manualRegisterBtn").onclick = () => state.ssoEnabled && state.user ? enterWorkspace() : openAuthModal("register");
+    if ($("pubJoinPlazaBtn")) $("pubJoinPlazaBtn").onclick = () => state.ssoEnabled && state.user ? enterWorkspace() : openAuthModal("register");
     if ($("closeAuthModal")) $("closeAuthModal").onclick = closeAuthModal;
     if ($("authModalMask")) $("authModalMask").onclick = (e) => { if (e.target === $("authModalMask")) closeAuthModal(); };
     if ($("heroCopyAiBtn")) $("heroCopyAiBtn").onclick = () => {
@@ -5102,6 +5184,7 @@
     }
     if ($("openAddDeviceBtn")) $("openAddDeviceBtn").onclick = () => {
       setAddDevTab("cloud");
+      $("ssoLocalDevice").classList.toggle("hidden", !state.ssoEnabled);
       if ($("addDevFeedback")) $("addDevFeedback").textContent = "";
       if ($("addDeviceModal")) $("addDeviceModal").classList.remove("hidden");
     };
@@ -5112,7 +5195,23 @@
       if (b) setAddDevTab(b.dataset.adddev);
     };
     if ($("copyCloudAiPromptBtn")) $("copyCloudAiPromptBtn").onclick = () => copyWithMsg(CLOUD_EXT_AI_PROMPT, $("addDevFeedback"), "✓ 已复制，直接发给你的本地 AI 即可自动下载解压");
-    if ($("copyLocalAiPromptBtn")) $("copyLocalAiPromptBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("addDevLocalFeedback"), "✓ 已复制，直接发给你的本地 AI 即可一键接入");
+    if ($("copyLocalAiPromptBtn")) $("copyLocalAiPromptBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("addDevLocalFeedback"), "✓ 已复制安装指令");
+    $("createLocalDevice").onclick = async () => {
+      const btn = $("createLocalDevice");
+      btn.disabled = true;
+      try {
+        const r = await fetch("api/my/connect-local-device", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" }, body: "{}",
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) { alert(d.error || "设备创建失败"); return; }
+        $("addDeviceModal").classList.add("hidden");
+        showInstallModal(d.device.device_name, d.device.ingest_token);
+        fetchDashboard();
+      } catch { alert("未能确认结果，请刷新设备列表核对。"); }
+      finally { btn.disabled = false; }
+    };
     if ($("addDevCloudQuickBtn")) $("addDevCloudQuickBtn").onclick = async () => {
       const btn = $("addDevCloudQuickBtn");
       btn.disabled = true;
@@ -5404,6 +5503,13 @@
         sessionStorage.removeItem("pending_add_yu");
         sessionStorage.removeItem("pending_team_code");
       } catch {}
+      if (teamCode && state.ssoEnabled) {
+        $("joinTeamCode").value = teamCode;
+        if (!addYu) {
+          enterWorkspace();
+          setActiveView("team");
+        }
+      }
       if (addYu) {
         enterWorkspace();
         setActiveView("messages");

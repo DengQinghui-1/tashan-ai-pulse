@@ -64,7 +64,7 @@ class TestTashanSSOAndConfirmPassword(unittest.TestCase):
                         "expires_at": exp,
                         "recheck_seconds": 5,
                         "user": {
-                            "user_id": 42,
+                            "user_id": rec.get("user_id", 42),
                             "username": "boyuan_sso",
                             "is_guest": False,
                             "profile": {"version": 1, "display_name": "郑博元（他山）"},
@@ -94,26 +94,28 @@ class TestTashanSSOAndConfirmPassword(unittest.TestCase):
         cls.mock_thread = threading.Thread(target=cls.mock_srv.serve_forever, daemon=True)
         cls.mock_thread.start()
 
-        # 2. Start Tashan Stone server with site.json configured
+        # Start in local mode to provision legacy data before enabling SSO.
         s = socket.socket(); s.bind(("127.0.0.1", 0)); cls.port = s.getsockname()[1]; s.close()
         cls.tmpdir = tempfile.mkdtemp(prefix="tashan_sso_")
-        site_cfg = {
+        cls.site_cfg = {
             "loginUrl": f"http://127.0.0.1:{cls.mock_port}/sso/login",
             "apiBase": f"http://127.0.0.1:{cls.mock_port}/api",
             "origin": f"http://127.0.0.1:{cls.port}",
+            "basePath": "/quota",
+            "redirectUri": f"http://127.0.0.1:{cls.port}/auth/callback",
             "clientId": state["client_id"],
             "clientSecret": state["client_secret"],
             "demo": True,
         }
-        Path(cls.tmpdir, "tashan_sso_site.json").write_text(json.dumps(site_cfg), encoding="utf-8")
+        cls.cfg_file = Path(cls.tmpdir, "tashan_sso_site.json")
         cls.proc = subprocess.Popen(
             [sys.executable, str(REPO / "server.py"), "serve", "--host", "127.0.0.1", "--port", str(cls.port), "--data-dir", cls.tmpdir, "--insecure-cookie"],
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env={**os.environ, "TASHAN_SSO_CONFIG": ""},
         )
         cls.base = f"http://127.0.0.1:{cls.port}"
         for _ in range(40):
             try:
-                urllib.request.urlopen(f"{cls.base}/api/health", timeout=1)
+                urllib.request.urlopen(f"{cls.base}/healthz", timeout=1).close()
                 break
             except Exception:
                 time.sleep(0.15)
@@ -145,6 +147,26 @@ class TestTashanSSOAndConfirmPassword(unittest.TestCase):
             raw = e.read().decode("utf-8")
             return e.code, (json.loads(raw) if raw.startswith("{") else raw), e.headers
 
+    def _login_sso(self, client, uid=42):
+        # 3. GET /auth/login redirects to Tashan SSO with PKCE S256
+        st, _, hdrs = self._req(client, "/auth/login")
+        self.assertEqual(st, 302)
+        loc = hdrs.get("Location") or ""
+        qs = parse_qs(urlparse(loc).query)
+        self.assertEqual(qs["sso_client"][0], "tashan-stone")
+        self.assertEqual(qs["sso_code_challenge_method"][0], "S256")
+        self.assertEqual(qs["sso_redirect"], [self.base + "/auth/callback"])
+        self.upstream_state["codes"]["code_xyz"] = {
+            "user_id": uid,
+            "challenge": qs["sso_code_challenge"][0],
+            "redirect_uri": qs["sso_redirect"][0],
+        }
+
+        # 4. GET /auth/callback exchanges code+verifier & establishes session
+        st, _, hdrs = self._req(client, f"/auth/callback?code=code_xyz&state={qs['sso_state'][0]}")
+        self.assertEqual(st, 302)
+        self.assertEqual(hdrs.get("Location"), "/quota/#workspace")
+
     def test_confirm_password_mismatch_and_full_pkce_sso_flow(self) -> None:
         # 1. Confirm password mismatch rejected
         c_reg = self._client()
@@ -160,36 +182,58 @@ class TestTashanSSOAndConfirmPassword(unittest.TestCase):
         })
         self.assertEqual(st, 200)
 
+        self.assertFalse(self._req(c_reg, "/api/me")[1]["sso_enabled"])
+        self.assertEqual(self._req(c_reg, "/api/login", {"username": "boyuan", "password": "Password123!"})[0], 200)
+
+        # Preserve a distinct legacy username, business ID and admin role.
+        users_file = Path(self.tmpdir, "users.json")
+        store = json.loads(users_file.read_text())
+        users = store["users"]
+        users["legacy"] = users.pop("boyuan")
+        users["legacy"]["role"] = "admin"
+        users["ts_43"] = {**users["legacy"], "account_id": "ts_43"}
+        users_file.write_text(json.dumps(store))
+        original = users_file.read_bytes()
+        self.cfg_file.write_text("{")
+        self.assertEqual(self._req(c_reg, "/api/me")[0], 401)
+        self.assertEqual(self._req(c_reg, "/auth/login")[0], 503)
+        self.assertEqual(self._req(c_reg, "/api/register", {})[0], 403)
+        self.cfg_file.write_text(json.dumps(self.site_cfg))
+        self.assertEqual(self._req(c_reg, "/api/me")[0], 401)
+        old = {"username": "legacy", "password": "Password123!"}
+        for path in ("/api/register", "/api/login", "/api/change-password", "/api/join"):
+            with self.subTest(path=path):
+                st, body, _ = self._req(c_reg, path, old)
+                self.assertEqual(st, 403)
+                self.assertTrue(body["sso_enabled"])
+        result = subprocess.run([sys.executable, str(REPO / "server.py"), "set-user", "--data-dir", self.tmpdir,
+                                 "--username", "new", "--password", "Password123!"], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(users_file.read_bytes(), original)
+        self.assertFalse(Path(self.tmpdir, "registry.json").exists())
+        st, guide, _ = self._req(c_reg, "/join.md")
+        self.assertEqual(st, 200)
+        self.assertIn(self.base + "/quota/", guide)
+        self.assertNotIn("api/join", guide)
+
         # 2. Unauthenticated /api/me reports sso_enabled=True
         c_sso = self._client()
         st, me0, _ = self._req(c_sso, "/api/me")
         self.assertEqual(st, 401)
         self.assertTrue(me0.get("sso_enabled"))
 
-        # 3. GET /auth/login redirects to Tashan SSO with PKCE S256
-        st, _, hdrs = self._req(c_sso, "/auth/login")
-        self.assertEqual(st, 302)
-        loc = hdrs.get("Location") or ""
-        qs = parse_qs(urlparse(loc).query)
-        self.assertEqual(qs["sso_client"][0], "tashan-stone")
-        self.assertEqual(qs["sso_code_challenge_method"][0], "S256")
-        self.upstream_state["codes"]["code_xyz"] = {
-            "challenge": qs["sso_code_challenge"][0],
-            "redirect_uri": qs["sso_redirect"][0],
-        }
-
-        # 4. GET /auth/callback exchanges code+verifier & establishes session
-        st, _, hdrs = self._req(c_sso, f"/auth/callback?code=code_xyz&state={qs['sso_state'][0]}")
-        self.assertEqual(st, 302)
-        self.assertIn("#workspace", hdrs.get("Location") or "")
-
+        self._login_sso(c_sso)
         st, me1, _ = self._req(c_sso, "/api/me")
         self.assertEqual(st, 200)
         self.assertEqual(me1["sso_sub"], "topiclab:42")
         self.assertEqual(me1["account_id"], "ts_42")
 
+        self.assertTrue(me1["can_claim_legacy"])
+        stale = self._client()
+        self._login_sso(stale)
+        self.assertEqual(self._req(c_sso, "/api/my/claim-legacy", {**old, "password": "wrong"})[0], 403)
         # 5. Claim legacy 'boyuan' account -> inherits Yu-Number 10001!
-        st, cl, _ = self._req(c_sso, "/api/my/claim-legacy", {"username": "boyuan", "password": "Password123!"})
+        st, cl, _ = self._req(c_sso, "/api/my/claim-legacy", old)
         self.assertEqual(st, 200, cl)
         self.assertEqual(cl["account_id"], "boyuan")
         self.assertEqual(cl["yu_number"], "10001")
@@ -199,10 +243,41 @@ class TestTashanSSOAndConfirmPassword(unittest.TestCase):
         self.assertEqual(me2["account_id"], "boyuan")
         self.assertEqual(me2["yu_number"], "10001")
 
+        self.assertEqual(me2["role"], "admin")
+        self.assertEqual(me2["username"], "legacy")
+        self.assertFalse(me2["can_claim_legacy"])
+        self.assertEqual(self._req(stale, "/api/me")[0], 401)
+        self.assertEqual(self._req(c_sso, "/api/my/claim-legacy", {**old, "username": "ts_43"})[0], 409)
+
+        # A matching legacy username is not proof of ownership.
+        other = self._client()
+        self._login_sso(other, uid=43)
+        me3 = self._req(other, "/api/me")[1]
+        self.assertNotEqual(me3["account_id"], "ts_43")
+        self.assertEqual(me3["role"], "viewer")
+        self.assertEqual(self._req(other, "/api/my/claim-legacy", old)[0], 409)
+        self.assertEqual(json.loads(users_file.read_text())["users"]["ts_43"], users["ts_43"])
+
         # 6. Logout revokes upstream session
         st, _, _ = self._req(c_sso, "/api/logout", {})
         self.assertEqual(st, 200)
         self.assertTrue(len(self.upstream_state["revoked"]) >= 1)
+        self.assertEqual(self._req(c_sso, "/api/me")[0], 401)
+        self._login_sso(c_sso)
+        self.assertEqual(self._req(c_sso, "/api/me")[1], me2)
+        connect = "/api/my/connect-local-device"
+        self.assertEqual(self._req(self._client(), connect, {})[0], 401)
+        self.assertEqual(self._req(c_sso, connect, {"account_id": "another"})[0], 400)
+        before = users_file.read_bytes()
+        st, result, _ = self._req(c_sso, connect, {})
+        self.assertEqual(st, 200)
+        device = result["device"]
+        self.assertEqual(device["account_id"], me2["account_id"])
+        self.assertTrue(device["ingest_token"].startswith("tq_"))
+        self.assertEqual(users_file.read_bytes(), before)
+        self.proc.terminate()
+        logs, _ = self.proc.communicate(timeout=3)
+        self.assertNotIn(b"code_xyz", logs)
 
 
 if __name__ == "__main__":

@@ -878,23 +878,25 @@ def _pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).decode("ascii").rstrip("=")
 
 
-def load_tashan_sso_config(data_dir: Path) -> dict[str, Any] | None:
-    """Load official TashanGKD/tashan-auth site.json if configured (env or data_dir or .local/site.json)."""
-    candidates: list[Path] = []
+def _sso_config_path(data_dir: Path) -> Path | None:
+    # A broken configured site must not silently reopen local password routes.
     env_p = os.environ.get("TASHAN_SSO_CONFIG", "").strip()
     if env_p:
-        candidates.append(Path(env_p).expanduser())
-    candidates.append(data_dir / "tashan_sso_site.json")
-    candidates.append(Path(__file__).resolve().parent / ".local" / "site.json")
-    for p in candidates:
-        if not p.is_file():
-            continue
-        try:
-            raw = json.loads(p.read_text(encoding="utf-8"))
-        except Exception:
-            continue
+        return Path(env_p).expanduser()
+    for p in (data_dir / "tashan_sso_site.json", APP_DIR / ".local" / "site.json"):
+        if p.exists() or p.is_symlink():
+            return p
+    return None
+
+
+def load_tashan_sso_config(data_dir: Path) -> dict[str, Any] | None:
+    p = _sso_config_path(data_dir)
+    if p is None:
+        return None
+    try:
+        raw = json.loads(p.read_text(encoding="utf-8"))
         if not isinstance(raw, dict):
-            continue
+            return None
         # Support both flat site.json and v2 {provider, clients:[...]} format
         if "clients" in raw and isinstance(raw.get("clients"), list) and raw["clients"]:
             merged = dict(raw.get("provider") or {})
@@ -908,7 +910,7 @@ def load_tashan_sso_config(data_dir: Path) -> dict[str, Any] | None:
         client_secret = str(raw.get("clientSecret") or "").strip()
         demo = bool(raw.get("demo"))
         if not (login_url and api_base and origin and client_id and len(client_secret) >= 32):
-            continue
+            return None
         base_path = str(raw.get("basePath") or "").rstrip("/")
         redirect_uri = str(raw.get("redirectUri") or f"{origin}{base_path}/auth/callback")
         return {
@@ -921,7 +923,8 @@ def load_tashan_sso_config(data_dir: Path) -> dict[str, Any] | None:
             "clientSecret": client_secret,
             "demo": demo,
         }
-    return None
+    except (OSError, ValueError, TypeError):
+        return None
 
 
 def _sso_upstream_post(cfg: dict[str, Any], path: str, payload: dict[str, Any], timeout: int = 8) -> dict[str, Any]:
@@ -946,8 +949,8 @@ def _normalize_tashan_identity(user: Any) -> dict[str, Any]:
     return {"sub": sub, "user_id": uid, "name": raw_name[:100], "display_name": disp, "profile": prof}
 
 
-def _sso_bind_or_create_account(data_dir: Path, ident: dict[str, Any]) -> tuple[str, str]:
-    """Map stable Tashan SSO sub -> local business account_id (never auto-merge by name or phone)."""
+def _sso_bind_or_create_account(data_dir: Path, ident: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """Resolve stable SSO identity to a user key and its business record."""
     sub = ident["sub"]
     disp = ident["display_name"]
     links_file = data_dir / "sso_links.json"
@@ -956,32 +959,38 @@ def _sso_bind_or_create_account(data_dir: Path, ident: dict[str, Any]) -> tuple[
     with _STORE_LOCK:
         links = read_json(links_file, {"by_sub": {}})
         by_sub = links.setdefault("by_sub", {})
-        if sub in by_sub and str(by_sub[sub]).strip():
-            acct_id = str(by_sub[sub]).strip()
-            # Refresh display name cache from unified profile if no custom override conflict
-            return acct_id, disp
-        acct_id = f"ts_{ident['user_id']}"
-        by_sub[sub] = acct_id
-        atomic_write_json(links_file, links)
         ureg = read_json(users_file, {"users": {}})
         users = ureg.setdefault("users", {})
-        if acct_id not in users:
-            users[acct_id] = {
-                "username": acct_id,
-                "display_name": disp,
-                "role": "viewer",
-                "account_id": acct_id,
-                "sso_sub": sub,
-                "created_at": now_iso(),
-            }
-            atomic_write_json(users_file, ureg)
+        if sub in by_sub:
+            # Legacy login names may differ from the business account ID.
+            matches = [(uname, rec) for uname, rec in users.items()
+                       if rec.get("account_id") == by_sub[sub] and rec.get("sso_sub") == sub]
+            if len(matches) != 1:
+                raise ValueError("该账号关联信息异常，请联系维护者核对")
+            return matches[0]
+
         pstore = read_json(profiles_file, {"profiles": {}})
         profs = pstore.setdefault("profiles", {})
-        if acct_id not in profs:
-            profs[acct_id] = {"display_name": disp, "sso_sub": sub, "updated_at": now_iso()}
-            atomic_write_json(profiles_file, pstore)
+        acct_id = f"ts_{ident['user_id']}"
+        # The generated ID is a convenience, never proof of identity.
+        reserved = set(users) | set(profs) | set(by_sub.values()) | set(ensure_yu_numbers(data_dir))
+        while acct_id in reserved:
+            acct_id = f"ts_{ident['user_id']}_{secrets.token_hex(6)}"
+        users[acct_id] = {
+            "username": acct_id,
+            "display_name": disp,
+            "role": "viewer",
+            "account_id": acct_id,
+            "sso_sub": sub,
+            "created_at": now_iso(),
+        }
+        atomic_write_json(users_file, ureg)
+        profs[acct_id] = {"display_name": disp, "sso_sub": sub, "updated_at": now_iso()}
+        atomic_write_json(profiles_file, pstore)
+        by_sub[sub] = acct_id
+        atomic_write_json(links_file, links)
         ensure_yu_numbers(data_dir)
-        return acct_id, disp
+        return acct_id, users[acct_id]
 
 
 def _sso_save_session(data_dir: Path, sid: str, record: dict[str, Any]) -> None:
@@ -1554,6 +1563,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
     changelog_path = APP_DIR / "CHANGELOG.md"
 
     class QuotaHandler(BaseHTTPRequestHandler):
+        def log_request(self, code="-", size="-") -> None:
+            # Callback authorization codes and state must stay out of access logs.
+            self.log_message('"%s %s" %s %s', self.command, getattr(self, "path", "").partition("?")[0], code, size)
+
         def log_message(self, format: str, *args: Any) -> None:
             sys.stderr.write(f"[{datetime.now(CST).strftime('%H:%M:%S')}] {self.address_string()} {format % args}\n")
 
@@ -1596,14 +1609,19 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 return None
             sid = str(sess.get("sid") or "").strip()
             if not sid:
-                return sess
+                return None if _sso_config_path(data_dir) is not None else sess
             # Official tashan-auth 60s upstream session recheck
             sso_cfg = load_tashan_sso_config(data_dir)
             if not sso_cfg:
                 return None
             sf = data_dir / "sso_sessions.json"
             rec = (read_json(sf, {"sessions": {}}).get("sessions") or {}).get(sid)
-            if not rec:
+            if not rec or not sess.get("sub") or rec.get("sub") != sess["sub"]:
+                return None
+            # A claim invalidates cookies still pointing at the provisional account.
+            links = read_json(data_dir / "sso_links.json", {}).get("by_sub") or {}
+            member = (read_json(users_file, {}).get("users") or {}).get(sess["u"]) or {}
+            if member.get("sso_sub") != sess["sub"] or links.get(sess["sub"]) != member.get("account_id"):
                 return None
             now = time.time()
             if float(rec.get("expires_at") or 0) <= now:
@@ -1721,7 +1739,18 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 host = self.headers.get("Host") or "preview.tashan.ac.cn"
                 proto = self.headers.get("X-Forwarded-Proto") or "https"
                 base = f"{proto}://{host}/quota/"
-                body = render_join_markdown(base).encode("utf-8")
+                if _sso_config_path(data_dir) is not None:
+                    cfg = load_tashan_sso_config(data_dir)
+                    if not cfg:
+                        self.send_json(503, {"error": "sso_configuration_invalid"})
+                        return
+                    site = cfg["origin"] + cfg["basePath"] + "/"
+                    body = (f"# 他山之石（小玉）\n\n请本人打开 [他山之石]({site})，使用他山统一账号登录。"
+                            "如有旧账号，请先认领。进入工作台，选择「添加设备」→「本地电脑设备」→「生成本机设备令牌」。\n\n"
+                            f"在本机审查 [agent.py]({site}agent.py)，确认采集内容后，使用上报地址 `{site}api/ingest` 和本人设备令牌配置采集器。"
+                            "请本人在本机填写令牌，不要把密码、Cookie 或设备令牌发给助手。\n").encode("utf-8")
+                else:
+                    body = render_join_markdown(base).encode("utf-8")
                 self.send_response(200)
                 self.send_common_headers()
                 self.send_header("Content-Type", "text/markdown; charset=utf-8")
@@ -1743,11 +1772,15 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if path == "/auth/login":
+            if path in ("/auth/login", "/auth/callback"):
                 sso_cfg = load_tashan_sso_config(data_dir)
                 if not sso_cfg:
-                    self.send_json(404, {"error": "sso_not_configured"})
+                    if _sso_config_path(data_dir) is not None:
+                        self.send_json(503, {"error": "sso_configuration_invalid"})
+                    else:
+                        self.send_json(404, {"error": "sso_not_configured"})
                     return
+            if path == "/auth/login":
                 state_tok = secrets.token_urlsafe(24)
                 verifier = secrets.token_urlsafe(48)
                 flow_id = secrets.token_urlsafe(24)
@@ -1776,10 +1809,6 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.end_headers()
                 return
             if path == "/auth/callback":
-                sso_cfg = load_tashan_sso_config(data_dir)
-                if not sso_cfg:
-                    self.send_json(404, {"error": "sso_not_configured"})
-                    return
                 code = str((query.get("code") or [""])[0]).strip()
                 state_tok = str((query.get("state") or [""])[0]).strip()
                 c = cookies.SimpleCookie()
@@ -1807,7 +1836,12 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 except Exception as e:
                     self.send_json(502, {"error": f"他山统一认证换票失败：{e}"})
                     return
-                acct_id, disp_name = _sso_bind_or_create_account(data_dir, ident)
+                try:
+                    uname, member = _sso_bind_or_create_account(data_dir, ident)
+                except ValueError as e:
+                    self.send_json(409, {"error": str(e)})
+                    return
+                acct_id = member["account_id"]
                 sid = secrets.token_urlsafe(24)
                 recheck = int(tok_res.get("recheck_seconds") or 60)
                 _sso_save_session(data_dir, sid, {
@@ -1818,9 +1852,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     "sub": ident["sub"],
                     "account_id": acct_id,
                 })
-                ureg = read_json(users_file, {"users": {}}).get("users") or {}
-                role = str((ureg.get(acct_id) or {}).get("role") or "viewer")
-                sess_payload = {"u": acct_id, "n": disp_name, "r": role, "sid": sid, "sub": ident["sub"], "exp": min(int(time.time()) + SESSION_TTL_SECONDS, exp_at)}
+                role = str(member.get("role") or "viewer")
+                sess_payload = {"u": uname, "n": ident["display_name"], "r": role, "sid": sid, "sub": ident["sub"], "exp": min(int(time.time()) + SESSION_TTL_SECONDS, exp_at)}
                 raw_sess = base64.urlsafe_b64encode(json.dumps(sess_payload, separators=(",", ":")).encode("utf-8")).decode("ascii")
                 sig = hmac.new(secret, raw_sess.encode("ascii"), hashlib.sha256).hexdigest()
                 cookie_val = f"{raw_sess}.{sig}"
@@ -1839,7 +1872,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.end_headers()
                 return
             if path == "/api/me":
-                sso_enabled = load_tashan_sso_config(data_dir) is not None
+                sso_enabled = _sso_config_path(data_dir) is not None
                 user = self.get_current_user()
                 if getattr(self, "_sso_upstream_503", False):
                     self.send_json(503, {"authenticated": False, "sso_enabled": sso_enabled, "error": "sso_upstream_unavailable"})
@@ -1857,6 +1890,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "authenticated": True,
                         "sso_enabled": sso_enabled,
                         "sso_sub": user.get("sub") or urec.get("sso_sub") or "",
+                        "can_claim_legacy": bool(user.get("sid") and not urec.get("password_hash")),
                         "username": user.get("u"),
                         "display_name": member_label(data_dir, urec, user.get("n") or user["u"]),
                         "role": user.get("r"),
@@ -2718,6 +2752,10 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "device_id": matched_id, "received_at": clean_report["updated_at"]})
                 return
 
+            if path in {"/api/register", "/api/login", "/api/change-password", "/api/join"} and _sso_config_path(data_dir) is not None:
+                self.send_json(403, {"sso_enabled": True, "error": "请使用他山统一账号登录，设备请在登录后接入"})
+                return
+
             if path == "/api/register":
                 ip = self.client_ip()
                 now = time.time()
@@ -2906,16 +2944,27 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     links_file = data_dir / "sso_links.json"
                     links = read_json(links_file, {"by_sub": {}})
                     by_sub = links.setdefault("by_sub", {})
-                    if target_aid in by_sub.values() and by_sub.get(user["sub"]) != target_aid:
+                    current = users.get(user["u"]) or {}
+                    if current.get("password_hash") or by_sub.get(user["sub"]) != current.get("account_id"):
+                        self.send_json(409, {"error": "该他山统一账号已认领旧账号，请勿重复认领"})
+                        return
+                    if target_aid in by_sub.values() or rec.get("sso_sub"):
                         self.send_json(409, {"error": "该旧账号已被其他他山统一账号认领"})
                         return
-                    by_sub[user["sub"]] = target_aid
-                    atomic_write_json(links_file, links)
+                    rec["account_id"] = target_aid
                     rec["sso_sub"] = user["sub"]
                     atomic_write_json(users_file, ureg)
+                    by_sub[user["sub"]] = target_aid
+                    atomic_write_json(links_file, links)
+                    sf = data_dir / "sso_sessions.json"
+                    store = read_json(sf, {})
+                    sessions = store.get("sessions") or {}
+                    if user["sid"] in sessions:
+                        sessions[user["sid"]]["account_id"] = target_aid
+                        atomic_write_json(sf, store)
                 # Re-issue session cookie bound to the claimed legacy account_id (preserving Yu-Number & history!)
                 exp_at = int(user.get("exp") or (time.time() + SESSION_TTL_SECONDS))
-                new_sess = {"u": target_aid, "n": rec.get("display_name") or user.get("n"), "r": rec.get("role") or "viewer", "sid": user["sid"], "sub": user["sub"], "exp": exp_at}
+                new_sess = {"u": legacy_user, "n": rec.get("display_name") or user.get("n"), "r": rec.get("role") or "viewer", "sid": user["sid"], "sub": user["sub"], "exp": exp_at}
                 raw_s = base64.urlsafe_b64encode(json.dumps(new_sess, separators=(",", ":")).encode("utf-8")).decode("ascii")
                 sig = hmac.new(secret, raw_s.encode("ascii"), hashlib.sha256).hexdigest()
                 c_sess = [f"{SESSION_COOKIE}={raw_s}.{sig}", "Path=/", f"Max-Age={max(60, exp_at - int(time.time()))}", "HttpOnly", "SameSite=Lax"]
@@ -3109,6 +3158,35 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         self.send_json(500, {"error": "无法保存成员资料，请联系维护者检查数据文件"})
                         return
                 self.send_json(200, {"ok": True, "display_name": name})
+                return
+
+            if path == "/api/my/connect-local-device":
+                user = self.get_current_user()
+                if not user or not user.get("sid"):
+                    self.send_json(401, {"error": "请先使用他山账号登录"})
+                    return
+                if body != {}:
+                    self.send_json(400, {"error": "设备只能绑定到当前账号"})
+                    return
+                with _STORE_LOCK:
+                    member = (read_json(users_file, {}).get("users") or {}).get(user["u"]) or {}
+                    aid = member.get("account_id")
+                    links = read_json(data_dir / "sso_links.json", {}).get("by_sub") or {}
+                    if not aid or links.get(user["sub"]) != aid:
+                        self.send_json(409, {"error": "账号关联已变更，请重新登录"})
+                        return
+                    reg = read_json(registry_file, {"devices": {}})
+                    devices = reg.setdefault("devices", {})
+                    device_id = "local-" + secrets.token_hex(12)
+                    device = {
+                        "device_id": device_id, "device_name": "本地电脑-" + device_id[-4:],
+                        "account_id": aid, "account_name": member_label(data_dir, member, user["u"]),
+                        "member_type": "human", "ingest_token": "tq_" + secrets.token_urlsafe(24),
+                        "created_at": now_iso(),
+                    }
+                    devices[device_id] = device
+                    atomic_write_json(registry_file, reg)
+                self.send_json(200, {"ok": True, "device": device})
                 return
 
             if path == "/api/my/connect-cloud-device":
@@ -4453,6 +4531,9 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
 
 def cmd_set_user(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir).expanduser()
+    if _sso_config_path(data_dir) is not None:
+        print("已配置他山统一认证，不能创建或修改本地密码账号", file=sys.stderr)
+        return 1
     users_file = data_dir / "users.json"
     reg = read_json(users_file, {"users": {}})
     users = reg.setdefault("users", {})
