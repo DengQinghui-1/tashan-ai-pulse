@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="License: MITNC-1.0" /></a>
   <img src="https://img.shields.io/badge/Python-3.9%2B-4FA8AA.svg" alt="Python 3.9+" />
   <img src="https://img.shields.io/badge/Zero%20Dependencies-stdlib%20only-2E7D7F.svg" alt="Zero Dependencies" />
   <a href="plugins/README.md"><img src="https://img.shields.io/badge/Plugin%20Store-v1-2E7D7F.svg" alt="Plugin Store v1" /></a>
@@ -227,6 +227,6 @@ python3 agent.py --dry-run
 
 ## 许可证
 
-MIT License. See [LICENSE](LICENSE) for details.
+MITNC-1.0. See [LICENSE](LICENSE) for details.
 
 <p align="center"><sub>他山出品 · Tashan Scientific Intelligence Community</sub></p>
