@@ -1008,19 +1008,36 @@ def _sso_delete_session(data_dir: Path, sid: str) -> dict[str, Any] | None:
 
 
 def ensure_yu_numbers(data_dir: Path) -> dict[str, str]:
-    """Assign and persist unique 5-digit Yu-Numbers (starting at 10001) for all known accounts."""
+    """Assign and persist unique 5-digit Yu-Numbers (10001-79999) for all human accounts."""
     yf = data_dir / "yu_numbers.json"
-    store = read_json(yf, {"by_account": {}, "next_num": 10001})
+    store = read_json(yf, {"by_account": {}, "next_num": 10001, "by_team": {}, "next_team_num": 80001})
     by_acct: dict[str, str] = {str(k): str(v) for k, v in (store.get("by_account") or {}).items() if str(k).strip() and str(v).strip()}
+    by_team: dict[str, str] = {str(k): str(v) for k, v in (store.get("by_team") or {}).items() if str(k).strip() and str(v).strip()}
     used = set(by_acct.values())
     next_num = max(10001, int(store.get("next_num") or 10001))
+    next_team_num = max(80001, int(store.get("next_team_num") or 80001))
 
     reg = read_json(data_dir / "registry.json", {"devices": {}}).get("devices") or {}
     users = read_json(data_dir / "users.json", {"users": {}}).get("users") or {}
+    cit_store = read_json(data_dir / "ai_citizens.json", {"citizens": {}})
+    ai_ids: set[str] = set((cit_store.get("citizens") or {}).keys())
+    for meta in reg.values():
+        aid = str(meta.get("account_id") or "").strip()
+        if aid and (meta.get("member_type") == "agent" or meta.get("account_type") == "agent"):
+            ai_ids.add(aid)
+
+    dirty = not yf.exists()
+    for ai_id in list(by_acct.keys()):
+        if ai_id in ai_ids:
+            by_acct.pop(ai_id, None)
+            dirty = True
+
     aids: list[str] = []
     seen_aids: set[str] = set()
     # Prioritize founder account 'boyuan' for 10001 if present
     for pref in ("boyuan",):
+        if pref in ai_ids:
+            continue
         if any(str(m.get("account_id") or "").strip() == pref for m in reg.values()) or any(
             str(u.get("account_id") or "").strip() == pref for u in users.values()
         ):
@@ -1028,16 +1045,16 @@ def ensure_yu_numbers(data_dir: Path) -> dict[str, str]:
             seen_aids.add(pref)
     for meta in reg.values():
         aid = str(meta.get("account_id") or "").strip()
-        if aid and aid not in seen_aids:
+        if aid and aid not in seen_aids and aid not in ai_ids:
             aids.append(aid)
             seen_aids.add(aid)
     for urec in users.values():
         aid = str(urec.get("account_id") or "").strip()
-        if aid and aid not in seen_aids:
+        if aid and aid not in seen_aids and aid not in ai_ids:
             aids.append(aid)
             seen_aids.add(aid)
 
-    dirty = not yf.exists()
+    used = set(by_acct.values())
     for aid in aids:
         if aid not in by_acct:
             while str(next_num) in used:
@@ -1047,8 +1064,169 @@ def ensure_yu_numbers(data_dir: Path) -> dict[str, str]:
             next_num += 1
             dirty = True
     if dirty:
-        atomic_write_json(yf, {"by_account": by_acct, "next_num": next_num})
+        atomic_write_json(yf, {
+            "by_account": by_acct,
+            "next_num": next_num,
+            "by_team": by_team,
+            "next_team_num": next_team_num,
+        })
     return by_acct
+
+
+def ensure_team_numbers(data_dir: Path) -> dict[str, str]:
+    """Assign and persist unique 5-digit Team Yu-Numbers (80001-99999) for all teams."""
+    ensure_yu_numbers(data_dir)
+    yf = data_dir / "yu_numbers.json"
+    store = read_json(yf, {"by_account": {}, "next_num": 10001, "by_team": {}, "next_team_num": 80001})
+    by_team: dict[str, str] = {str(k): str(v) for k, v in (store.get("by_team") or {}).items() if str(k).strip() and str(v).strip()}
+    next_team_num = max(80001, int(store.get("next_team_num") or 80001))
+    used = set(by_team.values())
+
+    tstore = ensure_teams_store(data_dir)
+    teams = tstore.get("teams") or {}
+    ordered_tids: list[str] = []
+    if "tashan" in teams:
+        ordered_tids.append("tashan")
+    for tid in sorted(teams.keys()):
+        if tid not in ordered_tids:
+            ordered_tids.append(tid)
+
+    dirty = "by_team" not in store
+    for tid in ordered_tids:
+        if tid not in by_team:
+            while str(next_team_num) in used:
+                next_team_num += 1
+            by_team[tid] = str(next_team_num)
+            used.add(str(next_team_num))
+            next_team_num += 1
+            dirty = True
+    if dirty:
+        store["by_team"] = by_team
+        store["next_team_num"] = next_team_num
+        atomic_write_json(yf, store)
+    return by_team
+
+
+def ensure_ai_citizens(data_dir: Path) -> dict[str, Any]:
+    """Load ai_citizens.json and auto-migrate legacy digital employees (e.g. wuyuan -> 8000101)."""
+    cf = data_dir / "ai_citizens.json"
+    store = read_json(cf, {"version": 1, "citizens": {}})
+    if not isinstance(store, dict) or not isinstance(store.get("citizens"), dict):
+        store = {"version": 1, "citizens": {}}
+    citizens: dict[str, Any] = store["citizens"]
+    dirty = not cf.exists()
+
+    reg = read_json(data_dir / "registry.json", {"devices": {}}).get("devices") or {}
+    profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
+    tstore = ensure_teams_store(data_dir)
+    teams = tstore.get("teams") or {}
+    team_nums = ensure_team_numbers(data_dir)
+
+    # Auto-migrate any registry agent account (such as wuyuan) into ai_citizens.json
+    for meta in reg.values():
+        aid = str(meta.get("account_id") or "").strip()
+        if not aid or aid in citizens:
+            continue
+        if meta.get("member_type") != "agent" and meta.get("account_type") != "agent":
+            continue
+        owner_tid = ""
+        if "tashan" in teams and (aid in (teams["tashan"].get("members") or {}) or aid == "wuyuan"):
+            owner_tid = "tashan"
+        if not owner_tid:
+            for tid, trec in teams.items():
+                if aid in (trec.get("members") or {}):
+                    owner_tid = tid
+                    break
+        if not owner_tid and "tashan" in teams:
+            owner_tid = "tashan"
+        if not owner_tid and teams:
+            owner_tid = next(iter(teams.keys()))
+        if not owner_tid:
+            continue
+        owner_yu = team_nums.get(owner_tid, "80001")
+        existing_seqs = [
+            int(c.get("seq") or 0)
+            for c in citizens.values()
+            if c.get("owner_type") == "team" and c.get("owner_id") == owner_tid
+        ]
+        seq = max(existing_seqs, default=0) + 1
+        yu_num = f"{owner_yu}{seq:02d}"
+        p = profiles.get(aid) or {}
+        cname = str(p.get("display_name") or meta.get("account_name") or aid).strip()
+        tname = str((teams.get(owner_tid) or {}).get("name") or owner_tid).strip()
+        ts = now_iso()
+        citizens[aid] = {
+            "citizen_id": aid,
+            "yu_number": yu_num,
+            "seq": seq,
+            "name": cname,
+            "role_title": "他山组织数字员工" if aid == "wuyuan" else f"{tname}数字员工",
+            "background": "他山社区" if owner_tid == "tashan" else tname,
+            "owner_type": "team",
+            "owner_id": owner_tid,
+            "owner_yu_number": owner_yu,
+            "owner_name": tname,
+            "visibility": "team",
+            "ai_policy": "strategy_a",
+            "citizen_token": f"tqa_{secrets.token_hex(24)}",
+            "status": "active",
+            "created_at": ts,
+            "updated_at": ts,
+        }
+        dirty = True
+
+    if dirty:
+        atomic_write_json(cf, {"version": 1, "citizens": citizens})
+        # Re-run ensure_yu_numbers so migrated agent IDs are stripped from 5-digit human map
+        ensure_yu_numbers(data_dir)
+    return {"version": 1, "citizens": citizens}
+
+
+def save_ai_citizens(data_dir: Path, store: dict[str, Any]) -> None:
+    atomic_write_json(data_dir / "ai_citizens.json", store)
+
+
+def is_citizen_owner_or_admin(data_dir: Path, user_account_id: str, user_role: str, citizen: dict[str, Any]) -> bool:
+    if not user_account_id or not citizen:
+        return False
+    if citizen.get("owner_type") == "human":
+        return str(citizen.get("owner_id") or "") == user_account_id
+    if citizen.get("owner_type") == "team":
+        if user_role == "admin":
+            return True
+        tstore = ensure_teams_store(data_dir)
+        trec = (tstore.get("teams") or {}).get(str(citizen.get("owner_id") or "")) or {}
+        mrec = (trec.get("members") or {}).get(user_account_id) or {}
+        return str(mrec.get("role") or "") in ("owner", "admin")
+    return False
+
+
+def can_see_citizen_card(data_dir: Path, fstore: dict[str, Any], viewer_id: str, citizen: dict[str, Any], viewer_role: str = "member") -> bool:
+    if not citizen or citizen.get("status") != "active":
+        return False
+    if is_citizen_owner_or_admin(data_dir, viewer_id, viewer_role, citizen):
+        return True
+    vis = str(citizen.get("visibility") or "team")
+    if vis == "public":
+        return True
+    if vis == "private":
+        return False
+    if citizen.get("owner_type") == "team":
+        tstore = ensure_teams_store(data_dir)
+        trec = (tstore.get("teams") or {}).get(str(citizen.get("owner_id") or "")) or {}
+        return viewer_id in (trec.get("members") or {})
+    if citizen.get("owner_type") == "human":
+        oid = str(citizen.get("owner_id") or "")
+        return are_friends(fstore, viewer_id, oid) or share_any_team(data_dir, viewer_id, oid)
+    return False
+
+
+def _user_in_team(data_dir: Path, account_id: str, team_id: str) -> bool:
+    if not account_id or not team_id:
+        return False
+    tstore = ensure_teams_store(data_dir)
+    trec = (tstore.get("teams") or {}).get(team_id) or {}
+    return account_id in (trec.get("members") or {})
 
 
 def ensure_friends_store(data_dir: Path) -> dict[str, Any]:
@@ -1096,6 +1274,53 @@ def can_message_peer(data_dir: Path, fstore: dict[str, Any], sender: str, recipi
         return True, ""
     if is_blocked_by(fstore, recipient, sender):
         return False, "对方已屏蔽来自你的传书"
+    citizens = (ensure_ai_citizens(data_dir).get("citizens") or {})
+    s_cit = citizens.get(sender)
+    r_cit = citizens.get(recipient)
+
+    if r_cit and r_cit.get("status") == "active":
+        r_vis = str(r_cit.get("visibility") or "team")
+        if r_cit.get("owner_type") == "human" and r_cit.get("owner_id") == sender:
+            return True, ""
+        if r_cit.get("owner_type") == "team":
+            rtid = str(r_cit.get("owner_id") or "")
+            if _user_in_team(data_dir, sender, rtid):
+                return True, ""
+            if s_cit and s_cit.get("owner_type") == "team" and s_cit.get("owner_id") == rtid:
+                return True, ""
+            if s_cit and s_cit.get("owner_type") == "human" and _user_in_team(data_dir, str(s_cit.get("owner_id") or ""), rtid):
+                return True, ""
+        if r_vis == "public":
+            return True, ""
+        if r_vis in ("team", "friends"):
+            eff_sender = str(s_cit.get("owner_id") or sender) if (s_cit and s_cit.get("owner_type") == "human") else sender
+            if r_cit.get("owner_type") == "human":
+                roid = str(r_cit.get("owner_id") or "")
+                if eff_sender == roid or are_friends(fstore, eff_sender, roid) or share_any_team(data_dir, eff_sender, roid):
+                    return True, ""
+            elif r_cit.get("owner_type") == "team":
+                if _user_in_team(data_dir, eff_sender, str(r_cit.get("owner_id") or "")):
+                    return True, ""
+        if are_friends(fstore, sender, recipient) or share_any_team(data_dir, sender, recipient):
+            return True, ""
+        return False, "该 AI 公民当前未向你开放传书权限"
+
+    if s_cit and s_cit.get("status") == "active":
+        if s_cit.get("owner_type") == "human":
+            soid = str(s_cit.get("owner_id") or "")
+            if recipient == soid or are_friends(fstore, soid, recipient) or share_any_team(data_dir, soid, recipient):
+                return True, ""
+        elif s_cit.get("owner_type") == "team":
+            if _user_in_team(data_dir, recipient, str(s_cit.get("owner_id") or "")):
+                return True, ""
+        # Always allow an AI citizen to reply to someone who previously messaged it
+        all_msgs = read_json(data_dir / "messages.json", {"messages": []}).get("messages") or []
+        if any(m.get("from_account_id") == recipient and m.get("to_account_id") == sender for m in all_msgs):
+            return True, ""
+        if are_friends(fstore, sender, recipient) or share_any_team(data_dir, sender, recipient):
+            return True, ""
+        return False, "AI 公民无权向该用户主动发送传书"
+
     if are_friends(fstore, sender, recipient):
         return True, ""
     if share_any_team(data_dir, sender, recipient):
@@ -1104,15 +1329,32 @@ def can_message_peer(data_dir: Path, fstore: dict[str, Any], sender: str, recipi
 
 
 def list_known_members(data_dir: Path) -> list[dict[str, str]]:
-    """Return deduplicated list of human members and digital employees known to this instance."""
+    """Return deduplicated list of human members and AI citizens known to this instance."""
     reg = read_json(data_dir / "registry.json", {"devices": {}}).get("devices") or {}
     users = read_json(data_dir / "users.json", {"users": {}}).get("users") or {}
     profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
+    citizens = (ensure_ai_citizens(data_dir).get("citizens") or {})
     yu_map = ensure_yu_numbers(data_dir)
     by_id: dict[str, dict[str, str]] = {}
+    for cid, c in citizens.items():
+        if c.get("status") != "active":
+            continue
+        by_id[cid] = {
+            "account_id": cid,
+            "name": str(c.get("name") or cid),
+            "kind": "agent",
+            "yu_number": str(c.get("yu_number") or ""),
+            "owner_type": str(c.get("owner_type") or "human"),
+            "owner_id": str(c.get("owner_id") or ""),
+            "owner_yu_number": str(c.get("owner_yu_number") or ""),
+            "owner_name": str(c.get("owner_name") or ""),
+            "role_title": str(c.get("role_title") or ""),
+            "background": str(c.get("background") or ""),
+            "visibility": str(c.get("visibility") or "team"),
+        }
     for meta in reg.values():
         aid = str(meta.get("account_id") or "").strip()
-        if not aid:
+        if not aid or aid in by_id:
             continue
         p = profiles.get(aid) or {}
         name = str(p.get("display_name") or meta.get("account_name") or aid).strip()
@@ -1390,11 +1632,20 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
             return sess
 
         def resolve_auth_account(self) -> tuple[str, str, str, str] | None:
-            """Authenticate via Bearer ingest_token or Session Cookie; return (account_id, display_name, member_type, device_name)."""
+            """Authenticate via Bearer (citizen_token tqa_... or ingest_token) or Session Cookie; return (account_id, display_name, member_type, device_name)."""
             auth = self.headers.get("Authorization", "")
             bearer = auth[7:].strip() if auth.startswith("Bearer ") else ""
             profiles = read_json(data_dir / "profiles.json", {"profiles": {}}).get("profiles") or {}
             if bearer:
+                # 1. Independent AI Citizen token (tqa_...)
+                cstore = ensure_ai_citizens(data_dir)
+                for cid, c in (cstore.get("citizens") or {}).items():
+                    if c.get("status") != "active":
+                        continue
+                    ctok = str(c.get("citizen_token") or "")
+                    if ctok and hmac.compare_digest(ctok, bearer):
+                        return (cid, str(c.get("name") or cid), "agent", f"AI 公民 #{c.get('yu_number') or ''}")
+                # 2. Device ingest_token
                 devs = read_json(registry_file, {"devices": {}}).get("devices") or {}
                 for meta in devs.values():
                     tok_val = str(meta.get("ingest_token") or "")
@@ -2052,7 +2303,33 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 if not ident:
                     self.send_json(401, {"error": "unauthorized"})
                     return
-                my_acct_id, _my_name, _my_kind, _my_dev = ident
+                caller_acct_id, _caller_name, caller_kind, _caller_dev = ident
+                user_sess = self.get_current_user()
+                caller_role = str((user_sess or {}).get("r") or "member")
+                citizens = (ensure_ai_citizens(data_dir).get("citizens") or {})
+                as_citizen_id = str((query.get("as_citizen") or [""])[0]).strip()
+                viewing_as_citizen = None
+                my_acct_id = caller_acct_id
+                if as_citizen_id:
+                    if caller_kind == "agent":
+                        self.send_json(403, {"error": "AI 公民令牌不可切换视角查看其他信箱"})
+                        return
+                    cit = citizens.get(as_citizen_id)
+                    if not cit or cit.get("status") != "active":
+                        self.send_json(404, {"error": "未找到该 AI 公民"})
+                        return
+                    if not is_citizen_owner_or_admin(data_dir, caller_acct_id, caller_role, cit):
+                        self.send_json(403, {"error": "仅维护者或团队管理员可查看该 AI 公民的对话"})
+                        return
+                    my_acct_id = as_citizen_id
+                    viewing_as_citizen = {
+                        "citizen_id": as_citizen_id,
+                        "yu_number": str(cit.get("yu_number") or ""),
+                        "name": str(cit.get("name") or as_citizen_id),
+                        "role_title": str(cit.get("role_title") or ""),
+                        "owner_type": str(cit.get("owner_type") or "human"),
+                        "owner_name": str(cit.get("owner_name") or ""),
+                    }
                 box = (query.get("box", ["inbox"])[0] or "inbox").strip().lower()
                 unread_only = (query.get("unread", ["0"])[0] or "0").strip().lower() in ("1", "true", "yes")
                 try:
@@ -2087,11 +2364,26 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 my_edges = (fstore.get("edges") or {}).get(my_acct_id) or {}
                 tstore = ensure_teams_store(data_dir)
                 teammate_ids: set[str] = set()
-                for trec in (tstore.get("teams") or {}).values():
+                my_team_ids: set[str] = set()
+                for tid, trec in (tstore.get("teams") or {}).items():
                     tm = trec.get("members") or {}
                     if my_acct_id in tm:
+                        my_team_ids.add(tid)
                         teammate_ids.update(k for k in tm.keys() if k != my_acct_id)
-                contact_ids = set(my_edges.keys()) | teammate_ids
+                my_ai_ids: set[str] = set()
+                team_ai_ids: set[str] = set()
+                for cid, c in citizens.items():
+                    if c.get("status") != "active" or cid == my_acct_id:
+                        continue
+                    if c.get("owner_type") == "human" and c.get("owner_id") == my_acct_id:
+                        my_ai_ids.add(cid)
+                    elif c.get("owner_type") == "team" and c.get("owner_id") in my_team_ids:
+                        team_ai_ids.add(cid)
+                    elif c.get("owner_type") == "human" and c.get("visibility") in ("team", "friends", "public"):
+                        oid = str(c.get("owner_id") or "")
+                        if oid in my_edges or oid in teammate_ids:
+                            team_ai_ids.add(cid)
+                contact_ids = set(my_edges.keys()) | teammate_ids | my_ai_ids | team_ai_ids
                 for m in all_msgs:
                     if m.get("to_account_id") == my_acct_id and m.get("from_account_id") and m.get("from_account_id") != my_acct_id:
                         contact_ids.add(str(m["from_account_id"]))
@@ -2104,7 +2396,12 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         continue
                     is_f = cid in my_edges
                     is_t = cid in teammate_ids
-                    rel = "both" if (is_f and is_t) else ("friend" if is_f else ("team" if is_t else "history"))
+                    if cid in my_ai_ids:
+                        rel = "my_ai"
+                    elif cid in team_ai_ids:
+                        rel = "team_ai"
+                    else:
+                        rel = "both" if (is_f and is_t) else ("friend" if is_f else ("team" if is_t else "history"))
                     c_unread = sum(1 for m in all_msgs if m.get("from_account_id") == cid and m.get("to_account_id") == my_acct_id and not m.get("read_at"))
                     c_last = max((str(m.get("created_at") or "") for m in all_msgs if (m.get("from_account_id") == cid and m.get("to_account_id") == my_acct_id) or (m.get("from_account_id") == my_acct_id and m.get("to_account_id") == cid)), default="")
                     contacts.append({
@@ -2112,22 +2409,105 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "name": cm["name"],
                         "kind": cm["kind"],
                         "yu_number": cm.get("yu_number", ""),
+                        "role_title": cm.get("role_title", ""),
+                        "owner_name": cm.get("owner_name", ""),
+                        "owner_type": cm.get("owner_type", ""),
+                        "owner_yu_number": cm.get("owner_yu_number", ""),
                         "relation": rel,
                         "ai_policy": str((my_edges.get(cid) or {}).get("ai_policy") or "strategy_a"),
                         "unread_count": c_unread,
                         "last_message_at": c_last,
                     })
-                contacts.sort(key=lambda c: (c["unread_count"] > 0, c["last_message_at"], c["name"].lower()), reverse=True)
+                contacts.sort(key=lambda c: (c["unread_count"] > 0, c["last_message_at"], c["relation"] == "my_ai", c["name"].lower()), reverse=True)
                 yu_map = ensure_yu_numbers(data_dir)
+                my_yu = yu_map.get(my_acct_id) or str((citizens.get(my_acct_id) or {}).get("yu_number") or "")
                 self.send_json(200, {
                     "ok": True,
                     "my_account_id": my_acct_id,
-                    "my_yu_number": yu_map.get(my_acct_id, ""),
+                    "my_yu_number": my_yu,
+                    "viewing_as_citizen": viewing_as_citizen,
                     "inbox_policy": my_policy,
                     "unread_count": unread_count,
                     "messages": filtered[:limit],
                     "members": all_members,
                     "contacts": contacts,
+                })
+                return
+            if path == "/api/citizens":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, my_kind, _my_dev = ident
+                if my_kind == "agent":
+                    self.send_json(403, {"error": "AI 公民令牌不可管理其他 AI 公民"})
+                    return
+                user_sess = self.get_current_user()
+                user_role = str((user_sess or {}).get("r") or "member")
+                yu_map = ensure_yu_numbers(data_dir)
+                team_nums = ensure_team_numbers(data_dir)
+                tstore = ensure_teams_store(data_dir)
+                citizens = (ensure_ai_citizens(data_dir).get("citizens") or {})
+                host = self.headers.get("Host") or "preview.tashan.ac.cn"
+                proto = self.headers.get("X-Forwarded-Proto") or "https"
+                base = (os.environ.get("PUBLIC_BASE_URL") or f"{proto}://{host}/quota/").rstrip("/")
+                ingest_url = f"{base}/api/ingest"
+
+                def _fmt_cit(c: dict[str, Any], include_secret: bool) -> dict[str, Any]:
+                    out = {
+                        "citizen_id": str(c.get("citizen_id") or ""),
+                        "yu_number": str(c.get("yu_number") or ""),
+                        "seq": int(c.get("seq") or 0),
+                        "name": str(c.get("name") or ""),
+                        "role_title": str(c.get("role_title") or ""),
+                        "background": str(c.get("background") or ""),
+                        "owner_type": str(c.get("owner_type") or "human"),
+                        "owner_id": str(c.get("owner_id") or ""),
+                        "owner_yu_number": str(c.get("owner_yu_number") or ""),
+                        "owner_name": str(c.get("owner_name") or ""),
+                        "visibility": str(c.get("visibility") or "team"),
+                        "ai_policy": str(c.get("ai_policy") or "strategy_a"),
+                        "status": str(c.get("status") or "active"),
+                        "can_manage": include_secret,
+                        "created_at": str(c.get("created_at") or ""),
+                    }
+                    if include_secret:
+                        tok = str(c.get("citizen_token") or "")
+                        out["citizen_token"] = tok
+                        out["bind_cmd"] = f'python3 ~/.tashan-quota/agent.py --server "{ingest_url}" --token "{tok}" --watch-inbox'
+                    return out
+
+                personal_list = []
+                team_list = []
+                for c in citizens.values():
+                    if c.get("status") != "active":
+                        continue
+                    if c.get("owner_type") == "human" and c.get("owner_id") == my_acct_id:
+                        personal_list.append(_fmt_cit(c, True))
+                    elif c.get("owner_type") == "team":
+                        tid = str(c.get("owner_id") or "")
+                        can_mgr = is_citizen_owner_or_admin(data_dir, my_acct_id, user_role, c)
+                        if can_mgr or _user_in_team(data_dir, my_acct_id, tid):
+                            team_list.append(_fmt_cit(c, can_mgr))
+                personal_list.sort(key=lambda x: x["yu_number"])
+                team_list.sort(key=lambda x: x["yu_number"])
+
+                manageable_teams = []
+                for tid, trec in (tstore.get("teams") or {}).items():
+                    mrec = (trec.get("members") or {}).get(my_acct_id) or {}
+                    if user_role == "admin" or str(mrec.get("role") or "") in ("owner", "admin"):
+                        manageable_teams.append({
+                            "team_id": tid,
+                            "team_name": str(trec.get("name") or tid),
+                            "team_yu_number": team_nums.get(tid, ""),
+                        })
+                self.send_json(200, {
+                    "ok": True,
+                    "my_account_id": my_acct_id,
+                    "my_yu_number": yu_map.get(my_acct_id, ""),
+                    "personal_citizens": personal_list,
+                    "team_citizens": team_list,
+                    "manageable_teams": manageable_teams,
                 })
                 return
             if path == "/api/friends":
@@ -2195,6 +2575,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     self.send_json(401, {"error": "unauthorized"})
                     return
                 my_acct_id, _my_name, _my_kind, _my_dev = ident
+                user_sess = self.get_current_user()
+                viewer_role = str((user_sess or {}).get("r") or "member")
                 q = str((query.get("q") or [""])[0]).strip()
                 if not q:
                     self.send_json(400, {"error": "请输入玉号或用户名"})
@@ -2207,6 +2589,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     self.send_json(404, {"error": f"未找到玉号或用户：{q}"})
                     return
                 fstore = ensure_friends_store(data_dir)
+                citizens = (ensure_ai_citizens(data_dir).get("citizens") or {})
                 tid = target["account_id"]
                 pending = any(
                     r.get("status") == "pending" and (
@@ -2215,17 +2598,45 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     )
                     for r in (fstore.get("requests") or [])
                 )
+                can_msg, _ = can_message_peer(data_dir, fstore, my_acct_id, tid)
+                ai_cards = []
+                if target["kind"] != "agent":
+                    for cid, c in citizens.items():
+                        if c.get("owner_type") == "human" and c.get("owner_id") == tid and can_see_citizen_card(data_dir, fstore, my_acct_id, c, viewer_role):
+                            c_ok, _ = can_message_peer(data_dir, fstore, my_acct_id, cid)
+                            ai_cards.append({
+                                "citizen_id": cid,
+                                "yu_number": str(c.get("yu_number") or ""),
+                                "name": str(c.get("name") or cid),
+                                "role_title": str(c.get("role_title") or ""),
+                                "background": str(c.get("background") or ""),
+                                "visibility": str(c.get("visibility") or "team"),
+                                "can_message": c_ok,
+                            })
+                    ai_cards.sort(key=lambda x: x["yu_number"])
+                user_card: dict[str, Any] = {
+                    "account_id": tid,
+                    "display_name": target["name"],
+                    "yu_number": target.get("yu_number", ""),
+                    "member_type": target["kind"],
+                    "is_self": tid == my_acct_id,
+                    "is_friend": are_friends(fstore, my_acct_id, tid),
+                    "can_message": can_msg,
+                    "request_pending": pending,
+                    "ai_citizens": ai_cards,
+                }
+                if target["kind"] == "agent":
+                    user_card.update({
+                        "role_title": target.get("role_title", ""),
+                        "background": target.get("background", ""),
+                        "owner_type": target.get("owner_type", ""),
+                        "owner_name": target.get("owner_name", ""),
+                        "owner_yu_number": target.get("owner_yu_number", ""),
+                        "visibility": target.get("visibility", "team"),
+                    })
                 self.send_json(200, {
                     "ok": True,
-                    "user": {
-                        "account_id": tid,
-                        "display_name": target["name"],
-                        "yu_number": target.get("yu_number", ""),
-                        "member_type": target["kind"],
-                        "is_self": tid == my_acct_id,
-                        "is_friend": are_friends(fstore, my_acct_id, tid),
-                        "request_pending": pending,
-                    },
+                    "user": user_card,
                 })
                 return
             self.send_json(404, {"error": "not_found"})
@@ -2244,7 +2655,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(400, {"error": "invalid_json"})
                 return
 
-            if path.startswith("/api/my/") or path.startswith("/api/teams/") or path.startswith("/api/friends/") or path in {"/api/messages", "/api/messages/read"}:
+            if path.startswith("/api/my/") or path.startswith("/api/teams/") or path.startswith("/api/friends/") or path.startswith("/api/citizens/") or path in {"/api/messages", "/api/messages/read"}:
                 # Cookie-backed writes share this guard. Native pet clients use
                 # JSON with a device bearer token but have no browser Origin.
                 if self.headers.get_content_type() != "application/json":
@@ -3673,6 +4084,142 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "marked": marked, "unread_count": remaining})
                 return
 
+            if path == "/api/citizens/create":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, my_name, my_kind, _my_dev = ident
+                if my_kind == "agent":
+                    self.send_json(403, {"error": "AI 公民令牌不可创建新的 AI 公民"})
+                    return
+                user_sess = self.get_current_user()
+                user_role = str((user_sess or {}).get("r") or "member")
+                owner_type = str(body.get("owner_type") or "human").strip().lower()
+                if owner_type not in ("human", "team"):
+                    self.send_json(400, {"error": "owner_type 仅支持 human 或 team"})
+                    return
+                cname = str(body.get("name") or "").strip()[:40]
+                role_title = str(body.get("role_title") or "").strip()[:120]
+                background = str(body.get("background") or "").strip()[:80]
+                visibility = str(body.get("visibility") or "team").strip().lower()
+                ai_policy = str(body.get("ai_policy") or "strategy_a").strip().lower()
+                if not cname:
+                    self.send_json(400, {"error": "请填写 AI 公民名称"})
+                    return
+                if visibility not in ("private", "friends", "team", "public"):
+                    self.send_json(400, {"error": "visibility 仅支持 private / friends / team / public"})
+                    return
+                if ai_policy not in ("strategy_a", "manual"):
+                    ai_policy = "strategy_a"
+                with _STORE_LOCK:
+                    cstore = ensure_ai_citizens(data_dir)
+                    citizens = cstore["citizens"]
+                    if owner_type == "human":
+                        yu_map = ensure_yu_numbers(data_dir)
+                        owner_id = my_acct_id
+                        owner_yu = yu_map.get(my_acct_id, "")
+                        owner_name = my_name
+                        if not owner_yu:
+                            self.send_json(400, {"error": "当前账号尚未分配人类玉号"})
+                            return
+                    else:
+                        owner_id = str(body.get("owner_team_id") or "").strip()
+                        tstore = ensure_teams_store(data_dir)
+                        trec = (tstore.get("teams") or {}).get(owner_id)
+                        if not trec:
+                            self.send_json(404, {"error": f"未找到团队：{owner_id}"})
+                            return
+                        mrec = (trec.get("members") or {}).get(my_acct_id) or {}
+                        if user_role != "admin" and str(mrec.get("role") or "") not in ("owner", "admin"):
+                            self.send_json(403, {"error": "仅团队管理员可创建团队数字员工"})
+                            return
+                        team_nums = ensure_team_numbers(data_dir)
+                        owner_yu = team_nums.get(owner_id, "")
+                        owner_name = str(trec.get("name") or owner_id)
+                    existing_seqs = [
+                        int(c.get("seq") or 0)
+                        for c in citizens.values()
+                        if c.get("owner_type") == owner_type and c.get("owner_id") == owner_id
+                    ]
+                    seq = max(existing_seqs, default=0) + 1
+                    if seq > 99:
+                        self.send_json(400, {"error": "单个主体最多支持 99 位 AI 公民（01–99）"})
+                        return
+                    yu_num = f"{owner_yu}{seq:02d}"
+                    cid = f"ai_{yu_num}"
+                    tok = f"tqa_{secrets.token_hex(24)}"
+                    ts = now_iso()
+                    rec = {
+                        "citizen_id": cid,
+                        "yu_number": yu_num,
+                        "seq": seq,
+                        "name": cname,
+                        "role_title": role_title or "个人智能体助手",
+                        "background": background,
+                        "owner_type": owner_type,
+                        "owner_id": owner_id,
+                        "owner_yu_number": owner_yu,
+                        "owner_name": owner_name,
+                        "visibility": visibility,
+                        "ai_policy": ai_policy,
+                        "citizen_token": tok,
+                        "status": "active",
+                        "created_at": ts,
+                        "updated_at": ts,
+                    }
+                    citizens[cid] = rec
+                    save_ai_citizens(data_dir, cstore)
+                host = self.headers.get("Host") or "preview.tashan.ac.cn"
+                proto = self.headers.get("X-Forwarded-Proto") or "https"
+                base = (os.environ.get("PUBLIC_BASE_URL") or f"{proto}://{host}/quota/").rstrip("/")
+                out = dict(rec)
+                out["bind_cmd"] = f'python3 ~/.tashan-quota/agent.py --server "{base}/api/ingest" --token "{tok}" --watch-inbox'
+                self.send_json(201, {"ok": True, "citizen": out})
+                return
+
+            if path == "/api/citizens/update":
+                ident = self.resolve_auth_account()
+                if not ident:
+                    self.send_json(401, {"error": "unauthorized"})
+                    return
+                my_acct_id, _my_name, my_kind, _my_dev = ident
+                if my_kind == "agent":
+                    self.send_json(403, {"error": "AI 公民令牌不可修改工牌配置"})
+                    return
+                user_sess = self.get_current_user()
+                user_role = str((user_sess or {}).get("r") or "member")
+                cid = str(body.get("citizen_id") or "").strip()
+                with _STORE_LOCK:
+                    cstore = ensure_ai_citizens(data_dir)
+                    cit = (cstore.get("citizens") or {}).get(cid)
+                    if not cit:
+                        self.send_json(404, {"error": "未找到该 AI 公民"})
+                        return
+                    if not is_citizen_owner_or_admin(data_dir, my_acct_id, user_role, cit):
+                        self.send_json(403, {"error": "仅维护者或团队管理员可修改该 AI 公民"})
+                        return
+                    if "name" in body and str(body.get("name") or "").strip():
+                        cit["name"] = str(body["name"]).strip()[:40]
+                    if "role_title" in body:
+                        cit["role_title"] = str(body["role_title"] or "").strip()[:120]
+                    if "background" in body:
+                        cit["background"] = str(body["background"] or "").strip()[:80]
+                    if "visibility" in body:
+                        vis = str(body["visibility"] or "").strip().lower()
+                        if vis in ("private", "friends", "team", "public"):
+                            cit["visibility"] = vis
+                    if "ai_policy" in body:
+                        pol = str(body["ai_policy"] or "").strip().lower()
+                        if pol in ("strategy_a", "manual"):
+                            cit["ai_policy"] = pol
+                    if body.get("rotate_token") is True:
+                        cit["citizen_token"] = f"tqa_{secrets.token_hex(24)}"
+                    cit["updated_at"] = now_iso()
+                    save_ai_citizens(data_dir, cstore)
+                self.send_json(200, {"ok": True, "citizen": cit})
+                return
+
             if path == "/api/friends/request":
                 ident = self.resolve_auth_account()
                 if not ident:
@@ -3991,6 +4538,7 @@ def main() -> int:
     data_dir.mkdir(parents=True, exist_ok=True)
     ensure_teams_store(data_dir)
     ensure_yu_numbers(data_dir)
+    ensure_ai_citizens(data_dir)
     secret = load_or_create_secret(data_dir / "session_secret.key")
     host = getattr(args, "host", "127.0.0.1")
     port = getattr(args, "port", 18791)

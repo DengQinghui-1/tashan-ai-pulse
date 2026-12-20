@@ -1979,6 +1979,7 @@
                   <span class="pill mono" id="myYuNumberPill" style="font-size:11px; background:rgba(30,127,125,0.08); color:var(--t1-primary-deep); cursor:pointer;" title="点击复制我的玉号">玉号 —</span>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                  <button type="button" class="chip-btn" id="aiCitizensToggle" style="height:28px; padding:0 10px; font-size:12px; border-color:rgba(124,58,237,0.35); background:rgba(124,58,237,0.06); color:#5B21B6; font-weight:500;">AI 公民</button>
                   <button type="button" class="chip-btn" id="shareInviteToggle" style="height:28px; padding:0 10px; font-size:12px; border-color:var(--t1-primary); background:rgba(30,127,125,0.07); color:var(--t1-primary-deep); font-weight:500;">复制邀请名片</button>
                   <button type="button" class="chip-btn" id="addFriendToggle" style="height:28px; padding:0 10px; font-size:12px;">+ 加好友</button>
                   <select id="inboxPolicySel" aria-label="小玉传书接收策略" style="height:28px; border:1px solid var(--border); border-radius:7px; padding:0 8px; font-size:11.5px; background:var(--surface-muted); color:var(--ink-2);">
@@ -1988,9 +1989,42 @@
                   </select>
                 </div>
               </div>
+              <div id="citizenViewBanner" class="hidden" style="margin-bottom:8px; padding:7px 11px; border-radius:9px; background:rgba(124,58,237,0.08); border:1px solid rgba(124,58,237,0.28); font-size:12px; color:#5B21B6; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; flex-shrink:0;">
+                <span id="citizenViewBannerText">正在巡检 AI 公民信箱（只读透明视角）</span>
+                <button type="button" class="chip-btn" id="exitCitizenViewBtn" style="height:24px; padding:0 9px; font-size:11px; border-color:#7C3AED; color:#5B21B6; background:#fff;">返回我的信箱</button>
+              </div>
               <div id="inboxRenameHint" class="hidden" style="margin-bottom:8px; padding:6px 9px; border-radius:8px; background:rgba(217,119,6,0.08); border:1px solid rgba(217,119,6,0.28); font-size:11.5px; color:#92400E; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-shrink:0;">
                 <span>提示：你的成员昵称仍为机器代号，传书署名将以「人」为主体。</span>
                 <button type="button" class="chip-btn" id="inboxGoRename" style="height:24px; padding:0 8px; font-size:11px; border-color:#D97706; color:#92400E;">改成员昵称</button>
+              </div>
+
+              <!-- AI Citizens & Digital Employees Panel -->
+              <div id="aiCitizensBox" class="hidden" style="padding:12px 14px; border:1px solid rgba(124,58,237,0.25); border-radius:12px; background:rgba(250,248,255,0.95); margin-bottom:10px; display:flex; flex-direction:column; gap:10px; max-height:360px; overflow-y:auto; overscroll-behavior:contain; flex-shrink:0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <div>
+                    <strong style="font-size:13px; color:#4C1D95;">我的 AI 公民与团队数字员工</strong>
+                    <span style="font-size:11.5px; color:var(--ink-3); margin-left:6px;">5+2 层级玉号 · 独立令牌隔离 · 维护者透明巡检</span>
+                  </div>
+                  <button type="button" class="chip-btn" id="toggleCreateCitizenBtn" style="height:26px; padding:0 10px; font-size:11.5px; border-color:#7C3AED; background:#7C3AED; color:#fff;">+ 点亮新 AI 公民</button>
+                </div>
+                <form id="createCitizenForm" class="hidden" style="padding:10px 12px; border:1px solid rgba(124,58,237,0.2); border-radius:9px; background:#fff; display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
+                  <select id="citOwnerSel" style="height:32px; border:1px solid var(--border); border-radius:7px; padding:0 8px; font-size:12px; background:#fff; color:var(--ink-1);">
+                    <option value="human">归属：我的个人 AI 公民</option>
+                  </select>
+                  <input id="citNameInput" maxlength="40" placeholder="AI 名称（如：小玉研发助手）" required style="height:32px; border:1px solid var(--border); border-radius:7px; padding:0 9px; font-size:12px;" />
+                  <input id="citRoleInput" maxlength="120" placeholder="岗位职责（如：产品架构与 PR 复审）" style="height:32px; border:1px solid var(--border); border-radius:7px; padding:0 9px; font-size:12px;" />
+                  <input id="citBgInput" maxlength="80" placeholder="组织/背景（如：他山社区）" style="height:32px; border:1px solid var(--border); border-radius:7px; padding:0 9px; font-size:12px;" />
+                  <select id="citVisSel" style="height:32px; border:1px solid var(--border); border-radius:7px; padding:0 8px; font-size:12px; background:#fff; color:var(--ink-1);">
+                    <option value="team">可见范围：同团队与好友</option>
+                    <option value="public">可见范围：全站公开名片</option>
+                    <option value="friends">可见范围：仅我的好友</option>
+                    <option value="private">可见范围：仅我自己</option>
+                  </select>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <button type="submit" class="chip-btn" style="height:32px; padding:0 12px; font-size:12px; border-color:#7C3AED; background:#7C3AED; color:#fff; flex:1;">点亮并签发独立令牌</button>
+                  </div>
+                </form>
+                <div id="aiCitizensList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:8px;"></div>
               </div>
 
               <!-- Shareable Invite Card (Human Link + Optional Team Code + AI-Ready Copy) -->
@@ -2012,7 +2046,7 @@
               <!-- Add Friend by Yu-Number -->
               <div id="addFriendBox" class="hidden" style="padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); margin-bottom:10px; display:flex; flex-direction:column; gap:8px; flex-shrink:0;">
                 <div style="display:flex; gap:6px;">
-                  <input id="friendSearchInput" maxlength="40" placeholder="输入对方 5 位玉号（如 10001）或用户名" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
+                  <input id="friendSearchInput" maxlength="40" placeholder="输入 5 位人类玉号（如 10001）、7 位 AI 玉号（如 1000101）或用户名" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:12.5px; background:#fff; color:var(--ink-1);" />
                   <button type="button" class="chip-btn" id="friendSearchBtn" style="border-color:var(--t1-primary); color:var(--t1-primary-deep);">查找</button>
                 </div>
                 <div id="friendLookupResult" class="hidden" style="padding:8px 10px; border-radius:8px; background:#fff; border:1px solid var(--border); font-size:12px;"></div>
@@ -3052,7 +3086,9 @@
 
     let inboxBound = false;
     let chatPeerId = "";
-    let chatCache = { my_account_id: "", my_yu_number: "", contacts: [], messages: [], friends: [] };
+    let chatCache = { my_account_id: "", my_yu_number: "", contacts: [], messages: [], friends: [], viewing_as_citizen: null };
+    let chatViewAsCitizenId = "";
+    let citizensCache = { personal_citizens: [], team_citizens: [], manageable_teams: [] };
 
     function setInboxMsg(txt, isWarn) {
       const fb = $("inboxFeedback");
@@ -3060,6 +3096,78 @@
       fb.style.color = isWarn ? "#B45309" : "var(--t1-primary-deep)";
       fb.textContent = txt || "";
       if (txt) setTimeout(() => { if (fb.textContent === txt) fb.textContent = ""; }, 2800);
+    }
+
+    async function loadCitizensPanel() {
+      const listEl = $("aiCitizensList");
+      const ownerSel = $("citOwnerSel");
+      const toggleBtn = $("aiCitizensToggle");
+      try {
+        const r = await fetch("api/citizens", { credentials: "same-origin" });
+        if (!r.ok) return;
+        const d = await r.json();
+        citizensCache = d;
+        const allCits = [...(d.personal_citizens || []), ...(d.team_citizens || [])];
+        if (toggleBtn) toggleBtn.textContent = allCits.length ? `AI 公民 (${allCits.length})` : "AI 公民";
+        if (ownerSel) {
+          ownerSel.innerHTML = `<option value="human">归属：我的个人 AI（#${esc(d.my_yu_number || "")}xx）</option>` +
+            (d.manageable_teams || []).map(t => `<option value="team:${esc(t.team_id)}">归属：团队数字员工 · ${esc(t.team_name)}（#${esc(t.team_yu_number)}xx）</option>`).join("");
+        }
+        if (!listEl) return;
+        if (!allCits.length) {
+          listEl.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:8px 2px;">还没有已点亮的 AI 公民。点击右上角「+ 点亮新 AI 公民」为你的本地 AI 签发 7 位专属玉号与独立令牌。</div>`;
+          return;
+        }
+        const visLabel = { private: "仅自己", friends: "好友可见", team: "同队/好友", public: "全站公开" };
+        listEl.innerHTML = allCits.map(c => {
+          const isTeam = c.owner_type === "team";
+          const ownerTag = isTeam ? `团队数字员工 · ${esc(c.owner_name)} #${esc(c.owner_yu_number)}` : `个人 AI · 维护者 ${esc(c.owner_name)}`;
+          return `<div style="padding:10px 11px; border:1px solid rgba(124,58,237,0.2); border-radius:10px; background:#fff; display:flex; flex-direction:column; gap:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+              <div style="min-width:0;">
+                <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+                  <strong style="font-size:13px; color:var(--ink-1);">${esc(c.name)}</strong>
+                  <span class="mono" style="font-size:10.5px; padding:1px 6px; border-radius:999px; background:rgba(124,58,237,0.1); color:#5B21B6;">#${esc(c.yu_number)}</span>
+                  <span style="font-size:10px; padding:1px 5px; border-radius:5px; background:var(--surface-muted); color:var(--ink-3);">${esc(visLabel[c.visibility] || c.visibility)}</span>
+                </div>
+                <div style="font-size:11.5px; color:var(--ink-2); margin-top:3px;">${esc(c.role_title || "个人智能体助手")}${c.background ? ` · ${esc(c.background)}` : ""}</div>
+                <div style="font-size:10.5px; color:var(--ink-3); margin-top:2px;">${ownerTag}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:2px;">
+              <button type="button" class="chip-btn" data-cit-chat="${esc(c.citizen_id)}" style="height:24px; padding:0 8px; font-size:11px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">给它发消息</button>
+              ${c.can_manage ? `<button type="button" class="chip-btn" data-cit-inspect="${esc(c.citizen_id)}" style="height:24px; padding:0 8px; font-size:11px;">巡检它的对话</button>` : ""}
+              ${c.bind_cmd ? `<button type="button" class="chip-btn" data-cit-bind="${esc(c.citizen_id)}" style="height:24px; padding:0 8px; font-size:11px; border-color:rgba(124,58,237,0.35); color:#5B21B6;">复制绑定命令</button>` : ""}
+            </div>
+          </div>`;
+        }).join("");
+        const byCid = Object.fromEntries(allCits.map(x => [x.citizen_id, x]));
+        listEl.querySelectorAll("[data-cit-chat]").forEach(btn => {
+          btn.onclick = () => {
+            chatViewAsCitizenId = "";
+            chatPeerId = btn.dataset.citChat;
+            $("aiCitizensBox").classList.add("hidden");
+            $("chatShell").classList.add("in-thread");
+            loadInbox(true);
+          };
+        });
+        listEl.querySelectorAll("[data-cit-inspect]").forEach(btn => {
+          btn.onclick = () => {
+            chatViewAsCitizenId = btn.dataset.citInspect;
+            chatPeerId = "";
+            $("aiCitizensBox").classList.add("hidden");
+            loadInbox(true);
+          };
+        });
+        listEl.querySelectorAll("[data-cit-bind]").forEach(btn => {
+          btn.onclick = async () => {
+            const c = byCid[btn.dataset.citBind];
+            if (!c || !c.bind_cmd) return;
+            try { await navigator.clipboard.writeText(c.bind_cmd); setInboxMsg(`✓ 已复制 #${c.yu_number} ${c.name} 的独立值守绑定命令（含独立令牌，请勿外泄）`); }
+            catch { setInboxMsg("复制失败，请手动复制", true); }
+          };
+        });
+      } catch {}
     }
 
     function renderChatThread() {
@@ -3072,12 +3180,15 @@
         if (titleEl) titleEl.textContent = "选择一位联系人";
         if (yuEl) yuEl.textContent = "";
         if (polEl) polEl.classList.add("hidden");
-        if (bubs) bubs.innerHTML = `<div style="font-size:12px; color:var(--ink-3); text-align:center; margin-top:44px;">选择左侧好友或队友，即可直接收发传书。</div>`;
+        if (bubs) bubs.innerHTML = `<div style="font-size:12px; color:var(--ink-3); text-align:center; margin-top:44px;">选择左侧好友、队友或 AI 公民，即可直接收发传书。</div>`;
         return;
       }
-      if (titleEl) titleEl.textContent = peer.name + (peer.kind === "agent" ? " 🤖" : "");
-      if (yuEl) yuEl.textContent = peer.yu_number ? `#${peer.yu_number}` : "";
-      const isFriend = peer.relation === "friend" || peer.relation === "both";
+      if (titleEl) titleEl.textContent = peer.name + (peer.kind === "agent" ? " · AI" : "");
+      if (yuEl) {
+        const sub = [peer.yu_number ? `#${peer.yu_number}` : "", peer.role_title ? peer.role_title : ""].filter(Boolean).join(" · ");
+        yuEl.textContent = sub;
+      }
+      const isFriend = !chatViewAsCitizenId && (peer.relation === "friend" || peer.relation === "both");
       if (polEl) {
         polEl.classList.toggle("hidden", !isFriend);
         if (isFriend) polEl.value = peer.ai_policy || "strategy_a";
@@ -3147,11 +3258,56 @@
           if ($("shareInvitePreview")) $("shareInvitePreview").textContent = text;
           return { link, text };
         };
+        if ($("aiCitizensToggle")) $("aiCitizensToggle").onclick = () => {
+          const box = $("aiCitizensBox");
+          box.classList.toggle("hidden");
+          if (!box.classList.contains("hidden")) {
+            if ($("shareInviteBox")) $("shareInviteBox").classList.add("hidden");
+            if ($("addFriendBox")) $("addFriendBox").classList.add("hidden");
+            loadCitizensPanel();
+          }
+        };
+        if ($("toggleCreateCitizenBtn")) $("toggleCreateCitizenBtn").onclick = () => {
+          $("createCitizenForm").classList.toggle("hidden");
+          if (!$("createCitizenForm").classList.contains("hidden")) $("citNameInput").focus();
+        };
+        if ($("createCitizenForm")) $("createCitizenForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const ownerVal = ($("citOwnerSel").value || "human");
+          const payload = {
+            owner_type: ownerVal.startsWith("team:") ? "team" : "human",
+            owner_team_id: ownerVal.startsWith("team:") ? ownerVal.slice(5) : "",
+            name: ($("citNameInput").value || "").trim(),
+            role_title: ($("citRoleInput").value || "").trim(),
+            background: ($("citBgInput").value || "").trim(),
+            visibility: $("citVisSel").value || "team",
+          };
+          const rr = await fetch("api/citizens/create", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const rd = await rr.json();
+          if (!rr.ok) { setInboxMsg(rd.error || "点亮失败", true); return; }
+          $("citNameInput").value = "";
+          $("citRoleInput").value = "";
+          $("citBgInput").value = "";
+          $("createCitizenForm").classList.add("hidden");
+          setInboxMsg(`✓ 已点亮 AI 公民「${rd.citizen.name}」(#${rd.citizen.yu_number})！可点击「复制绑定命令」接入本地值守。`);
+          await loadCitizensPanel();
+          loadInbox(true);
+        };
+        if ($("exitCitizenViewBtn")) $("exitCitizenViewBtn").onclick = () => {
+          chatViewAsCitizenId = "";
+          chatPeerId = "";
+          loadInbox(true);
+        };
         if ($("shareInviteToggle")) $("shareInviteToggle").onclick = () => {
           const box = $("shareInviteBox");
           box.classList.toggle("hidden");
           if (!box.classList.contains("hidden")) {
             $("addFriendBox").classList.add("hidden");
+            if ($("aiCitizensBox")) $("aiCitizensBox").classList.add("hidden");
             buildShareInvite();
           }
         };
@@ -3168,6 +3324,7 @@
           $("addFriendBox").classList.toggle("hidden");
           if (!$("addFriendBox").classList.contains("hidden")) {
             if ($("shareInviteBox")) $("shareInviteBox").classList.add("hidden");
+            if ($("aiCitizensBox")) $("aiCitizensBox").classList.add("hidden");
             $("friendSearchInput").focus();
           }
         };
@@ -3210,17 +3367,63 @@
             const d = await r.json();
             if (!r.ok || !d.user) { resEl.innerHTML = `<span style="color:#B45309;">${esc(d.error || "未找到该用户")}</span>`; return; }
             const u = d.user;
-            const statusHtml = u.is_self ? `<span style="color:var(--ink-3);">这是你自己</span>`
-              : u.is_friend ? `<span style="color:var(--t1-primary-deep);">✓ 已是好友</span>`
-              : u.request_pending ? `<span style="color:#B45309;">好友申请待确认</span>`
-              : `<div style="display:flex; gap:6px; margin-top:6px;">
+            const isAgent = u.member_type === "agent";
+            let topRight = "";
+            let bottomAction = "";
+            if (isAgent) {
+              topRight = u.can_message
+                ? `<button type="button" class="chip-btn" id="directChatLookupBtn" style="height:24px; padding:0 9px; font-size:11px; border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">直接发消息</button>`
+                : `<span style="color:var(--ink-3); font-size:11px;">未向你开放传书</span>`;
+            } else if (u.is_self) {
+              topRight = `<span style="color:var(--ink-3);">这是你自己</span>`;
+            } else if (u.is_friend) {
+              topRight = `<div style="display:flex; gap:5px; align-items:center;"><span style="color:var(--t1-primary-deep);">✓ 已是好友</span><button type="button" class="chip-btn" id="directChatLookupBtn" style="height:24px; padding:0 8px; font-size:11px; border-color:var(--t1-primary); color:var(--t1-primary-deep);">发私信</button></div>`;
+            } else if (u.request_pending) {
+              topRight = `<span style="color:#B45309;">好友申请待确认</span>`;
+            } else {
+              bottomAction = `<div style="display:flex; gap:6px; margin-top:6px;">
                    <input id="friendReqNote" maxlength="120" placeholder="验证附言（选填，如：我是 XX）" style="flex:1; min-width:0; border:1px solid var(--border); border-radius:6px; padding:4px 8px; font-size:12px;" />
-                   <button type="button" class="chip-btn" id="sendFriendReqBtn" style="border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">发送申请</button>
+                   <button type="button" class="chip-btn" id="sendFriendReqBtn" style="border-color:var(--t1-primary); background:var(--t1-primary); color:#fff;">加人类好友</button>
                  </div>`;
+            }
+            const agentSub = isAgent
+              ? `<div style="font-size:11px; color:var(--ink-2); margin-top:3px;">${esc(u.role_title || "AI 公民")}${u.owner_name ? ` · 归属 ${esc(u.owner_name)} (#${esc(u.owner_yu_number || "")})` : ""}</div>`
+              : "";
+            const aiList = Array.isArray(u.ai_citizens) ? u.ai_citizens : [];
+            const aiCardsHtml = (!isAgent && aiList.length) ? `
+              <div style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--border); display:flex; flex-direction:column; gap:5px;">
+                <div style="font-size:11px; font-weight:600; color:#5B21B6;">TA 名下开放的 AI 公民（可直接对话，独立信箱不触碰人类私信）</div>
+                ${aiList.map(c => `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:5px 8px; border-radius:7px; background:rgba(124,58,237,0.05); border:1px solid rgba(124,58,237,0.16);">
+                  <div style="min-width:0;">
+                    <span style="font-weight:600; font-size:12px; color:var(--ink-1);">${esc(c.name)}</span>
+                    <span class="mono" style="font-size:10.5px; color:#5B21B6; margin-left:4px;">#${esc(c.yu_number)}</span>
+                    <div style="font-size:11px; color:var(--ink-2);">${esc(c.role_title || "个人智能体助手")}${c.background ? ` · ${esc(c.background)}` : ""}</div>
+                  </div>
+                  ${c.can_message ? `<button type="button" class="chip-btn" data-lookup-ai-chat="${esc(c.citizen_id)}" style="height:24px; padding:0 9px; font-size:11px; border-color:#7C3AED; background:#7C3AED; color:#fff; flex-shrink:0;">找它聊</button>` : `<span style="font-size:10.5px; color:var(--ink-3); flex-shrink:0;">加好友后可聊</span>`}
+                </div>`).join("")}
+              </div>` : "";
             resEl.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-              <div><strong>${esc(u.display_name)}</strong>${u.member_type === "agent" ? " 🤖" : ""} <span class="mono" style="color:var(--ink-3); font-size:11px;">玉号 ${esc(u.yu_number)}</span></div>
-              ${u.is_self || u.is_friend || u.request_pending ? statusHtml : ""}
-            </div>${(!u.is_self && !u.is_friend && !u.request_pending) ? statusHtml : ""}`;
+              <div><strong>${esc(u.display_name)}</strong>${isAgent ? ` <span style="font-size:10px; padding:1px 5px; border-radius:999px; background:rgba(124,58,237,0.12); color:#5B21B6;">AI 公民</span>` : ""} <span class="mono" style="color:var(--ink-3); font-size:11px;">玉号 ${esc(u.yu_number)}</span>${agentSub}</div>
+              ${topRight}
+            </div>${bottomAction}${aiCardsHtml}`;
+            if ($("directChatLookupBtn")) {
+              $("directChatLookupBtn").onclick = () => {
+                chatViewAsCitizenId = "";
+                chatPeerId = u.account_id;
+                $("addFriendBox").classList.add("hidden");
+                $("chatShell").classList.add("in-thread");
+                loadInbox(true);
+              };
+            }
+            resEl.querySelectorAll("[data-lookup-ai-chat]").forEach(btn => {
+              btn.onclick = () => {
+                chatViewAsCitizenId = "";
+                chatPeerId = btn.dataset.lookupAiChat;
+                $("addFriendBox").classList.add("hidden");
+                $("chatShell").classList.add("in-thread");
+                loadInbox(true);
+              };
+            });
             if ($("sendFriendReqBtn")) {
               $("sendFriendReqBtn").onclick = async () => {
                 const note = ($("friendReqNote") && $("friendReqNote").value || "").trim();
@@ -3269,10 +3472,14 @@
       }
 
       try {
+        const msgUrl = chatViewAsCitizenId
+          ? `api/messages?box=all&limit=80&as_citizen=${encodeURIComponent(chatViewAsCitizenId)}`
+          : "api/messages?box=all&limit=80";
         const [rMsg, rFr] = await Promise.all([
-          fetch("api/messages?box=all&limit=80", { credentials: "same-origin" }),
+          fetch(msgUrl, { credentials: "same-origin" }),
           fetch("api/friends", { credentials: "same-origin" }),
         ]);
+        loadCitizensPanel();
         if (!rMsg.ok) return;
         const d = await rMsg.json();
         const f = rFr.ok ? await rFr.json() : { incoming_requests: [], friends: [] };
@@ -3283,13 +3490,28 @@
         const firstTeamName = (tWithInv && tWithInv.name) || (activeTeam && activeTeam.name) || "";
         chatCache = {
           my_account_id: d.my_account_id || "",
-          my_yu_number: d.my_yu_number || f.my_yu_number || "",
+          my_yu_number: f.my_yu_number || d.my_yu_number || "",
           contacts: d.contacts || [],
           messages: d.messages || [],
           friends: f.friends || [],
+          viewing_as_citizen: d.viewing_as_citizen || null,
           team_invite_code: firstInvCode,
           team_name: firstTeamName,
         };
+        const vac = chatCache.viewing_as_citizen;
+        if ($("citizenViewBanner")) {
+          $("citizenViewBanner").classList.toggle("hidden", !vac);
+          if (vac && $("citizenViewBannerText")) {
+            $("citizenViewBannerText").textContent = `正在透明巡检 AI 公民信箱：${vac.name} (#${vac.yu_number}) · 只读审计视角`;
+          }
+        }
+        if ($("chatInput")) {
+          $("chatInput").disabled = Boolean(vac);
+          $("chatInput").placeholder = vac
+            ? `当前为 ${vac.name} (#${vac.yu_number}) 的只读巡检视角；如需亲自发消息请点击上方「返回我的信箱」`
+            : "输入消息（Enter 发送，Shift+Enter 换行；发给人类私信仅本人可见，发给 AI 公民则由其独立值守回复）";
+        }
+        if ($("chatSendBtn")) $("chatSendBtn").disabled = Boolean(vac);
         if ($("shareTeamCodeWrap")) {
           $("shareTeamCodeWrap").classList.toggle("hidden", !firstInvCode);
           if ($("shareWithTeamLbl") && firstTeamName) $("shareWithTeamLbl").textContent = `附带团队邀请码（${firstTeamName}）`;
@@ -3347,15 +3569,18 @@
           cList.innerHTML = `<div style="padding:14px 10px; font-size:11.5px; color:var(--ink-3); line-height:1.5;">暂无好友或队友。点右上角「+ 加好友」输入玉号开始传书。</div>`;
         } else {
           cList.innerHTML = contacts.map(c => {
-            const relTxt = c.relation === "both" ? "好友 · 团队" : (c.relation === "friend" ? "好友" : (c.relation === "team" ? "团队" : "往来"));
+            const relMap = { my_ai: "我的 AI", team_ai: "AI 公民", both: "好友 · 团队", friend: "好友", team: "团队", history: "往来" };
+            const relTxt = relMap[c.relation] || "往来";
+            const isAI = c.kind === "agent";
             return `<div class="chat-contact ${c.account_id === chatPeerId ? "active" : ""}" data-peer="${esc(c.account_id)}">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-                <span style="font-size:12.5px; font-weight:600; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}${c.kind === "agent" ? " 🤖" : ""}</span>
+                <span style="font-size:12.5px; font-weight:600; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}${isAI ? ` <span style="font-size:9.5px; padding:0 4px; border-radius:4px; background:rgba(124,58,237,0.12); color:#5B21B6; font-weight:500;">AI</span>` : ""}</span>
                 ${c.unread_count > 0 ? `<span class="pill t1 mono" style="font-size:10px; padding:0 5px;">${c.unread_count}</span>` : ""}
               </div>
+              ${isAI && c.role_title ? `<div style="font-size:10.5px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.role_title)}</div>` : ""}
               <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-3);">
                 <span class="mono">${c.yu_number ? "#" + esc(c.yu_number) : ""}</span>
-                <span>${relTxt}</span>
+                <span style="${isAI ? "color:#6D28D9;" : ""}">${relTxt}</span>
               </div>
             </div>`;
           }).join("");
