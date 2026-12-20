@@ -2491,7 +2491,11 @@
           <a class="pub-pill-btn" href="downloads/TashanStone-Windows-x64.exe" download>⊞ Windows (.exe)</a>
           <a class="pub-pill-btn" href="downloads/TashanStone-Linux.tar.gz" download>⌘ Linux (.tar.gz)</a>
         </div>
-        <div style="font-size:12px; font-weight:600; color:var(--ink); margin-bottom:6px;">或交给本地 AI 一键完成接入：</div>
+        <div id="ssoLocalDevice" class="hidden">
+          <p>已有小玉账号请先认领。每台新电脑只需生成一次令牌，请在本机填写，勿发给助手。</p>
+          <button type="button" class="chip-btn" id="createLocalDevice">生成本机设备令牌</button>
+        </div>
+        <div style="font-size:12px; font-weight:600; color:var(--ink); margin-bottom:6px;">请本地 AI 协助安装</div>
         <div class="pub-prompt-box" id="addDevLocalAiPrompt" style="font-size:12px; margin:0 0 8px;"></div>
         <div style="display:flex; align-items:center; gap:8px;">
           <button type="button" class="chip-btn" id="copyLocalAiPromptBtn">复制给 AI 的接入指令</button>
@@ -4955,6 +4959,7 @@
     }
     if ($("openAddDeviceBtn")) $("openAddDeviceBtn").onclick = () => {
       setAddDevTab("cloud");
+      $("ssoLocalDevice").classList.toggle("hidden", !state.ssoEnabled);
       if ($("addDevFeedback")) $("addDevFeedback").textContent = "";
       if ($("addDeviceModal")) $("addDeviceModal").classList.remove("hidden");
     };
@@ -4965,7 +4970,23 @@
       if (b) setAddDevTab(b.dataset.adddev);
     };
     if ($("copyCloudAiPromptBtn")) $("copyCloudAiPromptBtn").onclick = () => copyWithMsg(CLOUD_EXT_AI_PROMPT, $("addDevFeedback"), "✓ 已复制，直接发给你的本地 AI 即可自动下载解压");
-    if ($("copyLocalAiPromptBtn")) $("copyLocalAiPromptBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("addDevLocalFeedback"), "✓ 已复制，直接发给你的本地 AI 即可一键接入");
+    if ($("copyLocalAiPromptBtn")) $("copyLocalAiPromptBtn").onclick = () => copyWithMsg(AI_INSTALL_PROMPT, $("addDevLocalFeedback"), "✓ 已复制安装指令");
+    $("createLocalDevice").onclick = async () => {
+      const btn = $("createLocalDevice");
+      btn.disabled = true;
+      try {
+        const r = await fetch("api/my/connect-local-device", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" }, body: "{}",
+        });
+        const d = await r.json();
+        if (!r.ok || !d.ok) { alert(d.error || "设备创建失败"); return; }
+        $("addDeviceModal").classList.add("hidden");
+        showInstallModal(d.device.device_name, d.device.ingest_token);
+        fetchDashboard();
+      } catch { alert("未能确认结果，请刷新设备列表核对。"); }
+      finally { btn.disabled = false; }
+    };
     if ($("addDevCloudQuickBtn")) $("addDevCloudQuickBtn").onclick = async () => {
       const btn = $("addDevCloudQuickBtn");
       btn.disabled = true;

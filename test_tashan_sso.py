@@ -265,6 +265,16 @@ class TestTashanSSOAndConfirmPassword(unittest.TestCase):
         self.assertEqual(self._req(c_sso, "/api/me")[0], 401)
         self._login_sso(c_sso)
         self.assertEqual(self._req(c_sso, "/api/me")[1], me2)
+        connect = "/api/my/connect-local-device"
+        self.assertEqual(self._req(self._client(), connect, {})[0], 401)
+        self.assertEqual(self._req(c_sso, connect, {"account_id": "another"})[0], 400)
+        before = users_file.read_bytes()
+        st, result, _ = self._req(c_sso, connect, {})
+        self.assertEqual(st, 200)
+        device = result["device"]
+        self.assertEqual(device["account_id"], me2["account_id"])
+        self.assertTrue(device["ingest_token"].startswith("tq_"))
+        self.assertEqual(users_file.read_bytes(), before)
         self.proc.terminate()
         logs, _ = self.proc.communicate(timeout=3)
         self.assertNotIn(b"code_xyz", logs)

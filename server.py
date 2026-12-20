@@ -1495,7 +1495,9 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         return
                     site = cfg["origin"] + cfg["basePath"] + "/"
                     body = (f"# 他山之石（小玉）\n\n请本人打开 [他山之石]({site})，使用他山统一账号登录。"
-                            "如有旧账号，请先认领，再在工作台接入设备。请勿向助手提供账号密码或登录凭据。\n").encode("utf-8")
+                            "如有旧账号，请先认领。进入工作台，选择「添加设备」→「本地电脑设备」→「生成本机设备令牌」。\n\n"
+                            f"在本机审查 [agent.py]({site}agent.py)，确认采集内容后，使用上报地址 `{site}api/ingest` 和本人设备令牌配置采集器。"
+                            "请本人在本机填写令牌，不要把密码、Cookie 或设备令牌发给助手。\n").encode("utf-8")
                 else:
                     body = render_join_markdown(base).encode("utf-8")
                 self.send_response(200)
@@ -2745,6 +2747,35 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         self.send_json(500, {"error": "无法保存成员资料，请联系维护者检查数据文件"})
                         return
                 self.send_json(200, {"ok": True, "display_name": name})
+                return
+
+            if path == "/api/my/connect-local-device":
+                user = self.get_current_user()
+                if not user or not user.get("sid"):
+                    self.send_json(401, {"error": "请先使用他山账号登录"})
+                    return
+                if body != {}:
+                    self.send_json(400, {"error": "设备只能绑定到当前账号"})
+                    return
+                with _STORE_LOCK:
+                    member = (read_json(users_file, {}).get("users") or {}).get(user["u"]) or {}
+                    aid = member.get("account_id")
+                    links = read_json(data_dir / "sso_links.json", {}).get("by_sub") or {}
+                    if not aid or links.get(user["sub"]) != aid:
+                        self.send_json(409, {"error": "账号关联已变更，请重新登录"})
+                        return
+                    reg = read_json(registry_file, {"devices": {}})
+                    devices = reg.setdefault("devices", {})
+                    device_id = "local-" + secrets.token_hex(12)
+                    device = {
+                        "device_id": device_id, "device_name": "本地电脑-" + device_id[-4:],
+                        "account_id": aid, "account_name": member_label(data_dir, member, user["u"]),
+                        "member_type": "human", "ingest_token": "tq_" + secrets.token_urlsafe(24),
+                        "created_at": now_iso(),
+                    }
+                    devices[device_id] = device
+                    atomic_write_json(registry_file, reg)
+                self.send_json(200, {"ok": True, "device": device})
                 return
 
             if path == "/api/my/connect-cloud-device":
