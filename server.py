@@ -4254,10 +4254,14 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 visibility = str(body.get("visibility") or "team").strip().lower()
                 if visibility not in ("private", "friends", "team", "public"):
                     visibility = "team"
-                try:
-                    ttl_min = max(5, min(1440, int(body.get("ttl_minutes") or 30)))
-                except (TypeError, ValueError):
-                    ttl_min = 30
+                never_expire = body.get("never_expire") is True or str(body.get("ttl_minutes")).strip() == "0"
+                if never_expire:
+                    ttl_min = 0
+                else:
+                    try:
+                        ttl_min = max(5, min(1440, int(body.get("ttl_minutes") or 30)))
+                    except (TypeError, ValueError):
+                        ttl_min = 30
                 with _STORE_LOCK:
                     if owner_type == "human":
                         yu_map = ensure_yu_numbers(data_dir)
@@ -4288,8 +4292,12 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     invs = inv_store.setdefault("invites", {})
                     code = "DE-" + secrets.token_hex(4).upper()
                     now_ts = time.time()
-                    exp_ts = now_ts + ttl_min * 60
-                    exp_iso = datetime.fromtimestamp(exp_ts, CST).isoformat(timespec="seconds")
+                    if ttl_min == 0:
+                        exp_ts = None
+                        exp_iso = "never"
+                    else:
+                        exp_ts = now_ts + ttl_min * 60
+                        exp_iso = datetime.fromtimestamp(exp_ts, CST).isoformat(timespec="seconds")
                     inv_rec = {
                         "code": code,
                         "owner_type": owner_type,
@@ -4309,10 +4317,11 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "claimed_citizen_id": None,
                     }
                     invs[code] = inv_rec
-                    # Prune expired/used entries older than 7 days
+                    # Prune expired entries older than 7 days (never prune non-expiring unused invites)
                     cutoff = now_ts - 7 * 86400
                     for k in list(invs.keys()):
-                        if float(invs[k].get("expires_at_ts") or 0) < cutoff:
+                        ets = invs[k].get("expires_at_ts")
+                        if ets is not None and float(ets) < cutoff:
                             invs.pop(k, None)
                     atomic_write_json(inv_file, inv_store)
                 host = self.headers.get("Host") or "preview.tashan.ac.cn"
@@ -4320,7 +4329,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 base = (os.environ.get("PUBLIC_BASE_URL") or f"{proto}://{host}/quota/").rstrip("/")
                 who = f"@{preset_name} " if preset_name else ""
                 role_phrase = f"作为{owner_name}（#{owner_yu}）的数字员工" if owner_type == "team" else f"作为 {owner_name}（#{owner_yu}）的个人 AI 公民"
-                prompt_text = f"{who}请阅读 {base}/agent-join.md 并使用一次性入职码 {code} 完成入职，登记{role_phrase}，开启本机 AI 用量上报与小玉传书。（入职码 {ttl_min} 分钟内有效、用完即焚）"
+                exp_hint = "永不过期、用完即焚" if ttl_min == 0 else f"{ttl_min} 分钟内有效、用完即焚"
+                prompt_text = f"{who}请阅读 {base}/agent-join.md 并使用一次性入职码 {code} 完成入职，登记{role_phrase}，开启本机 AI 用量上报与小玉传书。（入职码{exp_hint}）"
                 self.send_json(201, {
                     "ok": True,
                     "invite": {
@@ -4352,7 +4362,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     inv_store = read_json(inv_file, {"invites": {}})
                     invs = inv_store.get("invites") or {}
                     inv = invs.get(code)
-                    if not inv or inv.get("used") or float(inv.get("expires_at_ts") or 0) < now_ts:
+                    if not inv or inv.get("used") or (inv.get("expires_at_ts") is not None and float(inv.get("expires_at_ts") or 0) < now_ts):
                         hist.append(now_ts)
                         _LOGIN_FAILS[f"cit_claim:{ip}"] = hist
                         self.send_json(403, {"error": "入职码无效、已过期或已被使用，请向管理员重新获取"})
