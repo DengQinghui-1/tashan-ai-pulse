@@ -29,6 +29,8 @@ import unicodedata
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+import shoushu
+
 
 CST = timezone(timedelta(hours=8))
 APP_DIR = Path(__file__).resolve().parent
@@ -1422,6 +1424,67 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if path in ("/shoushu", "/shoushu/"):
+                spath = APP_DIR / "shoushu.html"
+                if not spath.is_file():
+                    self.send_json(404, {"error": "not_found"})
+                    return
+                body = spath.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if path.startswith("/api/shoushu/img/"):
+                fname = path[len("/api/shoushu/img/"):]
+                if re.fullmatch(r"img_[a-z0-9_]+\.(png|jpg|webp|gif)", fname):
+                    ipath = data_dir / "shoushu" / "uploads" / fname
+                    if ipath.is_file():
+                        ext = ipath.suffix.lower()
+                        ctype = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}.get(ext, "application/octet-stream")
+                        body = ipath.read_bytes()
+                        self.send_response(200)
+                        self.send_common_headers()
+                        self.send_header("Content-Type", ctype)
+                        self.send_header("Cache-Control", "public, max-age=86400")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                self.send_json(404, {"error": "not_found"})
+                return
+            if path == "/api/shoushu/posts":
+                qs = parse_qs(urlparse(self.path).query)
+                filt = (qs.get("filter") or ["all"])[0]
+                user = self.get_current_user()
+                viewer_acct = ""
+                viewer_name = ""
+                viewer_teams: list[dict[str, Any]] = []
+                if user:
+                    uname = str(user.get("u") or "").lower()
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    urec = ureg.get(uname) or {}
+                    viewer_acct = str(urec.get("account_id") or "")
+                    viewer_name = str(urec.get("display_name") or user.get("name") or uname)
+                    if viewer_acct:
+                        viewer_teams = get_account_teams(data_dir, viewer_acct)
+                team_ids = {t["id"] for t in viewer_teams}
+                posts = shoushu.list_visible_posts(data_dir, viewer_acct, team_ids, visibility_filter=filt)
+                self.send_json(200, {
+                    "ok": True,
+                    "posts": posts,
+                    "viewer": {
+                        "authenticated": bool(user),
+                        "account_id": viewer_acct,
+                        "display_name": viewer_name,
+                        "role": str((user or {}).get("role") or ""),
+                        "teams": viewer_teams,
+                    },
+                })
+                return
             if path == "/api/pet-release":
                 ver_file = APP_DIR / "pet" / "VERSION"
                 pet_ver = "3.1.0"
@@ -1540,7 +1603,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
         def do_POST(self) -> None:
             path = urlparse(self.path).path
             length = int(self.headers.get("Content-Length") or 0)
-            if length > 262_144:
+            max_len = 7_500_000 if path == "/api/shoushu/upload-image" else 262_144
+            if length > max_len:
                 self.send_json(413, {"error": "payload_too_large"})
                 return
             raw_body = self.rfile.read(length) if length > 0 else b"{}"
@@ -2358,6 +2422,100 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_json(200, {"ok": True, "account_id": my_acct, "status_text": status_text})
                 return
 
+            if path in ("/api/shoushu/audit", "/api/shoushu/posts", "/api/shoushu/comments", "/api/shoushu/upload-image", "/api/shoushu/delete"):
+                auth = self.headers.get("Authorization", "")
+                bearer = auth[7:].strip() if auth.startswith("Bearer ") else ""
+                actor_acct = ""
+                actor_name = ""
+                actor_is_admin = False
+                if bearer:
+                    devs = read_json(registry_file, {"devices": {}}).get("devices") or {}
+                    for _did, meta in devs.items():
+                        tok_val = str(meta.get("ingest_token") or "")
+                        if tok_val and hmac.compare_digest(tok_val, bearer):
+                            actor_acct = str(meta.get("account_id") or "")
+                            actor_name = str(meta.get("account_name") or actor_acct)
+                            break
+                else:
+                    user = self.get_current_user()
+                    if user:
+                        uname = str(user.get("u") or "").lower()
+                        ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                        urec = ureg.get(uname) or {}
+                        actor_acct = str(urec.get("account_id") or uname)
+                        actor_name = str(urec.get("display_name") or user.get("name") or uname)
+                        actor_is_admin = (user.get("role") == "admin")
+                if path == "/api/shoushu/audit":
+                    res = shoushu.audit_handwritten_content(
+                        str(body.get("text") or ""),
+                        segments=body.get("segments") if isinstance(body.get("segments"), list) else None,
+                        telemetry=body.get("telemetry") if isinstance(body.get("telemetry"), dict) else None,
+                    )
+                    self.send_json(200, res)
+                    return
+                if not actor_acct:
+                    self.send_json(401, {"error": "请先登录「他山之石」账号后再发布或回信"})
+                    return
+                actor_teams = get_account_teams(data_dir, actor_acct)
+                actor_team_map = {t["id"]: t["name"] for t in actor_teams}
+                if path == "/api/shoushu/upload-image":
+                    fname, err = shoushu.save_uploaded_image(data_dir, str(body.get("data_url") or ""))
+                    if err or not fname:
+                        self.send_json(400, {"error": err or "上传失败"})
+                        return
+                    self.send_json(200, {"ok": True, "filename": fname, "url": f"api/shoushu/img/{fname}"})
+                    return
+                if path == "/api/shoushu/posts":
+                    tid = str(body.get("team_id") or "").strip()
+                    vis = str(body.get("visibility") or "public").strip()
+                    if vis == "team" and tid not in actor_team_map:
+                        self.send_json(403, {"error": "你尚未加入该团队"})
+                        return
+                    post, err = shoushu.create_post(
+                        data_dir=data_dir,
+                        author_id=actor_acct,
+                        author_name=actor_name,
+                        title=str(body.get("title") or ""),
+                        text=str(body.get("text") or ""),
+                        segments=body.get("segments") if isinstance(body.get("segments"), list) else None,
+                        images=body.get("images") if isinstance(body.get("images"), list) else [],
+                        links=body.get("links") if isinstance(body.get("links"), list) else [],
+                        visibility=vis,
+                        team_id=tid,
+                        team_name=actor_team_map.get(tid, ""),
+                        telemetry=body.get("telemetry") if isinstance(body.get("telemetry"), dict) else None,
+                    )
+                    if err or not post:
+                        self.send_json(400, {"error": err or "发布失败"})
+                        return
+                    self.send_json(201, {"ok": True, "post": post})
+                    return
+                if path == "/api/shoushu/comments":
+                    cm, err = shoushu.add_comment(
+                        data_dir=data_dir,
+                        post_id=str(body.get("post_id") or "").strip(),
+                        author_id=actor_acct,
+                        author_name=actor_name,
+                        text=str(body.get("text") or ""),
+                        segments=body.get("segments") if isinstance(body.get("segments"), list) else None,
+                        telemetry=body.get("telemetry") if isinstance(body.get("telemetry"), dict) else None,
+                        viewer_team_ids=set(actor_team_map.keys()),
+                    )
+                    if err or not cm:
+                        self.send_json(400, {"error": err or "回信失败"})
+                        return
+                    self.send_json(201, {"ok": True, "comment": cm})
+                    return
+                if path == "/api/shoushu/delete":
+                    ok_del, err = shoushu.delete_post(
+                        data_dir, str(body.get("post_id") or "").strip(), actor_acct, is_admin=actor_is_admin
+                    )
+                    if not ok_del:
+                        self.send_json(403, {"error": err or "删除失败"})
+                        return
+                    self.send_json(200, {"ok": True})
+                    return
+
             if path == "/api/my/set-presence":
                 auth = self.headers.get("Authorization", "")
                 bearer = auth[7:].strip() if auth.startswith("Bearer ") else ""
@@ -2553,6 +2711,67 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+                return
+            if path in ("/shoushu", "/shoushu/"):
+                spath = APP_DIR / "shoushu.html"
+                if not spath.is_file():
+                    self.send_json(404, {"error": "not_found"})
+                    return
+                body = spath.read_bytes()
+                self.send_response(200)
+                self.send_common_headers()
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if path.startswith("/api/shoushu/img/"):
+                fname = path[len("/api/shoushu/img/"):]
+                if re.fullmatch(r"img_[a-z0-9_]+\.(png|jpg|webp|gif)", fname):
+                    ipath = data_dir / "shoushu" / "uploads" / fname
+                    if ipath.is_file():
+                        ext = ipath.suffix.lower()
+                        ctype = {".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif"}.get(ext, "application/octet-stream")
+                        body = ipath.read_bytes()
+                        self.send_response(200)
+                        self.send_common_headers()
+                        self.send_header("Content-Type", ctype)
+                        self.send_header("Cache-Control", "public, max-age=86400")
+                        self.send_header("Content-Length", str(len(body)))
+                        self.end_headers()
+                        self.wfile.write(body)
+                        return
+                self.send_json(404, {"error": "not_found"})
+                return
+            if path == "/api/shoushu/posts":
+                qs = parse_qs(urlparse(self.path).query)
+                filt = (qs.get("filter") or ["all"])[0]
+                user = self.get_current_user()
+                viewer_acct = ""
+                viewer_name = ""
+                viewer_teams: list[dict[str, Any]] = []
+                if user:
+                    uname = str(user.get("u") or "").lower()
+                    ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                    urec = ureg.get(uname) or {}
+                    viewer_acct = str(urec.get("account_id") or "")
+                    viewer_name = str(urec.get("display_name") or user.get("name") or uname)
+                    if viewer_acct:
+                        viewer_teams = get_account_teams(data_dir, viewer_acct)
+                team_ids = {t["id"] for t in viewer_teams}
+                posts = shoushu.list_visible_posts(data_dir, viewer_acct, team_ids, visibility_filter=filt)
+                self.send_json(200, {
+                    "ok": True,
+                    "posts": posts,
+                    "viewer": {
+                        "authenticated": bool(user),
+                        "account_id": viewer_acct,
+                        "display_name": viewer_name,
+                        "role": str((user or {}).get("role") or ""),
+                        "teams": viewer_teams,
+                    },
+                })
                 return
             if path == "/api/pet-release":
                 ver_file = APP_DIR / "pet" / "VERSION"

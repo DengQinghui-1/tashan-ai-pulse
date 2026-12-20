@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>手书 · 小玉快捷入口</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #FAF9F5; color: #1F2322; font-size: 12.5px; line-height: 1.65;
+    }
+    .hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .hd strong { font-family: "Songti SC", Georgia, serif; font-size: 15px; letter-spacing: 0.05em; }
+    .open-link {
+      font-size: 11.5px; color: #2C6E6B; text-decoration: none;
+      padding: 3px 9px; border-radius: 99px; border: 1px solid rgba(44,110,107,0.28); background: #fff;
+    }
+    textarea {
+      width: 100%; min-height: 62px; padding: 8px 10px; border-radius: 8px;
+      border: 1px solid rgba(31,35,34,0.12); background: #fff; font: inherit; resize: vertical; outline: none;
+    }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 6px 0 10px; }
+    select { height: 26px; border: 1px solid rgba(31,35,34,0.14); border-radius: 6px; background: #fff; font-size: 11px; padding: 0 6px; }
+    .btn {
+      height: 26px; padding: 0 12px; border: none; border-radius: 99px;
+      background: #1F2322; color: #fff; font-size: 11.5px; font-weight: 500; cursor: pointer;
+    }
+    .item {
+      padding: 8px 10px; border-radius: 8px; background: #fff;
+      border: 1px solid rgba(31,35,34,0.07); margin-bottom: 6px;
+    }
+    .meta { font-size: 11px; color: #858B88; display: flex; justify-content: space-between; margin-bottom: 3px; }
+    .excerpt { color: #2F3533; white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div class="hd">
+    <div><strong>手书</strong> <span style="font-size:11px; color:#858B88;">纯手写思考</span></div>
+    <a class="open-link" id="openSite" href="../../shoushu/" target="_blank" rel="noopener">打开独立站 ↗</a>
+  </div>
+
+  <textarea id="quickText" placeholder="此刻在想什么？亲手写两句直接发出去……"></textarea>
+  <div class="bar">
+    <select id="quickVis">
+      <option value="public">公开</option>
+      <option value="private">仅自己</option>
+    </select>
+    <span id="quickMsg" style="font-size:11px; color:#2C6E6B; flex:1; text-align:right; padding-right:4px;"></span>
+    <button type="button" class="btn" id="quickSend">发布</button>
+  </div>
+
+  <div id="feed"></div>
+
+  <script>
+    const API = location.protocol === "file:"
+      ? "https://preview.tashan.ac.cn/quota/api/shoushu"
+      : "../../api/shoushu";
+    if (location.protocol === "file:") {
+      document.getElementById("openSite").href = "https://preview.tashan.ac.cn/quota/shoushu/";
+    }
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+    async function load() {
+      try {
+        const r = await fetch(API + "/posts?filter=all", { credentials: "include" });
+        const d = await r.json();
+        const posts = (d.posts || []).slice(0, 4);
+        document.getElementById("feed").innerHTML = posts.length ? posts.map(p => `
+          <div class="item">
+            <div class="meta"><span><strong>${esc(p.author_name)}</strong> · ${esc((p.stats && p.stats.summary) || "手写 100%")}</span><span>${esc((p.created_at || "").slice(5, 16).replace("T", " "))}</span></div>
+            <div class="excerpt">${p.title ? `<strong>${esc(p.title)}</strong>\n` : ""}${esc(p.text)}</div>
+          </div>
+        `).join("") : `<div style="text-align:center;color:#858B88;padding:14px 0;">还没有手书，写下第一句吧</div>`;
+      } catch {}
+    }
+    document.getElementById("quickSend").onclick = async () => {
+      const ta = document.getElementById("quickText"), msg = document.getElementById("quickMsg");
+      const text = ta.value.trim();
+      if (!text) return;
+      msg.textContent = "检查并发布…";
+      try {
+        const r = await fetch(API + "/posts", {
+          method: "POST", credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, visibility: document.getElementById("quickVis").value }),
+        });
+        const d = await r.json();
+        if (r.ok && d.ok) { ta.value = ""; msg.textContent = "✓ 已发出"; load(); }
+        else msg.textContent = d.error || "请先在独立站登录";
+      } catch { msg.textContent = "请打开独立站登录发布"; }
+    };
+    load();
+  </script>
+</body>
+</html>

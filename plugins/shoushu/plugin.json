@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "shoushu",
+  "name": "手书",
+  "category": "写作与交流",
+  "version": "0.1.0",
+  "author": "郑博元 & 他山社区",
+  "icon_svg": "plugins/shoushu/icon.svg",
+  "tagline": "纯手写笔记与思考通信，零花哨排版，诚实标注引用与 AI 润色",
+  "description": "面向人与人真实沟通的独立纯文字社区，小玉作为随时随地的快捷入口。专注文字本身，支持插图、链接、回信评论与公开/团队/私密可见范围，内置手写履职检查并以克制的斜体透明标注粘贴引用或 AI 润色内容。",
+  "slots": ["web_card", "pet_bubble"],
+  "permissions": ["open_url", "pet_bubble"],
+  "default_enabled": true,
+  "widget": "plugins/shoushu/widget.html",
+  "homepage": "https://preview.tashan.ac.cn/quota/shoushu/",
+  "readme": "plugins/shoushu/README.md"
+}

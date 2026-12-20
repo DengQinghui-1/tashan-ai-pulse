@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>手书 · 纯手写思考与笔记</title>
+  <style>
+    :root {
+      --paper: #FAF9F5;
+      --paper-card: #FFFFFF;
+      --ink: #1F2322;
+      --ink-2: #525856;
+      --ink-3: #858B88;
+      --line: rgba(31, 35, 34, 0.10);
+      --line-soft: rgba(31, 35, 34, 0.06);
+      --accent: #2C6E6B;
+      --font-serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--paper); color: var(--ink);
+      font-family: var(--font-sans); font-size: 15px; line-height: 1.9;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(44, 110, 107, 0.32); }
+    a:hover { border-bottom-color: var(--accent); }
+    .hidden { display: none !important; }
+
+    .wrap { max-width: 680px; margin: 0 auto; padding: 36px 20px 88px; }
+
+    /* Minimal Letterhead Header */
+    .hd {
+      display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 26px;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 {
+      font-family: var(--font-serif); font-size: 26px; font-weight: 700;
+      letter-spacing: 0.06em; margin: 0; color: var(--ink);
+    }
+    .brand span { font-size: 12.5px; color: var(--ink-3); }
+    .hd-right { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-2); }
+    .text-btn {
+      border: none; background: transparent; padding: 0; margin: 0;
+      font: inherit; color: var(--ink-2); cursor: pointer;
+    }
+    .text-btn:hover { color: var(--ink); }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      height: 32px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--paper-card);
+      color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    }
+    .pill-btn:hover { border-color: rgba(31, 35, 34, 0.28); }
+    .pill-btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .pill-btn.dark:hover { opacity: 0.9; }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 24px;
+    }
+    .tabs { display: flex; gap: 16px; font-size: 13.5px; }
+    .tabs button {
+      border: none; background: transparent; padding: 4px 0; cursor: pointer;
+      color: var(--ink-3); border-bottom: 1.5px solid transparent; font: inherit;
+    }
+    .tabs button.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+
+    /* Email-like Plain Composer */
+    .composer {
+      background: var(--paper-card); border: 1px solid var(--line);
+      border-radius: 10px; padding: 20px 22px; margin-bottom: 34px;
+    }
+    .composer input[type="text"], .composer textarea {
+      width: 100%; border: none; outline: none; background: transparent;
+      font-family: var(--font-sans); color: var(--ink); padding: 0;
+    }
+    .composer .title-in {
+      font-family: var(--font-serif); font-size: 18px; font-weight: 600;
+      padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--line-soft);
+    }
+    .composer textarea {
+      min-height: 150px; resize: vertical; font-size: 15px; line-height: 1.9;
+    }
+    .composer-tools {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding-top: 12px; margin-top: 10px; border-top: 1px solid var(--line-soft);
+      font-size: 12.5px; color: var(--ink-3);
+    }
+    .tool-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tool-chip {
+      border: 1px solid var(--line); background: var(--paper); color: var(--ink-2);
+      border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer;
+    }
+    .tool-chip:hover { border-color: rgba(31, 35, 34, 0.3); color: var(--ink); }
+    .vis-sel {
+      height: 30px; border: 1px solid var(--line); border-radius: 6px;
+      background: var(--paper); color: var(--ink-2); font-size: 12px; padding: 0 8px;
+    }
+    .attach-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .attach-img { position: relative; width: 72px; height: 72px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+    .attach-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .attach-img button {
+      position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border: none;
+      border-radius: 99px; background: rgba(0,0,0,0.62); color: #fff; font-size: 10px; cursor: pointer;
+    }
+    .attach-link {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+      padding: 2px 9px; border-radius: 6px; background: var(--paper); border: 1px solid var(--line); color: var(--ink-2);
+    }
+    .audit-preview {
+      margin-top: 12px; padding: 12px 14px; border-radius: 8px;
+      background: #F4F3EE; border: 1px solid var(--line); font-size: 13px; line-height: 1.8;
+    }
+
+    /* Transparent Provenance Typography (Subtle, Honest, Unobtrusive) */
+    .seg-handwritten { color: var(--ink); font-style: normal; }
+    .seg-pasted {
+      color: #6B7280; font-style: italic;
+      background: rgba(107, 114, 128, 0.07);
+      padding: 0 3px; border-radius: 3px;
+    }
+    .seg-ai {
+      color: #5B6361; font-style: italic;
+      border-bottom: 1px dashed rgba(180, 122, 42, 0.58);
+      padding-bottom: 1px;
+    }
+
+    /* Post Stream — Pure Letter Style */
+    .post {
+      padding: 26px 0 30px;
+      border-bottom: 1px solid var(--line);
+    }
+    .post:first-child { padding-top: 6px; }
+    .post-title {
+      font-family: var(--font-serif); font-size: 20px; font-weight: 700;
+      margin: 0 0 10px; color: var(--ink); line-height: 1.45;
+    }
+    .post-meta {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+      font-size: 12.5px; color: var(--ink-3); margin-bottom: 14px;
+    }
+    .post-author { color: var(--ink); font-weight: 600; }
+    .vis-tag {
+      font-size: 11px; padding: 1px 7px; border-radius: 99px;
+      border: 1px solid var(--line); color: var(--ink-3);
+    }
+    .post-body {
+      font-size: 15.5px; line-height: 1.95; white-space: pre-wrap; word-break: break-word;
+    }
+    .post-images {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+    }
+    .post-images img {
+      max-width: 100%; max-height: 360px; border-radius: 6px;
+      border: 1px solid var(--line-soft); display: block;
+    }
+    .post-links {
+      margin-top: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 13px;
+    }
+    .post-foot {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-top: 16px; font-size: 12px; color: var(--ink-3);
+    }
+    .legend {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--ink-3); margin-bottom: 20px;
+    }
+
+    /* Handwritten Replies */
+    .comments-box {
+      margin-top: 16px; padding: 12px 0 0 16px;
+      border-left: 1.5px solid var(--line);
+    }
+    .comment-item { padding: 8px 0; border-bottom: 1px dashed var(--line-soft); font-size: 14px; line-height: 1.78; }
+    .comment-item:last-of-type { border-bottom: none; }
+    .comment-meta { font-size: 11.5px; color: var(--ink-3); margin-bottom: 3px; display: flex; gap: 8px; }
+    .reply-form { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .reply-form textarea {
+      width: 100%; min-height: 62px; padding: 9px 11px; border-radius: 8px;
+      border: 1px solid var(--line); background: var(--paper-card); font: inherit; font-size: 13.5px;
+      line-height: 1.65; resize: vertical; outline: none;
+    }
+    .reply-form textarea:focus { border-color: rgba(31, 35, 34, 0.35); }
+
+    /* Standalone Minimal Login Modal */
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(31, 35, 34, 0.38);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 90;
+    }
+    .modal-box {
+      width: 100%; max-width: 360px; background: var(--paper-card);
+      border-radius: 12px; padding: 24px; border: 1px solid var(--line);
+    }
+    .modal-box h3 { font-family: var(--font-serif); margin: 0 0 14px; font-size: 19px; }
+    .modal-box input {
+      width: 100%; height: 38px; padding: 0 11px; margin-bottom: 10px;
+      border: 1px solid var(--line); border-radius: 7px; font: inherit; font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hd">
+      <div class="brand">
+        <h1>手书</h1>
+        <span>亲手写下的思考与通信</span>
+      </div>
+      <div class="hd-right">
+        <a href="../" style="border:none; color:var(--ink-3); font-size:12.5px;">他山之石 ↗</a>
+        <span id="viewerName" class="hidden" style="color:var(--ink); font-weight:500;"></span>
+        <button type="button" class="pill-btn dark" id="writeToggleBtn">写一封手书</button>
+        <button type="button" class="pill-btn hidden" id="loginOpenBtn">登录</button>
+      </div>
+    </header>
+
+    <div class="legend">
+      <span>区分说明：</span>
+      <span class="seg-handwritten">正体为纯手写</span>
+      <span class="seg-pasted">浅灰斜体为粘贴 / 引用</span>
+      <span class="seg-ai">虚线斜体为 AI 润色标注</span>
+    </div>
+
+    <!-- Plain Email-style Composer -->
+    <section id="composerBox" class="composer hidden">
+      <input type="text" id="postTitle" class="title-in" placeholder="标题（选填，留空则如便签直接发）" maxlength="80" />
+      <textarea id="postText" placeholder="像写一封信或一封邮件一样，直接写下你此刻的想法、感悟或吐槽……&#10;&#10;支持粘贴引用或 AI 润色内容，发布时会自动以克制的斜体标注区分。"></textarea>
+
+      <div id="attachPreview" class="attach-list hidden"></div>
+      <div id="auditPreview" class="audit-preview hidden"></div>
+
+      <div class="composer-tools">
+        <div class="tool-group">
+          <label class="tool-chip" style="cursor:pointer;">
+            + 图片
+            <input type="file" id="imgInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+          </label>
+          <button type="button" class="tool-chip" id="addLinkBtn">+ 链接</button>
+          <button type="button" class="tool-chip" id="markPastedBtn" title="将当前选中的文字标为粘贴/引用">标为引用</button>
+          <button type="button" class="tool-chip" id="markAiBtn" title="将当前选中的文字标为 AI 润色">标为 AI 润色</button>
+          <button type="button" class="tool-chip" id="auditBtn">预览履职检查</button>
+        </div>
+        <div class="tool-group">
+          <select id="visSelect" class="vis-sel">
+            <option value="public">公开（所有人可读）</option>
+            <option value="team">仅团队可见</option>
+            <option value="private">仅自己可见</option>
+          </select>
+          <select id="teamSelect" class="vis-sel hidden"></select>
+          <button type="button" class="pill-btn dark" id="publishBtn">发布手书</button>
+        </div>
+      </div>
+      <div id="composerMsg" style="font-size:12px; color:var(--accent); margin-top:8px; min-height:16px;"></div>
+    </section>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="tabs" id="filterTabs">
+        <button type="button" data-filter="all" class="active">全部</button>
+        <button type="button" data-filter="public">公开</button>
+        <button type="button" data-filter="team" id="tabTeam" class="hidden">团队</button>
+        <button type="button" data-filter="mine" id="tabMine" class="hidden">我的</button>
+      </div>
+      <span id="postCount" style="font-size:12px; color:var(--ink-3);"></span>
+    </div>
+
+    <!-- Posts Stream -->
+    <main id="postsFeed"></main>
+  </div>
+
+  <!-- Standalone Login Modal (reuses Tashan Stone account) -->
+  <div id="loginModal" class="modal-mask hidden">
+    <div class="modal-box">
+      <h3>登录以发布或回信</h3>
+      <p style="font-size:12.5px; color:var(--ink-3); margin:0 0 14px;">使用你的「他山之石」账号登录，无需重复注册。</p>
+      <form id="loginForm">
+        <input id="lUser" type="text" placeholder="账号名" required autocomplete="username" />
+        <input id="lPass" type="password" placeholder="密码" required autocomplete="current-password" />
+        <div id="lErr" style="font-size:12px; color:#B91C1C; margin-bottom:8px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <a href="../" style="font-size:12px;">还没有账号？去注册 ↗</a>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="pill-btn" id="loginCancelBtn">取消</button>
+            <button type="submit" class="pill-btn dark">登录</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const API = location.pathname.endsWith("/shoushu") ? "api/shoushu" : "../api/shoushu";
+    const ROOT_API = location.pathname.endsWith("/shoushu") ? "api" : "../api";
+
+    const st = {
+      filter: "all",
+      viewer: { authenticated: false, account_id: "", display_name: "", role: "", teams: [] },
+      posts: [],
+      images: [],
+      links: [],
+      marks: [], // { start, end, kind }
+      typedChars: 0,
+      pastedChars: 0,
+    };
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    }
+    function linkify(safeHtml) {
+      return safeHtml.replace(/(https?:\/\/[^\s<>"']+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    }
+    function renderSegments(segments, fallbackText) {
+      if (!Array.isArray(segments) || !segments.length) return linkify(esc(fallbackText || ""));
+      return segments.map(seg => {
+        const html = linkify(esc(seg.text || ""));
+        if (seg.kind === "pasted") return `<span class="seg-pasted" title="粘贴 / 引用内容">${html}</span>`;
+        if (seg.kind === "ai_polished") return `<span class="seg-ai" title="${esc(seg.note || 'AI 润色 / 履职检查标注')}">${html}</span>`;
+        return `<span class="seg-handwritten">${html}</span>`;
+      }).join("");
+    }
+    function fmtTime(iso) {
+      if (!iso) return "";
+      return iso.slice(0, 16).replace("T", " ");
+    }
+
+    // Build segments from plain text + tracked paste/manual ranges
+    function buildSegmentsFromMarks(text, marks) {
+      if (!marks.length) return [{ text, kind: "handwritten" }];
+      const clean = marks
+        .map(m => ({ start: Math.max(0, m.start), end: Math.min(text.length, m.end), kind: m.kind }))
+        .filter(m => m.end > m.start)
+        .sort((a, b) => a.start - b.start);
+      const out = [];
+      let pos = 0;
+      for (const m of clean) {
+        if (m.start > pos) out.push({ text: text.slice(pos, m.start), kind: "handwritten" });
+        const s = Math.max(pos, m.start);
+        if (m.end > s) {
+          out.push({ text: text.slice(s, m.end), kind: m.kind });
+          pos = m.end;
+        }
+      }
+      if (pos < text.length) out.push({ text: text.slice(pos), kind: "handwritten" });
+      return out;
+    }
+
+    // Track natural typing vs paste transparently in composer
+    const postTextEl = $("postText");
+    postTextEl.addEventListener("input", (e) => {
+      if (e.inputType === "insertFromPaste") return;
+      st.typedChars += (e.data ? e.data.length : 1);
+    });
+    postTextEl.addEventListener("paste", (e) => {
+      const txt = (e.clipboardData && e.clipboardData.getData("text")) || "";
+      if (txt.length >= 16) {
+        const start = postTextEl.selectionStart || 0;
+        st.pastedChars += txt.length;
+        setTimeout(() => {
+          st.marks.push({ start, end: start + txt.length, kind: "pasted" });
+          $("composerMsg").textContent = "已识别到一段粘贴内容，发布时将以浅灰斜体如实标注。";
+        }, 0);
+      }
+    });
+
+    function markSelection(kind) {
+      const s = postTextEl.selectionStart, e = postTextEl.selectionEnd;
+      if (s == null || e == null || e <= s) {
+        $("composerMsg").textContent = "请先在正文里选中要标注的那句话。";
+        return;
+      }
+      st.marks = st.marks.filter(m => m.end <= s || m.start >= e);
+      st.marks.push({ start: s, end: e, kind });
+      $("composerMsg").textContent = kind === "pasted" ? "✓ 已将选中文字标为「引用 / 粘贴」" : "✓ 已将选中文字标为「AI 润色」";
+    }
+    $("markPastedBtn").onclick = () => markSelection("pasted");
+    $("markAiBtn").onclick = () => markSelection("ai_polished");
+
+    function renderAttachments() {
+      const box = $("attachPreview");
+      const parts = [];
+      st.images.forEach((im, idx) => {
+        parts.push(`<div class="attach-img"><img src="${esc(im.url)}" alt="插图" /><button type="button" data-rm-img="${idx}">✕</button></div>`);
+      });
+      st.links.forEach((lk, idx) => {
+        parts.push(`<span class="attach-link">🔗 ${esc(lk.label)} <button type="button" class="text-btn" data-rm-lk="${idx}" style="font-size:11px;">✕</button></span>`);
+      });
+      box.innerHTML = parts.join("");
+      box.classList.toggle("hidden", parts.length === 0);
+    }
+    $("attachPreview").onclick = (e) => {
+      const ri = e.target.closest("[data-rm-img]");
+      if (ri) { st.images.splice(Number(ri.dataset.rmImg), 1); renderAttachments(); return; }
+      const rl = e.target.closest("[data-rm-lk]");
+      if (rl) { st.links.splice(Number(rl.dataset.rmLk), 1); renderAttachments(); }
+    };
+
+    $("imgInput").onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > 5 * 1024 * 1024) { $("composerMsg").textContent = "单张图片不能超过 5 MB"; return; }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        $("composerMsg").textContent = "正在上传图片…";
+        try {
+          const r = await fetch(`${API}/upload-image`, {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ data_url: reader.result }),
+          });
+          const d = await r.json();
+          if (r.ok && d.ok) {
+            const imgUrl = location.pathname.endsWith("/shoushu") ? d.url : "../" + d.url;
+            st.images.push({ filename: d.filename, url: imgUrl });
+            renderAttachments();
+            $("composerMsg").textContent = "✓ 图片已附上";
+          } else { $("composerMsg").textContent = d.error || "上传失败"; }
+        } catch { $("composerMsg").textContent = "上传失败"; }
+      };
+      reader.readAsDataURL(f);
+      e.target.value = "";
+    };
+
+    $("addLinkBtn").onclick = () => {
+      const url = prompt("请输入链接地址（https://...）：");
+      if (!url || !/^https?:\/\//i.test(url.trim())) return;
+      const label = prompt("链接标题（选填，留空显示网址）：") || url.trim();
+      st.links.push({ url: url.trim(), label: label.trim() });
+      renderAttachments();
+    };
+
+    $("visSelect").onchange = () => {
+      $("teamSelect").classList.toggle("hidden", $("visSelect").value !== "team");
+    };
+
+    $("auditBtn").onclick = async () => {
+      const text = postTextEl.value.trim();
+      if (!text) { $("composerMsg").textContent = "请先写下一点文字"; return; }
+      const segs = buildSegmentsFromMarks(text, st.marks);
+      const r = await fetch(`${API}/audit`, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, segments: segs, telemetry: { typed_chars: st.typedChars, pasted_chars: st.pastedChars } }),
+      });
+      const d = await r.json();
+      const box = $("auditPreview");
+      box.classList.remove("hidden");
+      box.innerHTML = `<div style="font-size:12px;color:var(--ink-3);margin-bottom:6px;">履职检查预览 · <strong>${esc(d.stats.summary)}</strong></div><div style="white-space:pre-wrap;">${renderSegments(d.segments, text)}</div>`;
+    };
+
+    $("publishBtn").onclick = async () => {
+      if (!st.viewer.authenticated) { $("loginModal").classList.remove("hidden"); return; }
+      const text = postTextEl.value.trim();
+      if (!text && !st.images.length) { $("composerMsg").textContent = "写下一点文字或附一张图吧"; return; }
+      const vis = $("visSelect").value;
+      const tid = vis === "team" ? $("teamSelect").value : "";
+      const segs = buildSegmentsFromMarks(text, st.marks);
+      $("publishBtn").disabled = true;
+      $("composerMsg").textContent = "正在进行手写履职检查并发布…";
+      try {
+        const r = await fetch(`${API}/posts`, {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: $("postTitle").value.trim(),
+            text, segments: segs,
+            images: st.images.map(x => x.filename),
+            links: st.links,
+            visibility: vis, team_id: tid,
+            telemetry: { typed_chars: st.typedChars, pasted_chars: st.pastedChars },
+          }),
+        });
+        const d = await r.json();
+        if (r.ok && d.ok) {
+          $("postTitle").value = ""; postTextEl.value = "";
+          st.images = []; st.links = []; st.marks = []; st.typedChars = 0; st.pastedChars = 0;
+          renderAttachments();
+          $("auditPreview").classList.add("hidden");
+          $("composerBox").classList.add("hidden");
+          $("composerMsg").textContent = "";
+          await loadPosts();
+        } else {
+          $("composerMsg").textContent = d.error || "发布失败";
+        }
+      } catch { $("composerMsg").textContent = "网络异常"; }
+      finally { $("publishBtn").disabled = false; }
+    };
+
+    function renderPosts() {
+      const feed = $("postsFeed");
+      $("postCount").textContent = st.posts.length ? `${st.posts.length} 封手书` : "";
+      if (!st.posts.length) {
+        feed.innerHTML = `<div style="text-align:center; padding:64px 0; color:var(--ink-3); font-size:14px;">这里还很安静。点右上角「写一封手书」，留下第一段亲手写下的思考吧。</div>`;
+        return;
+      }
+      const visMap = { public: "公开", team: "团队", private: "仅自己" };
+      const imgPrefix = location.pathname.endsWith("/shoushu") ? "api/shoushu/img/" : "../api/shoushu/img/";
+
+      feed.innerHTML = st.posts.map(p => {
+        const isMine = st.viewer.account_id && p.author_id === st.viewer.account_id;
+        const canDel = isMine || st.viewer.role === "admin";
+        const visLabel = p.visibility === "team" && p.team_name ? `仅 ${p.team_name} 团队` : (visMap[p.visibility] || "公开");
+        const imgsHtml = (p.images || []).length
+          ? `<div class="post-images">${p.images.map(fn => `<img src="${imgPrefix}${esc(fn)}" loading="lazy" alt="插图" />`).join("")}</div>` : "";
+        const linksHtml = (p.links || []).length
+          ? `<div class="post-links">${p.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">↗ ${esc(l.label || l.url)}</a>`).join("")}</div>` : "";
+        const cms = p.comments || [];
+        const cmsHtml = cms.map(c => `
+          <div class="comment-item">
+            <div class="comment-meta">
+              <strong style="color:var(--ink);">${esc(c.author_name)}</strong>
+              <span>${fmtTime(c.created_at)}</span>
+              <span>· ${esc((c.stats && c.stats.summary) || "手写 100%")}</span>
+            </div>
+            <div style="white-space:pre-wrap;">${renderSegments(c.segments, c.text)}</div>
+          </div>
+        `).join("");
+
+        return `
+          <article class="post" data-post-id="${esc(p.id)}">
+            ${p.title ? `<h2 class="post-title">${esc(p.title)}</h2>` : ""}
+            <div class="post-meta">
+              <span class="post-author">${esc(p.author_name)}</span>
+              <span>${fmtTime(p.created_at)}</span>
+              <span class="vis-tag">${esc(visLabel)}</span>
+            </div>
+            <div class="post-body">${renderSegments(p.segments, p.text)}</div>
+            ${imgsHtml}
+            ${linksHtml}
+            <div class="post-foot">
+              <span>${esc((p.stats && p.stats.summary) || "手写 100%")}</span>
+              <div style="display:flex; gap:14px;">
+                <button type="button" class="text-btn" data-toggle-reply="${esc(p.id)}">回信 (${cms.length})</button>
+                ${canDel ? `<button type="button" class="text-btn" style="color:#B91C1C;" data-del-post="${esc(p.id)}">删除</button>` : ""}
+              </div>
+            </div>
+            <div class="comments-box ${cms.length ? '' : 'hidden'}" id="cmbox-${esc(p.id)}">
+              ${cmsHtml}
+              <div class="reply-form hidden" id="rform-${esc(p.id)}">
+                <textarea placeholder="亲手写一句回信……" id="rtxt-${esc(p.id)}"></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span style="font-size:11.5px; color:var(--ink-3);" id="rmsg-${esc(p.id)}">回信同样经过手写履职检查</span>
+                  <button type="button" class="pill-btn dark" data-send-reply="${esc(p.id)}">寄出回信</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    $("postsFeed").onclick = async (e) => {
+      const tr = e.target.closest("[data-toggle-reply]");
+      if (tr) {
+        const pid = tr.dataset.toggleReply;
+        const box = $("cmbox-" + pid), rf = $("rform-" + pid);
+        if (box) box.classList.remove("hidden");
+        if (rf) {
+          if (!st.viewer.authenticated) { $("loginModal").classList.remove("hidden"); return; }
+          rf.classList.toggle("hidden");
+          const ta = $("rtxt-" + pid);
+          if (ta && !rf.classList.contains("hidden")) ta.focus();
+        }
+        return;
+      }
+      const sr = e.target.closest("[data-send-reply]");
+      if (sr) {
+        const pid = sr.dataset.sendReply;
+        const ta = $("rtxt-" + pid), msg = $("rmsg-" + pid);
+        const text = (ta && ta.value || "").trim();
+        if (!text) { if (msg) msg.textContent = "请先写下回信内容"; return; }
+        sr.disabled = true;
+        try {
+          const r = await fetch(`${API}/comments`, {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ post_id: pid, text }),
+          });
+          const d = await r.json();
+          if (r.ok && d.ok) await loadPosts();
+          else if (msg) msg.textContent = d.error || "发送失败";
+        } catch { if (msg) msg.textContent = "网络异常"; }
+        finally { sr.disabled = false; }
+        return;
+      }
+      const dp = e.target.closest("[data-del-post]");
+      if (dp) {
+        if (!confirm("确定删除这封手书吗？")) return;
+        await fetch(`${API}/delete`, {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ post_id: dp.dataset.delPost }),
+        });
+        await loadPosts();
+      }
+    };
+
+    async function loadPosts() {
+      const r = await fetch(`${API}/posts?filter=${encodeURIComponent(st.filter)}`, { credentials: "same-origin" });
+      if (!r.ok) return;
+      const d = await r.json();
+      st.posts = d.posts || [];
+      st.viewer = d.viewer || st.viewer;
+      const authed = Boolean(st.viewer.authenticated);
+      $("viewerName").textContent = st.viewer.display_name || "";
+      $("viewerName").classList.toggle("hidden", !authed);
+      $("loginOpenBtn").classList.toggle("hidden", authed);
+      $("tabMine").classList.toggle("hidden", !authed);
+      const teams = st.viewer.teams || [];
+      $("tabTeam").classList.toggle("hidden", !authed || !teams.length);
+      $("teamSelect").innerHTML = teams.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+      if (!teams.length) {
+        const opt = $("visSelect").querySelector('option[value="team"]');
+        if (opt) opt.disabled = true;
+      }
+      renderPosts();
+    }
+
+    $("writeToggleBtn").onclick = () => {
+      if (!st.viewer.authenticated) { $("loginModal").classList.remove("hidden"); return; }
+      $("composerBox").classList.toggle("hidden");
+      if (!$("composerBox").classList.contains("hidden")) postTextEl.focus();
+    };
+    $("loginOpenBtn").onclick = () => $("loginModal").classList.remove("hidden");
+    $("loginCancelBtn").onclick = () => $("loginModal").classList.add("hidden");
+    $("loginForm").onsubmit = async (e) => {
+      e.preventDefault();
+      $("lErr").textContent = "";
+      const r = await fetch(`${ROOT_API}/login`, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: $("lUser").value.trim(), password: $("lPass").value }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) { $("loginModal").classList.add("hidden"); await loadPosts(); }
+      else $("lErr").textContent = d.error || "账号或密码错误";
+    };
+    $("filterTabs").onclick = (e) => {
+      const b = e.target.closest("button[data-filter]");
+      if (!b) return;
+      st.filter = b.dataset.filter;
+      $("filterTabs").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+      loadPosts();
+    };
+
+    loadPosts();
+  </script>
+</body>
+</html>

@@ -1,7 +1,22 @@
 {
   "schema": 1,
-  "updated_at": "2026-12-19T03:40:00+08:00",
+  "updated_at": "2026-12-20T15:35:00+08:00",
   "plugins": [
+    {
+      "id": "shoushu",
+      "name": "手书",
+      "category": "写作与交流",
+      "version": "0.1.0",
+      "author": "郑博元 & 他山社区",
+      "icon_svg": "plugins/shoushu/icon.svg",
+      "tagline": "纯手写笔记与思考通信，零花哨排版，诚实标注引用与 AI 润色",
+      "description": "面向人与人真实沟通的独立纯文字社区，小玉作为随时随地的快捷入口。支持文字、插图、链接、手写回信及公开/团队/仅自己可见，内置 AI 履职检查并以克制斜体标注引用或 AI 润色段落。",
+      "manifest": "plugins/shoushu/plugin.json",
+      "widget": "plugins/shoushu/widget.html",
+      "readme": "plugins/shoushu/README.md",
+      "homepage": "https://preview.tashan.ac.cn/quota/shoushu/",
+      "permissions": ["open_url", "pet_bubble"]
+    },
     {
       "id": "classical-radio",
       "name": "古典专注曲库",
