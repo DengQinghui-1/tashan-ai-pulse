@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -586,17 +587,430 @@ def collect_from_ledger(ledger_path: Path, cache_path: Path | None = None) -> di
     }
 
 
+_WL_UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
+_WL_CODEX_EXEC_RE = re.compile(r"(?:^|[;&|\s'\"])(?:[^\s'\"]*\/)?codex\s+exec\b(?!\s+--help)", re.M)
+
+
+def _wl_parse_iso(ts_str: Any) -> float | None:
+    if not ts_str:
+        return None
+    if isinstance(ts_str, (int, float)):
+        v = float(ts_str)
+        return v / 1000.0 if v > 1e12 else v
+    try:
+        s = str(ts_str).strip()
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        dt = datetime.fromisoformat(s)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.timestamp()
+    except Exception:
+        return None
+
+
+def _wl_merge_spans(events: list[tuple[float, int]], gap_sec: float = 240.0) -> list[list[int]]:
+    if not events:
+        return []
+    events.sort(key=lambda x: x[0])
+    spans: list[list[float]] = [[events[0][0], events[0][0] + 45.0, float(events[0][1])]]
+    for ts, tok in events[1:]:
+        if ts - spans[-1][1] <= gap_sec:
+            spans[-1][1] = max(spans[-1][1], ts + 45.0)
+            spans[-1][2] += tok
+        else:
+            spans.append([ts, ts + 45.0, float(tok)])
+    return [[int(s), int(e), int(t)] for s, e, t in spans]
+
+
+def build_worldline_24h(now_ts: float | None = None, write_local_map: bool = True) -> dict[str, Any]:
+    """Build strictly anonymized 24h multi-agent worldline topology (NO titles, NO prompts, NO paths)."""
+    now = float(now_ts if now_ts is not None else time.time())
+    cutoff = now - 86400.0
+    raw_nodes: dict[str, dict[str, Any]] = {}
+    local_titles: dict[str, str] = {}
+
+    # 1) Antigravity / Gemini
+    brain = Path.home() / ".gemini" / "antigravity" / "brain"
+    if brain.exists():
+        for d in brain.iterdir():
+            if not d.is_dir():
+                continue
+            log = d / ".system_generated" / "logs" / "transcript.jsonl"
+            try:
+                if not log.exists() or log.stat().st_mtime < cutoff:
+                    continue
+            except OSError:
+                continue
+            cid = d.name.lower()
+            fp_raw = ""
+            human_ts: list[float] = []
+            work_ev: list[tuple[float, int]] = []
+            sub_spawns: list[dict[str, Any]] = []
+            codex_calls: list[float] = []
+            pending_sub: list[dict[str, Any]] = []
+            t_in = t_out = t_cr = calls = 0
+            birth: float | None = None
+            try:
+                with log.open("r", encoding="utf-8", errors="replace") as f:
+                    for line in f:
+                        if not line.strip():
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except Exception:
+                            continue
+                        t = obj.get("type")
+                        ts = _wl_parse_iso(obj.get("created_at"))
+                        if ts and (birth is None or ts < birth):
+                            birth = ts
+                        if t == "USER_INPUT":
+                            if not fp_raw and isinstance(obj.get("content"), str):
+                                m = re.search(r"<USER_REQUEST>\s*(.*?)\s*</USER_REQUEST>", obj["content"], re.S)
+                                fp_raw = re.sub(r"\s+", " ", (m.group(1) if m else obj["content"])).strip()[:160]
+                            if ts and ts >= cutoff:
+                                human_ts.append(ts)
+                        elif t == "PLANNER_RESPONSE":
+                            inp = int(obj.get("input_tokens") or 0)
+                            out = int(obj.get("output_tokens") or 0)
+                            cr = int(obj.get("cache_read_tokens") or 0)
+                            ni = max(0, inp - cr) if inp >= cr else inp
+                            if ts and ts >= cutoff:
+                                t_in += ni
+                                t_out += out
+                                t_cr += cr
+                                calls += 1
+                                work_ev.append((ts, ni + out))
+                            for tc in (obj.get("tool_calls") or []):
+                                if not isinstance(tc, dict):
+                                    continue
+                                nm = str(tc.get("name") or "")
+                                args = tc.get("arguments") or tc.get("args") or {}
+                                if isinstance(args, str):
+                                    try:
+                                        args = json.loads(args)
+                                    except Exception:
+                                        args = {}
+                                if nm == "invoke_subagent":
+                                    pending_sub.append({"ts": ts})
+                                elif nm == "run_command" and ts and ts >= cutoff and isinstance(args, dict):
+                                    cmd = str(args.get("CommandLine") or "")
+                                    if _WL_CODEX_EXEC_RE.search(cmd) or ("CODEX=" in cmd and " exec " in cmd):
+                                        codex_calls.append(ts)
+                        elif t == "GENERIC" and pending_sub:
+                            content = str(obj.get("content") or "")
+                            if "conversationId" in content or "conversation_id" in content:
+                                for uid in _WL_UUID_RE.findall(content):
+                                    if uid.lower() != cid:
+                                        info = pending_sub.pop(0)
+                                        info["child_id"] = uid.lower()
+                                        sub_spawns.append(info)
+                                        break
+            except OSError:
+                continue
+            if calls == 0 and not sub_spawns:
+                continue
+            spans = _wl_merge_spans(work_ev)
+            raw_nodes[cid] = {
+                "id": cid,
+                "engine": "antigravity",
+                "relation": "root",
+                "parent_id": None,
+                "spawn_ts": None,
+                "fp_hash": hashlib.md5(fp_raw.encode("utf-8", errors="ignore")).hexdigest()[:10] if fp_raw else "",
+                "birth_ts": birth or (spans[0][0] if spans else cutoff),
+                "first_ts": spans[0][0] if spans else int(cutoff),
+                "last_ts": spans[-1][1] if spans else int(now),
+                "input": t_in, "output": t_out, "cache_read": t_cr, "calls": calls,
+                "spans": spans,
+                "human_ts": human_ts,
+                "sub_spawns": sub_spawns,
+                "codex_calls": codex_calls,
+            }
+            if fp_raw:
+                local_titles[cid] = fp_raw[:48]
+
+    for pid, p in list(raw_nodes.items()):
+        for sp in p.get("sub_spawns") or []:
+            ch = sp.get("child_id")
+            if ch in raw_nodes:
+                raw_nodes[ch]["parent_id"] = pid
+                raw_nodes[ch]["relation"] = "spawn"
+                raw_nodes[ch]["spawn_ts"] = sp.get("ts") or raw_nodes[ch]["first_ts"]
+
+    by_fp: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for n in raw_nodes.values():
+        if n["engine"] == "antigravity" and n["relation"] == "root" and n.get("fp_hash"):
+            by_fp[n["fp_hash"]].append(n)
+    for grp in by_fp.values():
+        if len(grp) > 1:
+            grp.sort(key=lambda x: (x["birth_ts"], -(x["input"] + x["output"])))
+            orig = grp[0]["id"]
+            for br in grp[1:]:
+                br["parent_id"] = orig
+                br["relation"] = "fork"
+                br["spawn_ts"] = br["first_ts"]
+
+    # 2) Codex sessions
+    cdx_root = Path.home() / ".codex" / "sessions"
+    if cdx_root.exists():
+        for fp in cdx_root.rglob("*.jsonl"):
+            try:
+                if fp.stat().st_mtime < cutoff:
+                    continue
+            except OSError:
+                continue
+            cid = fp.stem.lower()
+            src_kind = "unknown"
+            parent_id = None
+            created_ts = None
+            work_ev = []
+            human_ts = []
+            t_in = t_out = t_cr = calls = 0
+            prev_tot = None
+            try:
+                with fp.open("r", encoding="utf-8", errors="replace") as f:
+                    for idx, line in enumerate(f):
+                        if idx > 0 and '"token_count"' not in line and '"user_message"' not in line:
+                            continue
+                        try:
+                            obj = json.loads(line)
+                        except Exception:
+                            continue
+                        t = obj.get("type")
+                        p = obj.get("payload") or {}
+                        if t == "session_meta":
+                            if p.get("id"):
+                                cid = str(p["id"]).lower()
+                            created_ts = _wl_parse_iso(p.get("timestamp") or obj.get("timestamp"))
+                            src = p.get("source")
+                            if isinstance(src, str):
+                                src_kind = src
+                            elif isinstance(src, dict) and "subagent" in src:
+                                src_kind = "subagent"
+                                tsi = (src.get("subagent") or {}).get("thread_spawn") or {}
+                                if tsi.get("parent_thread_id"):
+                                    parent_id = str(tsi["parent_thread_id"]).lower()
+                        elif t == "event_msg":
+                            et = p.get("type")
+                            ts = _wl_parse_iso(obj.get("timestamp"))
+                            if et == "user_message" and ts and ts >= cutoff and src_kind != "subagent":
+                                human_ts.append(ts)
+                            elif et == "token_count":
+                                info = p.get("info") or {}
+                                last = info.get("last_token_usage") or {}
+                                tot = info.get("total_token_usage") or {}
+                                tk = (tot.get("input_tokens"), tot.get("output_tokens"), tot.get("cached_input_tokens"))
+                                if tk == prev_tot:
+                                    continue
+                                prev_tot = tk
+                                if ts and ts >= cutoff:
+                                    ir = int(last.get("input_tokens") or 0)
+                                    cr = int(last.get("cached_input_tokens") or 0)
+                                    ou = int(last.get("output_tokens") or 0)
+                                    ni = max(0, ir - cr) if ir >= cr else ir
+                                    t_in += ni
+                                    t_out += ou
+                                    t_cr += cr
+                                    calls += 1
+                                    work_ev.append((ts, ni + ou))
+            except OSError:
+                continue
+            if calls == 0:
+                continue
+            spans = _wl_merge_spans(work_ev)
+            raw_nodes[cid] = {
+                "id": cid,
+                "engine": "codex",
+                "relation": "spawn" if src_kind == "subagent" else "root",
+                "parent_id": parent_id,
+                "src_kind": src_kind,
+                "spawn_ts": created_ts or spans[0][0],
+                "birth_ts": created_ts or spans[0][0],
+                "first_ts": spans[0][0],
+                "last_ts": spans[-1][1],
+                "input": t_in, "output": t_out, "cache_read": t_cr, "calls": calls,
+                "spans": spans,
+                "human_ts": human_ts if src_kind in ("vscode", "cli") else [],
+            }
+
+    exec_ev = sorted(
+        [(ts, cid) for cid, n in raw_nodes.items() if n["engine"] == "antigravity" for ts in (n.get("codex_calls") or [])],
+        key=lambda x: x[0],
+    )
+    for cid, n in raw_nodes.items():
+        if n["engine"] == "codex" and n.get("src_kind") == "exec" and not n.get("parent_id"):
+            cts = n["birth_ts"]
+            best, best_dt = None, 180.0
+            for ets, aid in exec_ev:
+                dt = cts - ets
+                if -10.0 <= dt <= best_dt:
+                    best_dt, best = dt, aid
+            if best:
+                n["parent_id"] = best
+                n["relation"] = "spawn"
+
+    # 3) WorkBuddy traces
+    wb_root = Path.home() / ".workbuddy" / "traces"
+    if wb_root.exists():
+        for fp in wb_root.rglob("trace_*.json"):
+            try:
+                if fp.stat().st_mtime < cutoff:
+                    continue
+                d = json.loads(fp.read_text(encoding="utf-8", errors="replace"))
+            except Exception:
+                continue
+            spans_in = d.get("spans") if isinstance(d, dict) else None
+            if not isinstance(spans_in, list) or not spans_in:
+                continue
+            w_ev: list[tuple[float, int]] = []
+            for sp in spans_in:
+                if not isinstance(sp, dict):
+                    continue
+                st_ts = _wl_parse_iso(sp.get("startTime") or sp.get("start_time"))
+                if st_ts and st_ts >= cutoff:
+                    w_ev.append((st_ts, 0))
+            if not w_ev:
+                continue
+            cid = "wb_" + hashlib.sha256(fp.stem.encode()).hexdigest()[:10]
+            spans = _wl_merge_spans(w_ev)
+            raw_nodes[cid] = {
+                "id": cid, "engine": "workbuddy", "relation": "root", "parent_id": None,
+                "spawn_ts": spans[0][0], "birth_ts": spans[0][0],
+                "first_ts": spans[0][0], "last_ts": spans[-1][1],
+                "input": 0, "output": 0, "cache_read": 0, "calls": len(w_ev),
+                "spans": spans, "human_ts": [spans[0][0]],
+            }
+
+    if len(raw_nodes) > 80:
+        ranked = sorted(raw_nodes.values(), key=lambda x: (x["input"] + x["output"], x["calls"]), reverse=True)
+        keep = {x["id"] for x in ranked[:72]}
+        for cid in list(keep):
+            cur = raw_nodes[cid].get("parent_id")
+            guard = 0
+            while cur and cur in raw_nodes and guard < 6:
+                keep.add(cur)
+                cur = raw_nodes[cur].get("parent_id")
+                guard += 1
+        raw_nodes = {k: v for k, v in raw_nodes.items() if k in keep}
+
+    kids_map: dict[str, list[str]] = defaultdict(list)
+    roots: list[str] = []
+    for cid, n in raw_nodes.items():
+        pid = n.get("parent_id")
+        if pid and pid in raw_nodes and pid != cid:
+            kids_map[pid].append(cid)
+        else:
+            n["parent_id"] = None
+            n["relation"] = "root"
+            roots.append(cid)
+
+    def grp_tok(cid: str) -> int:
+        return raw_nodes[cid]["input"] + raw_nodes[cid]["output"] + sum(grp_tok(k) for k in kids_map.get(cid, []))
+
+    roots.sort(key=grp_tok, reverse=True)
+
+    out_nodes: list[dict[str, Any]] = []
+    anon_id_map: dict[str, str] = {}
+    local_code_map: dict[str, str] = {}
+    visited: set[str] = set()
+
+    def walk(cid: str, code: str, depth: int) -> None:
+        if cid in visited:
+            return
+        visited.add(cid)
+        n = raw_nodes[cid]
+        aid = "n_" + hashlib.sha256(cid.encode()).hexdigest()[:8]
+        anon_id_map[cid] = aid
+        if cid in local_titles:
+            local_code_map[code] = local_titles[cid]
+        out_nodes.append({
+            "id": aid,
+            "code": code,
+            "parent_id": anon_id_map.get(n["parent_id"]) if n.get("parent_id") else None,
+            "relation": n["relation"],
+            "depth": depth,
+            "engine": n["engine"],
+            "first_ts": int(n["first_ts"]),
+            "last_ts": int(n["last_ts"]),
+            "input": int(n["input"]),
+            "output": int(n["output"]),
+            "cache_read": int(n["cache_read"]),
+            "calls": int(n["calls"]),
+            "spans": n["spans"][:24],
+            "_orig_id": cid,
+        })
+        fork_idx = 0
+        spawn_idx = 0
+        for ch in sorted(kids_map.get(cid, []), key=lambda k: raw_nodes[k]["first_ts"]):
+            rel = raw_nodes[ch]["relation"]
+            if rel == "fork":
+                ch_code = f"{code}-{chr(ord('a') + (fork_idx % 26))}"
+                fork_idx += 1
+            else:
+                spawn_idx += 1
+                ch_code = f"{code}.{spawn_idx}"
+            walk(ch, ch_code, min(depth + 1, 4))
+
+    for r_idx, rid in enumerate(roots, 1):
+        walk(rid, f"S{r_idx:02d}", 0)
+
+    human_ts_all: list[float] = []
+    arcs: list[dict[str, Any]] = []
+    for node in out_nodes:
+        orig = raw_nodes[node.pop("_orig_id")]
+        last_h = 0.0
+        for hts in sorted(orig.get("human_ts") or []):
+            if hts - last_h >= 90.0:
+                last_h = hts
+                human_ts_all.append(hts)
+                arcs.append({"from": "H0", "to": node["id"], "ts": int(hts), "type": "human"})
+        if node["parent_id"]:
+            atype = "fork" if node["relation"] == "fork" else "spawn"
+            arcs.append({"from": node["parent_id"], "to": node["id"], "ts": int(orig.get("spawn_ts") or node["first_ts"]), "type": atype})
+            if atype == "spawn":
+                arcs.append({"from": node["id"], "to": node["parent_id"], "ts": int(node["last_ts"]), "type": "return"})
+
+    if write_local_map and local_code_map:
+        try:
+            mpath = Path.home() / ".tashan-quota" / "worldline_local_map.json"
+            mpath.parent.mkdir(parents=True, exist_ok=True)
+            mpath.write_text(json.dumps({"updated_at": datetime.now(CST).isoformat(), "codes": local_code_map}, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.chmod(mpath, 0o600)
+        except Exception:
+            pass
+
+    return {
+        "version": 1,
+        "window_start": int(cutoff),
+        "window_end": int(now),
+        "human": {
+            "id": "H0",
+            "spans": _wl_merge_spans([(t, 1) for t in human_ts_all], gap_sec=300.0)[:48],
+        },
+        "nodes": out_nodes,
+        "arcs": arcs[:360],
+    }
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description="Report local multi-AI token/quota stats (numbers only).")
-    p.add_argument("--server", required=True, help="Ingest endpoint URL, e.g. https://preview.tashan.ac.cn/quota/api/ingest")
-    p.add_argument("--token", required=True, help="Device ingest token (tq_...)")
+    p.add_argument("--server", default="", help="Ingest endpoint URL, e.g. https://preview.tashan.ac.cn/quota/api/ingest")
+    p.add_argument("--token", default="", help="Device ingest token (tq_...)")
     p.add_argument("--ledger", default="", help="Optional agy CLI usage_ledger.jsonl path (for headless servers)")
     p.add_argument("--cache-file", default=str(Path.home() / ".tashan-quota" / "scan_cache.json"))
     p.add_argument("--fetch-quota", action="store_true", help="Also run `agy usage` if installed")
     p.add_argument("--agy-proxy", default="", help="Optional HTTP proxy for `agy usage`")
     p.add_argument("--status", choices=["online", "focus", "away", "dnd", "invisible"], default="", help="Set presence status (online/focus/away/dnd/invisible) and exit")
+    p.add_argument("--preview-worldline", action="store_true", help="Print strictly anonymized 24h worldline JSON locally and exit (no upload)")
     p.add_argument("--dry-run", action="store_true")
     args = p.parse_args()
+
+    if args.preview_worldline:
+        print(json.dumps(build_worldline_24h(write_local_map=False), ensure_ascii=False, indent=2))
+        return 0
+    if not args.server or not args.token:
+        p.error("--server and --token are required unless --preview-worldline is set")
 
     if args.status:
         pres_url = args.server.rsplit("/api/ingest", 1)[0].rstrip("/") + "/api/my/set-presence"
@@ -619,6 +1033,8 @@ def main() -> int:
     if not quota and data.get("fallback_quota"):
         quota = data["fallback_quota"]
 
+    worldline_24h = build_worldline_24h() if not args.ledger else None
+
     payload = {
         "platform": sys.platform,
         "source_kind": data["source_kind"],
@@ -627,6 +1043,7 @@ def main() -> int:
         "by_day": data["by_day"],
         "by_model_7d": data["by_model_7d"],
         "activity_by_day": data.get("activity_by_day") or [],
+        "worldline_24h": worldline_24h,
         "quota": quota,
     }
 

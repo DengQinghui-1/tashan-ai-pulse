@@ -171,6 +171,89 @@ def _merge_slots_96(a: str, b: str) -> str:
     return "".join(out)
 
 
+_WL_CODE_RE = re.compile(r"^S\d{2,3}(?:-[a-z]|\.\d+)*$")
+_WL_ID_RE = re.compile(r"^(?:H0|n_[0-9a-f]{6,12})$")
+_WL_ENGINES = {"antigravity", "codex", "claude", "cursor", "workbuddy", "qwen", "cloud_browser", "api_gateway", "other"}
+_WL_RELS = {"root", "fork", "spawn"}
+_WL_ARC_TYPES = {"human", "fork", "spawn", "return"}
+
+
+def _sanitize_worldline(raw: Any) -> dict[str, Any] | None:
+    """Strict whitelist sanitizer for worldline_24h: strips all free-text fields (titles/prompts/paths)."""
+    if not isinstance(raw, dict):
+        return None
+    w_start = int(raw.get("window_start") or 0)
+    w_end = int(raw.get("window_end") or 0)
+    if w_start <= 0 or w_end <= w_start:
+        return None
+
+    def clean_spans(sp_list: Any, limit: int = 24) -> list[list[int]]:
+        if not isinstance(sp_list, list):
+            return []
+        res: list[list[int]] = []
+        for sp in sp_list[:limit]:
+            if isinstance(sp, (list, tuple)) and len(sp) >= 2:
+                s0 = int(sp[0] or 0)
+                s1 = int(sp[1] or 0)
+                tk = int(sp[2] or 0) if len(sp) >= 3 else 0
+                if s0 > 0 and s1 >= s0:
+                    res.append([s0, s1, max(0, tk)])
+        return res
+
+    human_raw = raw.get("human") if isinstance(raw.get("human"), dict) else {}
+    nodes_out: list[dict[str, Any]] = []
+    valid_ids: set[str] = {"H0"}
+    for n in (raw.get("nodes") or [])[:90]:
+        if not isinstance(n, dict):
+            continue
+        nid = str(n.get("id") or "")
+        code = str(n.get("code") or "")
+        if not _WL_ID_RE.match(nid) or not _WL_CODE_RE.match(code):
+            continue
+        eng = str(n.get("engine") or "other").lower()
+        if eng not in _WL_ENGINES:
+            eng = "other"
+        rel = str(n.get("relation") or "root").lower()
+        if rel not in _WL_RELS:
+            rel = "root"
+        pid = n.get("parent_id")
+        pid_clean = str(pid) if (isinstance(pid, str) and _WL_ID_RE.match(pid)) else None
+        valid_ids.add(nid)
+        nodes_out.append({
+            "id": nid,
+            "code": code,
+            "parent_id": pid_clean,
+            "relation": rel,
+            "depth": max(0, min(4, int(n.get("depth") or 0))),
+            "engine": eng,
+            "first_ts": int(n.get("first_ts") or w_start),
+            "last_ts": int(n.get("last_ts") or w_end),
+            "input": max(0, int(n.get("input") or 0)),
+            "output": max(0, int(n.get("output") or 0)),
+            "cache_read": max(0, int(n.get("cache_read") or 0)),
+            "calls": max(0, int(n.get("calls") or 0)),
+            "spans": clean_spans(n.get("spans"), 24),
+        })
+    arcs_out: list[dict[str, Any]] = []
+    for a in (raw.get("arcs") or [])[:360]:
+        if not isinstance(a, dict):
+            continue
+        fr = str(a.get("from") or "")
+        to = str(a.get("to") or "")
+        at = str(a.get("type") or "").lower()
+        ts = int(a.get("ts") or 0)
+        if fr in valid_ids and to in valid_ids and at in _WL_ARC_TYPES and ts > 0:
+            arcs_out.append({"from": fr, "to": to, "ts": ts, "type": at})
+    return {
+        "version": 1,
+        "window_start": w_start,
+        "window_end": w_end,
+        "human": {"id": "H0", "spans": clean_spans(human_raw.get("spans"), 48)},
+        "nodes": nodes_out,
+        "arcs": arcs_out,
+    }
+
+
 def _sanitize_activity_list(raw: Any) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         return []
@@ -1221,6 +1304,23 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     "public_opt_in": bool(my_prof.get("public_opt_in")),
                     "public_team_id": str(my_prof.get("public_team_id") or ""),
                 }
+                # Strictly personal-only anonymized worldline (never shared with other members or plaza)
+                my_wl = None
+                if my_acct_id:
+                    best_wl_ts = 0
+                    my_uname_l = str(user.get("u") or "").lower()
+                    reg_devs = read_json(registry_file, {"devices": {}}).get("devices") or {}
+                    for did, dmeta in reg_devs.items():
+                        d_acct = str(dmeta.get("account_id") or "").strip()
+                        d_owner = str(dmeta.get("owner_username") or "").lower().strip()
+                        if d_acct != my_acct_id and (not my_uname_l or d_owner != my_uname_l):
+                            continue
+                        rep = read_json(reports_dir / f"{did}.json", {})
+                        wl = rep.get("worldline_24h")
+                        if isinstance(wl, dict) and int(wl.get("window_end") or 0) > best_wl_ts:
+                            best_wl_ts = int(wl.get("window_end") or 0)
+                            my_wl = wl
+                dash["my_worldline"] = my_wl
                 if is_admin:
                     dash["invite_code"] = all_invs[0]["code"]
                     dash["invite_codes"] = all_invs
@@ -1670,6 +1770,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "by_day": (body.get("by_day") or [])[-14:],
                         "by_model_7d": (body.get("by_model_7d") or [])[:12],
                         "activity_by_day": _sanitize_activity_list(body.get("activity_by_day")),
+                        "worldline_24h": _sanitize_worldline(body.get("worldline_24h")),
                         "quota": body.get("quota") or {},
                     }
                     atomic_write_json(reports_dir / f"{matched_id}.json", clean_report)
@@ -2012,10 +2113,14 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 if not user:
                     self.send_json(401, {"error": "请先在浏览器中登录「他山之石」账号"})
                     return
-                acct_id = sanitize_id(str(user.get("account_id") or user.get("username") or ""))
+                uname_l = str(user.get("u") or "").lower()
+                ureg = read_json(users_file, {"users": {}}).get("users") or {}
+                urec = ureg.get(uname_l) or {}
+                acct_id = sanitize_id(str(urec.get("account_id") or uname_l or ""))
                 if not acct_id:
                     self.send_json(400, {"error": "invalid_account"})
                     return
+                disp_name = str(urec.get("display_name") or urec.get("account_name") or uname_l or acct_id)
                 browser_label = str(body.get("device_name") or "云端浏览器").strip()[:36] or "云端浏览器"
                 dev_id = f"cloud-{acct_id}"
                 with _STORE_LOCK:
@@ -2036,8 +2141,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                             "device_name": browser_label,
                             "device_kind": "cloud",
                             "account_id": acct_id,
-                            "account_name": str(user.get("display_name") or user.get("username") or acct_id),
-                            "owner_username": str(user.get("username") or ""),
+                            "account_name": disp_name,
+                            "owner_username": uname_l,
                             "member_type": "human",
                             "platform": "cloud-browser",
                             "source_kind": "cloud_browser",
@@ -2050,7 +2155,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     "device_id": dev_id,
                     "device_name": devices[dev_id]["device_name"],
                     "device_kind": "cloud",
-                    "display_name": str(user.get("display_name") or user.get("username") or ""),
+                    "display_name": disp_name,
                     "ingest_token": ingest_token,
                 })
                 return

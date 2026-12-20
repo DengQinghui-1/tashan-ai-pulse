@@ -1131,6 +1131,30 @@
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
       font-size: 12px; color: var(--ink-3);
     }
+    /* Pure Objective Layer-1 Worldline Canvas */
+    .wl-bar-ctrl { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px; font-size:11.5px; color:var(--ink-2); }
+    .wl-checks { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+    .wl-checks label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; user-select:none; }
+    .wl-stage {
+      display:grid; grid-template-columns:164px 1fr; border:1px solid var(--border); border-radius:12px;
+      background:rgba(255,255,255,0.82); overflow:hidden; max-height:310px;
+    }
+    .wl-stage.full { max-height:none; height:calc(82dvh - 130px); grid-template-columns:188px 1fr; }
+    .wl-lbls { border-right:1px solid var(--border); overflow:hidden; background:rgba(248,251,251,0.92); }
+    .wl-lbl-hd { height:26px; padding:0 10px; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; color:var(--ink-3); border-bottom:1px solid var(--border); }
+    .wl-lbl-row { height:26px; padding:0 8px; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:11px; border-bottom:1px dashed rgba(15,42,45,0.05); cursor:pointer; white-space:nowrap; }
+    .wl-lbl-row:hover, .wl-lbl-row.hl { background:rgba(30,127,125,0.08); }
+    .wl-lbl-row.h0 { height:32px; background:rgba(44,94,138,0.06); font-weight:600; color:#2C5E8A; }
+    .wl-scroll { overflow:auto; position:relative; }
+    .wl-axis { position:sticky; top:0; z-index:4; height:26px; background:rgba(248,251,251,0.95); border-bottom:1px solid var(--border); }
+    .wl-legend { display:flex; flex-wrap:wrap; gap:10px; margin-top:8px; font-size:11px; color:var(--ink-3); align-items:center; }
+    .wl-tip {
+      position:fixed; z-index:140; pointer-events:none; max-width:280px;
+      background:rgba(15,23,42,0.94); color:#F8FAFC; border-radius:9px; padding:7px 10px;
+      font-size:11.5px; line-height:1.5; opacity:0; transition:opacity 0.1s;
+    }
+    .wl-tip.show { opacity:1; }
+
     /* Built-in Video Lightbox Modal & Looping Stage Clips */
     .video-modal-mask {
       position: fixed; inset: 0; z-index: 120;
@@ -2059,6 +2083,36 @@
                 </div>
               </section>
 
+              <!-- Pure Objective Layer-1 Agent Worldline (Personal Only, Strictly Anonymized) -->
+              <section class="card" id="worldlineCard" data-section="overview">
+                <div class="card-hd" style="flex-wrap:wrap; gap:8px;">
+                  <div style="display:flex; align-items:center; gap:7px;">
+                    <h2 class="card-title" style="margin:0;">人机时空世界线</h2>
+                    <span class="pill" style="font-size:10.5px;">匿名代号 · 零正文</span>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px;">
+                    <div class="seg" id="wlWinSeg">
+                      <button type="button" data-wlwin="24h" class="active">近 24h</button>
+                      <button type="button" data-wlwin="today">今日</button>
+                    </div>
+                    <button type="button" class="chip-btn" id="openWlFullBtn" style="height:26px; font-size:11.5px;">全屏展开 ⤢</button>
+                  </div>
+                </div>
+                <div class="wl-bar-ctrl">
+                  <div class="wl-checks" id="wlArcChecks">
+                    <label><input type="checkbox" data-wlarc="human" checked/> 人 → 智能体</label>
+                    <label><input type="checkbox" data-wlarc="fork" checked/> 分支</label>
+                    <label><input type="checkbox" data-wlarc="spawn" checked/> 派生</label>
+                    <label><input type="checkbox" data-wlarc="return" checked/> 回传</label>
+                  </div>
+                  <label style="display:inline-flex;align-items:center;gap:5px;">缩放 <input type="range" id="wlZoom" min="1" max="8" step="0.5" value="1.5" style="width:72px;accent-color:var(--t1-primary-deep);"/><span class="mono" id="wlZoomLbl">1.5×</span></label>
+                </div>
+                <div id="wlInlineHost"></div>
+                <div class="wl-legend">
+                  <span>编码规则：<strong>色相</strong>区分工具，<strong>明度/线宽</strong>区分派生层级（L0 深 → L1 中 → L2 浅），浅灰细线为待命。</span>
+                </div>
+              </section>
+
               <section class="card" id="dailyChartCard" data-section="overview">
                 <div class="card-hd">
                   <h2 class="card-title" id="dailyChartTitle">我的每日消耗趋势</h2>
@@ -2226,6 +2280,24 @@
       <div class="cmd-box" id="cmdWin"></div>
     </div>
   </div>
+
+  <!-- Fullscreen Worldline Modal -->
+  <div id="worldlineModal" class="modal-mask hidden" role="dialog" aria-modal="true" aria-label="人机时空世界线全屏视图">
+    <div class="modal-card" style="max-width:94vw; width:1240px; position:relative; padding:18px 20px;">
+      <button type="button" class="modal-x-btn" id="closeWlFullModal" aria-label="关闭">✕</button>
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:10px; padding-right:34px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <h3 style="margin:0; font-size:17px;">人机时空世界线</h3>
+          <span class="pill">仅本人可见 · 匿名代号</span>
+          <span class="mono" id="wlFullMeta" style="font-size:11.5px; color:var(--ink-3);"></span>
+        </div>
+        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);">缩放 <input type="range" id="wlFullZoom" min="1" max="10" step="0.5" value="2" style="width:96px;accent-color:var(--t1-primary-deep);"/><span class="mono" id="wlFullZoomLbl">2.0×</span></label>
+      </div>
+      <div id="wlFullHost"></div>
+      <div class="wl-legend" id="wlFullLegend"></div>
+    </div>
+  </div>
+  <div id="wlTooltip" class="wl-tip"></div>
 
   <!-- Add Device Modal (Cloud Browser + Local Computer, AI-Assisted & Manual) -->
   <div id="addDeviceModal" class="modal-mask hidden" role="dialog" aria-modal="true" aria-label="添加设备">
@@ -3498,7 +3570,10 @@
         $("dailyChartTitle").textContent = "我的每日消耗趋势";
         $("modelListTitle").textContent = "我的近 7 天主力模型";
         $("modelListMeta").textContent = "个人汇总";
+        if ($("worldlineCard")) $("worldlineCard").classList.remove("hidden");
+        renderWorldlineCard(data.my_worldline || null);
       } else {
+        if ($("worldlineCard")) $("worldlineCard").classList.add("hidden");
         const tName = (data.active_team && data.active_team.name) ? `「${esc(data.active_team.name)}」` : "";
         const hCnt = teamAccounts.filter(a => a.member_type !== "agent").length;
         const aCnt = teamAccounts.filter(a => a.member_type === "agent").length;
@@ -4491,6 +4566,208 @@
         if ($("addDevFeedback")) $("addDevFeedback").textContent = "网络异常";
       } finally { btn.disabled = false; }
     };
+
+    // Pure Objective Layer-1 Worldline Renderer (Hue = Engine, Lightness/Width = Depth)
+    const WL_STATE = {
+      data: null, win: "24h", zoom: 1.5, fullZoom: 2.0, hl: null,
+      arcs: { human: true, fork: true, spawn: true, return: true },
+    };
+    const WL_HUE = {
+      antigravity: { h: 178, name: "Antigravity" },
+      codex: { h: 36, name: "Codex" },
+      claude: { h: 14, name: "Claude" },
+      workbuddy: { h: 142, name: "WorkBuddy" },
+      cursor: { h: 258, name: "Cursor" },
+      qwen: { h: 200, name: "千问" },
+      cloud_browser: { h: 212, name: "云端浏览器" },
+      api_gateway: { h: 280, name: "API" },
+      other: { h: 190, name: "其他工具" },
+    };
+    const WL_ARC_LBL = { human: "人 → 智能体", fork: "分支", spawn: "派生", return: "回传" };
+    function wlColor(engine, depth) {
+      const h = (WL_HUE[engine] || WL_HUE.other).h;
+      const d = Math.max(0, Math.min(2, Number(depth) || 0));
+      const sat = [54, 44, 36][d];
+      const lit = [38, 52, 65][d];
+      return `hsl(${h}, ${sat}%, ${lit}%)`;
+    }
+    function wlFmtHm(ts) {
+      const d = new Date(ts * 1000);
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+    function wlFmtMdHm(ts) {
+      const d = new Date(ts * 1000);
+      return `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${wlFmtHm(ts)}`;
+    }
+    function renderWorldlineInto(hostEl, wl, isFull) {
+      if (!hostEl) return;
+      if (!wl || !Array.isArray(wl.nodes) || !wl.nodes.length) {
+        hostEl.innerHTML = `<div style="padding:18px 12px; text-align:center; font-size:12.5px; color:var(--ink-3); border:1px dashed var(--border); border-radius:12px;">暂无时空世界线数据；升级本机 <code class="mono">agent.py</code> 并同步一次即可自动呈现（仅上传匿名代号与时间戳，绝不触碰正文）。</div>`;
+        return;
+      }
+      const nowSec = wl.window_end || Math.floor(Date.now() / 1000);
+      let wStart = wl.window_start || (nowSec - 86400);
+      if (WL_STATE.win === "today") {
+        const d0 = new Date(nowSec * 1000);
+        d0.setHours(0, 0, 0, 0);
+        wStart = Math.max(wStart, Math.floor(d0.getTime() / 1000));
+      }
+      const wEnd = Math.max(wStart + 60, nowSec);
+      const nodes = wl.nodes.filter(n => (n.last_ts || 0) >= wStart && (n.first_ts || 0) <= wEnd);
+      const shown = isFull ? nodes : nodes.slice(0, 18);
+      const zoom = isFull ? WL_STATE.fullZoom : WL_STATE.zoom;
+      const rowH = 26, h0H = 32;
+      const baseW = isFull ? Math.max(820, Math.min(1100, window.innerWidth - 260)) : Math.max(380, (hostEl.clientWidth || 480) - 134);
+      const svgW = Math.round(baseW * zoom);
+      const svgH = h0H + shown.length * rowH + 14;
+      const yMap = { H0: h0H / 2 };
+      shown.forEach((n, i) => { yMap[n.id] = h0H + i * rowH + rowH / 2; });
+      const xOf = ts => ((ts - wStart) / Math.max(1, wEnd - wStart)) * (svgW - 28) + 14;
+
+      const lblRows = [
+        `<div class="wl-lbl-row h0" data-wlid="H0"><span>0号 · 人类</span><span class="mono" style="font-size:10px;">${(wl.arcs||[]).filter(a=>a.type==="human"&&a.ts>=wStart).length}</span></div>`,
+        ...shown.map(n => {
+          const indent = Math.min(3, n.depth || 0) * 10;
+          const col = wlColor(n.engine, n.depth);
+          const tot = (n.input || 0) + (n.output || 0);
+          return `<div class="wl-lbl-row ${WL_STATE.hl===n.id?'hl':''}" data-wlid="${esc(n.id)}" style="padding-left:${8+indent}px;" title="${esc(n.code)} · ${esc((WL_HUE[n.engine]||WL_HUE.other).name)} · L${n.depth||0}">
+            <span style="display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;"><span style="width:7px;height:7px;border-radius:2px;background:${col};flex-shrink:0;"></span><span class="mono" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(n.code)}</span></span>
+            <span class="mono" style="color:var(--ink-3);font-size:10px;flex-shrink:0;">${fmtNum(tot)}</span>
+          </div>`;
+        }),
+      ].join("");
+
+      const ticks = Math.max(4, Math.round(5 * zoom));
+      let axisSvg = `<svg width="${svgW}" height="26" style="display:block;">`;
+      let grid = "";
+      for (let i = 0; i <= ticks; i++) {
+        const ts = wStart + ((wEnd - wStart) * i / ticks);
+        const x = xOf(ts);
+        axisSvg += `<line x1="${x}" y1="18" x2="${x}" y2="26" stroke="rgba(15,42,45,0.16)"/><text x="${x}" y="14" text-anchor="middle" font-size="10" font-family="ui-monospace,Menlo,monospace" fill="#6C8689">${wlFmtHm(ts)}</text>`;
+        grid += `<line x1="${x}" y1="0" x2="${x}" y2="${svgH}" stroke="rgba(15,42,45,0.045)" stroke-dasharray="3,4"/>`;
+      }
+      axisSvg += `</svg>`;
+
+      const parts = [grid];
+      parts.push(`<rect x="0" y="0" width="${svgW}" height="${h0H}" fill="rgba(44,94,138,0.04)"/>`);
+      parts.push(`<line x1="14" y1="${yMap.H0}" x2="${svgW-14}" y2="${yMap.H0}" stroke="rgba(44,94,138,0.28)" stroke-width="1.6"/>`);
+      ((wl.human && wl.human.spans) || []).forEach(([s, e]) => {
+        if (e < wStart || s > wEnd) return;
+        const x1 = xOf(Math.max(s, wStart)), x2 = Math.max(x1 + 3, xOf(Math.min(e, wEnd)));
+        parts.push(`<rect x="${x1}" y="${yMap.H0 - 3.5}" width="${x2 - x1}" height="7" rx="3.5" fill="#2C5E8A" opacity="0.82"/>`);
+      });
+
+      const byId = Object.fromEntries(shown.map(n => [n.id, n]));
+      shown.forEach(n => {
+        const y = yMap[n.id];
+        const dim = WL_STATE.hl && WL_STATE.hl !== n.id && WL_STATE.hl !== n.parent_id;
+        const op = dim ? 0.22 : 1;
+        const bx1 = xOf(Math.max(n.first_ts, wStart)), bx2 = Math.max(bx1 + 4, xOf(Math.min(n.last_ts, wEnd)));
+        parts.push(`<line x1="${bx1}" y1="${y}" x2="${bx2}" y2="${y}" stroke="rgba(100,116,139,0.30)" stroke-width="1.4" opacity="${op}"/>`);
+        parts.push(`<circle cx="${bx1}" cy="${y}" r="2.3" fill="#94A3B8" opacity="${op}"/>`);
+        const col = wlColor(n.engine, n.depth);
+        const bh = [9, 7, 5.5][Math.min(2, n.depth || 0)];
+        const engName = (WL_HUE[n.engine] || WL_HUE.other).name;
+        (n.spans || []).forEach(([s, e, tk]) => {
+          if (e < wStart || s > wEnd) return;
+          const x1 = xOf(Math.max(s, wStart)), x2 = Math.max(x1 + 3, xOf(Math.min(e, wEnd)));
+          const tip = `${esc(n.code)} · ${esc(engName)} (L${n.depth||0})|${wlFmtMdHm(s)} ~ ${wlFmtHm(e)}|Token ${fmtNum(tk)}`;
+          parts.push(`<rect data-wltip="${tip}" x="${x1}" y="${y - bh/2}" width="${x2 - x1}" height="${bh}" rx="${bh/2}" fill="${col}" opacity="${dim ? 0.2 : 0.92}" style="cursor:pointer;"/>`);
+        });
+      });
+
+      (wl.arcs || []).forEach(a => {
+        if (a.ts < wStart || a.ts > wEnd || !WL_STATE.arcs[a.type]) return;
+        if (!(a.from in yMap) || !(a.to in yMap)) return;
+        const x = xOf(a.ts), y1 = yMap[a.from], y2 = yMap[a.to];
+        const isRet = a.type === "return";
+        const targetNode = byId[a.to] || byId[a.from];
+        const col = a.type === "human" ? "#2C5E8A" : (isRet ? "#64748B" : wlColor(targetNode ? targetNode.engine : "other", targetNode ? targetNode.depth : 1));
+        const bow = Math.min(26, Math.max(10, Math.abs(y2 - y1) * 0.16)) * (isRet ? 1 : -1);
+        const dim = WL_STATE.hl && WL_STATE.hl !== a.from && WL_STATE.hl !== a.to;
+        const op = dim ? 0.08 : (isRet ? 0.35 : (a.type === "human" ? 0.42 : 0.72));
+        const fn = a.from === "H0" ? "0号 · 人类" : (byId[a.from] ? byId[a.from].code : a.from);
+        const tn = a.to === "H0" ? "0号 · 人类" : (byId[a.to] ? byId[a.to].code : a.to);
+        const tip = `${WL_ARC_LBL[a.type] || a.type} (${wlFmtMdHm(a.ts)})|${esc(fn)} → ${esc(tn)}`;
+        parts.push(`<path data-wltip="${tip}" d="M ${x} ${y1} Q ${x + bow} ${(y1+y2)/2} ${x} ${y2}" fill="none" stroke="${col}" stroke-width="${isRet ? 1.1 : 1.5}" ${isRet ? 'stroke-dasharray="3,3"' : ''} opacity="${op}" style="cursor:pointer;"/>`);
+        parts.push(`<circle cx="${x}" cy="${y2}" r="${isRet ? 2 : 2.8}" fill="${col}" opacity="${Math.min(1, op + 0.2)}"/>`);
+      });
+
+      hostEl.innerHTML = `<div class="wl-stage ${isFull ? 'full' : ''}">
+        <div class="wl-lbls"><div class="wl-lbl-hd"><span>代号</span><span>Token</span></div><div class="wl-lbls-in">${lblRows}</div></div>
+        <div class="wl-scroll"><div class="wl-axis">${axisSvg}</div><svg width="${svgW}" height="${svgH}" style="display:block;">${parts.join("")}</svg></div>
+      </div>`;
+
+      const scroller = hostEl.querySelector(".wl-scroll");
+      const lblIn = hostEl.querySelector(".wl-lbls-in");
+      if (scroller && lblIn) {
+        scroller.addEventListener("scroll", () => { lblIn.style.transform = `translateY(${-scroller.scrollTop}px)`; });
+      }
+      hostEl.querySelectorAll(".wl-lbl-row").forEach(r => {
+        r.addEventListener("click", () => {
+          const id = r.getAttribute("data-wlid");
+          WL_STATE.hl = (WL_STATE.hl === id) ? null : id;
+          renderWorldlineCard(WL_STATE.data);
+        });
+      });
+      const tipEl = $("wlTooltip");
+      const svgEl = hostEl.querySelector(".wl-scroll svg");
+      if (svgEl && tipEl) {
+        svgEl.addEventListener("mousemove", e => {
+          const el = e.target.closest("[data-wltip]");
+          if (!el) { tipEl.classList.remove("show"); return; }
+          const ps = el.getAttribute("data-wltip").split("|");
+          tipEl.innerHTML = `<strong>${ps[0]}</strong><br/>${ps.slice(1).join("<br/>")}`;
+          tipEl.style.left = Math.min(window.innerWidth - 290, e.clientX + 12) + "px";
+          tipEl.style.top = Math.min(window.innerHeight - 90, e.clientY + 12) + "px";
+          tipEl.classList.add("show");
+        });
+        svgEl.addEventListener("mouseleave", () => tipEl.classList.remove("show"));
+      }
+    }
+    function renderWorldlineCard(wl) {
+      WL_STATE.data = wl;
+      renderWorldlineInto($("wlInlineHost"), wl, false);
+      if ($("worldlineModal") && !$("worldlineModal").classList.contains("hidden")) {
+        renderWorldlineInto($("wlFullHost"), wl, true);
+        if (wl && $("wlFullMeta")) {
+          $("wlFullMeta").textContent = `${(wl.nodes || []).length} 条匿名轨迹 · ${(wl.arcs || []).length} 条关系弧`;
+        }
+        if ($("wlFullLegend") && wl) {
+          const engs = Array.from(new Set((wl.nodes || []).map(n => n.engine)));
+          $("wlFullLegend").innerHTML = engs.map(e => `<span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${wlColor(e,0)};margin-right:4px;vertical-align:-1px;"></span>${esc((WL_HUE[e]||WL_HUE.other).name)}</span>`).join("") + `<span style="margin-left:auto;">明度越浅代表派生层级越深（L0 → L1 → L2）</span>`;
+        }
+      }
+    }
+    if ($("wlWinSeg")) $("wlWinSeg").onclick = (e) => {
+      const b = e.target.closest("button[data-wlwin]");
+      if (!b) return;
+      WL_STATE.win = b.dataset.wlwin;
+      $("wlWinSeg").querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+      renderWorldlineCard(WL_STATE.data);
+    };
+    if ($("wlArcChecks")) $("wlArcChecks").onchange = (e) => {
+      const cb = e.target.closest("input[data-wlarc]");
+      if (!cb) return;
+      WL_STATE.arcs[cb.dataset.wlarc] = cb.checked;
+      renderWorldlineCard(WL_STATE.data);
+    };
+    if ($("wlZoom")) $("wlZoom").oninput = (e) => {
+      WL_STATE.zoom = parseFloat(e.target.value) || 1.5;
+      if ($("wlZoomLbl")) $("wlZoomLbl").textContent = WL_STATE.zoom.toFixed(1) + "×";
+      renderWorldlineCard(WL_STATE.data);
+    };
+    if ($("wlFullZoom")) $("wlFullZoom").oninput = (e) => {
+      WL_STATE.fullZoom = parseFloat(e.target.value) || 2.0;
+      if ($("wlFullZoomLbl")) $("wlFullZoomLbl").textContent = WL_STATE.fullZoom.toFixed(1) + "×";
+      renderWorldlineCard(WL_STATE.data);
+    };
+    if ($("openWlFullBtn")) $("openWlFullBtn").onclick = () => {
+      if ($("worldlineModal")) $("worldlineModal").classList.remove("hidden");
+      renderWorldlineCard(WL_STATE.data);
+    };
+    if ($("closeWlFullModal")) $("closeWlFullModal").onclick = () => $("worldlineModal") && $("worldlineModal").classList.add("hidden");
+    if ($("worldlineModal")) $("worldlineModal").onclick = (e) => { if (e.target === $("worldlineModal")) $("worldlineModal").classList.add("hidden"); };
 
     checkAuth();
     setInterval(() => { if (!document.hidden && !$("appView").classList.contains("hidden")) fetchDashboard(); }, 30000);
