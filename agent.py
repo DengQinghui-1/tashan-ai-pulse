@@ -5,15 +5,16 @@ Collects local token usage across:
   - Antigravity / Gemini (Desktop brain transcripts or AUP agy CLI ledger)
   - Codex CLI (~/.codex/sessions/**/*.jsonl)
   - Claude Code (~/.claude/projects/**/*.jsonl)
+  - DeepSeek Harness ($DSH_HOME/sessions/*/*/session[.vN].jsonl[.zstd])
 
 Privacy guarantee:
-  - Reads ONLY numeric token counters, model names, timestamps, and optional
+  - Reports numeric token counters, model names, activity timestamps, and optional
     `agy usage` remaining percentages.
-  - NEVER reads or uploads conversation text, prompts, code, or file contents.
+  - Session logs are parsed locally. No prompts, code or log bodies are uploaded.
 
 Uses a local file-fingerprint cache (~/.tashan-quota/scan_cache.json) so
 periodic 5-minute runs only re-scan modified files (< 0.5s).
-Zero external dependencies (Python 3 standard library only).
+Compressed DSH logs use Python 3.14+ compression.zstd or optional zstandard.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ import argparse
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -345,6 +347,162 @@ def scan_claude_file(path: Path) -> dict[str, Any]:
     }
 
 
+_DSH_LOG = re.compile(r"session(?:\.v([1-9][0-9]*))?\.jsonl(\.zstd)?")
+
+
+def dsh_logs(root: Path):
+    """Select one canonical generation per session, across all workspaces."""
+    selected = {}
+    for path in root.glob("*/*/session*.jsonl*"):
+        match = _DSH_LOG.fullmatch(path.name)
+        if not match or path.is_symlink() or path.parent.is_symlink() or path.parent.parent.is_symlink():
+            continue
+        if not path.is_file():
+            continue
+        rank = (int(match[1] or 0), bool(match[2]))
+        if path.parent not in selected or rank > selected[path.parent][0]:
+            selected[path.parent] = (rank, path)
+    for _, path in selected.values():
+        yield path
+
+
+def dsh_root() -> Path:
+    home = os.environ.get("DSH_HOME", "").strip()
+    return (Path(home) if home else Path.home() / ".dsh") / "sessions"
+
+
+def _dsh_key(path: Path) -> str:
+    return "dsh:" + hashlib.sha256(os.fsencode(path.parent)).hexdigest()
+
+
+def _dsh_open(path: Path):
+    if path.suffix != ".zstd":
+        return path.open("rb")
+    # Both readers stream concatenated frames (DSH writes one per flush).
+    try:
+        from compression import zstd
+    except ImportError:
+        try:
+            import zstandard as zstd
+        except ImportError:
+            import warnings
+            warnings.warn("DSH .zstd logs skipped: use Python 3.14+ or install zstandard")
+            raise
+        return io.BufferedReader(zstd.open(path, "rb"))
+    return zstd.open(path, "rb")
+
+
+def _dsh_usage(data: dict) -> dict:
+    if isinstance(data.get("usage"), dict):
+        return data["usage"]
+    stream = data.get("stream")
+    if isinstance(stream, list):
+        for record in reversed(stream):
+            chunk = record.get("chunk") if isinstance(record, dict) else None
+            if isinstance(chunk, dict) and chunk.get("type") == "usage":
+                return chunk["usage"] if isinstance(chunk.get("usage"), dict) else {}
+    return {}
+
+
+def scan_dsh_file(path: Path) -> dict[str, Any]:
+    """Fold durable DSH settlements, never stream deltas or cumulative snapshots."""
+    calls = []
+    human = []
+    last_step = None
+    last_seq = -1
+    latest_ms = (time.time() + 60) * 1000
+    with _dsh_open(path) as f:
+        first = f.readline(MAX_FILE_BYTES + 1)
+        header = json.loads(first)
+        if not isinstance(header, dict) or header.get("type") != "session":
+            return {}
+        subagent = header.get("origin") == "subagent"
+        awaiting_cut = header.get("isSeeded") is True
+        size = len(first)
+        while True:
+            line = f.readline(MAX_FILE_BYTES - size + 1)
+            if not line:
+                break
+            size += len(line)
+            if size > MAX_FILE_BYTES:
+                raise ValueError("DSH log exceeds decompressed size limit")
+            try:
+                event = json.loads(line)
+            except (ValueError, RecursionError):
+                continue
+            if not isinstance(event, dict) or not isinstance(event.get("data"), dict):
+                continue
+            kind, data = event.get("type"), event["data"]
+            seq = event.get("seq")
+            if type(seq) is not int or seq <= last_seq:
+                continue
+            last_seq = seq
+            if kind == "session/end-seed" and data.get("inherited") is True:
+                # A fork contains a copy of the parent's history up to the last cut.
+                awaiting_cut = False
+                calls.clear()
+                human.clear()
+                last_step = None
+                continue
+            if awaiting_cut:
+                continue
+            step = (data.get("turn"), data.get("step"))
+            if kind == "llm/retry-started" and step == last_step:
+                last_step = None
+            ms = event.get("time")
+            if type(ms) not in (int, float) or not 0 < ms <= latest_ms:
+                continue
+            ts = ms / 1000
+            if kind == "user/message" and not subagent:
+                source = data.get("source")
+                if isinstance(source, dict) and source.get("kind") == "user":
+                    human.append(ts)
+            if kind not in ("assistant/message", "assistant/attempt"):
+                continue
+            usage = _dsh_usage(data)
+            counts = [usage.get(k, 0) for k in ("inputTokens", "cacheWriteTokens", "outputTokens",
+                                                "reasoningTokens", "cacheReadTokens")]
+            if any(type(n) is not int or n < 0 for n in counts) or not any(counts):
+                continue
+            inp, write, out, thinking, read = counts
+            # DSH buckets are disjoint. Match Claude's treatment of cache creation.
+            rec = dict(calls=1, input=inp + write, output=out, thinking=thinking, cache_read=read)
+            message = data.get("message")
+            source = message.get("source") if isinstance(message, dict) else None
+            model = source.get("model") if isinstance(source, dict) else None
+            if not isinstance(model, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._:/+-]{0,95}", model):
+                model = "dsh-unknown"
+            # Same turn/step replaces its last sample until an explicit retry.
+            if step == last_step and None not in step:
+                calls.pop()
+            calls.append((ts, model, rec))
+            last_step = step
+
+    by_day = defaultdict(empty_bucket)
+    by_model = defaultdict(empty_bucket)
+    turns = defaultdict(int)
+    human_mins, ai_mins = defaultdict(set), defaultdict(set)
+    for ts in human:
+        dt = datetime.fromtimestamp(ts, CST)
+        day = dt.date().isoformat()
+        human_mins[day].add(dt.hour * 60 + dt.minute)
+        turns[day] += 1
+    for ts, model, rec in calls:
+        dt = datetime.fromtimestamp(ts, CST)
+        day = dt.date().isoformat()
+        ai_mins[day].add(dt.hour * 60 + dt.minute)
+        add_bucket(by_day[day], rec)
+        add_bucket(by_model[f"{day}|{model}"], rec)
+    recent = time.time() - 86400
+    return {
+        "by_day": dict(by_day), "by_day_model": dict(by_model),
+        "human_mins": {k: sorted(v) for k, v in human_mins.items()},
+        "ai_mins": {k: sorted(v) for k, v in ai_mins.items()}, "human_turns": dict(turns),
+        "human_ts": [t for t in human if t >= recent],
+        "samples": [[ts, r["input"], r["output"], r["cache_read"]] for ts, _, r in calls if ts >= recent],
+    }
+
+
 def write_today_summary(cache_path: Path, day: str, totals: dict, activities: list) -> None:
     """Only today's numeric aggregates, never identifiers, file paths or minute grids."""
     target = cache_path.with_name("today_summary.json")
@@ -373,7 +531,7 @@ def write_today_summary(cache_path: Path, day: str, totals: dict, activities: li
                 pass
 
 
-def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
+def collect_desktop_all_tools(cache_path: Path, *, dsh_sessions: dict | None = None) -> dict[str, Any]:
     now = datetime.now(CST)
     today_str = now.strftime("%Y-%m-%d")
     cutoff_7d_str = (now - timedelta(days=6)).strftime("%Y-%m-%d")
@@ -392,6 +550,7 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
     sources = [
         ("antigravity", Path.home() / ".gemini" / "antigravity" / "brain", "*/.system_generated/logs/transcript.jsonl", scan_antigravity_file),
         ("codex", Path.home() / ".codex" / "sessions", "**/*.jsonl", scan_codex_file),
+        ("dsh", dsh_root(), None, scan_dsh_file),
         ("claude", Path.home() / ".claude" / "projects", "**/*.jsonl", scan_claude_file),
     ]
 
@@ -410,14 +569,15 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
         t_scopes = {"today": empty_bucket(), "7d": empty_bucket(), "all": empty_bucket()}
         has_any = False
 
-        for p in base_dir.glob(pattern):
+        paths = dsh_logs(base_dir) if pattern is None else base_dir.glob(pattern)
+        for p in paths:
             try:
                 st = p.stat()
             except OSError:
                 continue
             if st.st_size == 0 or st.st_size > MAX_FILE_BYTES:
                 continue
-            key = str(p)
+            key = _dsh_key(p) + "/" + p.name if tool_name == "dsh" else str(p)
             ent = cached_files.get(key)
             # Only re-scan if uncached or modified; skip uncached files older than LOOKBACK_DAYS
             if ent and ent.get("mtime_ns") == st.st_mtime_ns and ent.get("size") == st.st_size:
@@ -432,6 +592,8 @@ def collect_desktop_all_tools(cache_path: Path) -> dict[str, Any]:
                 cached_files[key] = {"mtime_ns": st.st_mtime_ns, "size": st.st_size, "data": parsed}
                 cache_dirty = True
 
+            if tool_name == "dsh" and dsh_sessions is not None:
+                dsh_sessions[_dsh_key(p)] = parsed
             for day, b in (parsed.get("by_day") or {}).items():
                 has_any = True
                 add_bucket(t_scopes["all"], b)
@@ -623,7 +785,23 @@ def _wl_merge_spans(events: list[tuple[float, int]], gap_sec: float = 240.0) -> 
     return [[int(s), int(e), int(t)] for s, e, t in spans]
 
 
-def build_worldline_24h(now_ts: float | None = None, write_local_map: bool = True) -> dict[str, Any]:
+def _dsh_worldline(nodes: dict, sessions: dict, cutoff: float, now: float) -> None:
+    for cid, parsed in sessions.items():
+        points = [(t, i, o, c) for t, i, o, c in parsed.get("samples", []) if cutoff <= t <= now]
+        if not points:
+            continue
+        spans = _wl_merge_spans([(t, i + o) for t, i, o, _ in points])
+        nodes[cid] = {
+            "id": cid, "engine": "dsh", "relation": "root", "parent_id": None,
+            "first_ts": spans[0][0], "last_ts": spans[-1][1],
+            "input": sum(p[1] for p in points), "output": sum(p[2] for p in points),
+            "cache_read": sum(p[3] for p in points), "calls": len(points), "spans": spans,
+            "human_ts": [t for t in parsed.get("human_ts", []) if cutoff <= t <= now],
+        }
+
+
+def build_worldline_24h(now_ts: float | None = None, write_local_map: bool = True,
+                        *, dsh_sessions: dict | None = None) -> dict[str, Any]:
     """Build strictly anonymized 24h multi-agent worldline topology (NO titles, NO prompts, NO paths)."""
     now = float(now_ts if now_ts is not None else time.time())
     cutoff = now - 86400.0
@@ -881,6 +1059,18 @@ def build_worldline_24h(now_ts: float | None = None, write_local_map: bool = Tru
                 "input": 0, "output": 0, "cache_read": 0, "calls": len(w_ev),
                 "spans": spans, "human_ts": [spans[0][0]],
             }
+
+    # Reuse the incremental desktop scan. Standalone previews never write the cache.
+    if dsh_sessions is None:
+        dsh_sessions = {}
+        for path in dsh_logs(dsh_root()):
+            try:
+                st = path.stat()
+                if st.st_mtime >= cutoff and 0 < st.st_size <= MAX_FILE_BYTES:
+                    dsh_sessions[_dsh_key(path)] = scan_dsh_file(path)
+            except Exception:
+                continue
+    _dsh_worldline(raw_nodes, dsh_sessions, cutoff, now)
 
     if len(raw_nodes) > 80:
         ranked = sorted(raw_nodes.values(), key=lambda x: (x["input"] + x["output"], x["calls"]), reverse=True)
@@ -1314,16 +1504,17 @@ def main() -> int:
             print(f"OK ({resp.status}) presence={args.status}: {resp.read().decode('utf-8', errors='replace')[:200]}")
         return 0
 
+    dsh_sessions = {}
     if args.ledger:
         data = collect_from_ledger(Path(args.ledger).expanduser(), Path(args.cache_file).expanduser())
     else:
-        data = collect_desktop_all_tools(Path(args.cache_file).expanduser())
+        data = collect_desktop_all_tools(Path(args.cache_file).expanduser(), dsh_sessions=dsh_sessions)
 
     quota = fetch_agy_quota(args.agy_proxy) if args.fetch_quota else {}
     if not quota and data.get("fallback_quota"):
         quota = data["fallback_quota"]
 
-    worldline_24h = build_worldline_24h() if not args.ledger else None
+    worldline_24h = build_worldline_24h(dsh_sessions=dsh_sessions) if not args.ledger else None
 
     payload = {
         "platform": sys.platform,
