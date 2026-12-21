@@ -4308,7 +4308,8 @@
           const actions = isOwnerSelf
             ? `<button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-rename-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">改设备名</button>
                <button class="chip-btn" style="height:24px; padding:0 7px; font-size:11px;" data-qs-dev="${esc(dev.device_id)}">额度来源</button>
-               <button class="chip-btn danger" style="height:24px; padding:0 7px; font-size:11px;" data-revoke-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">吊销令牌</button>`
+               <button class="chip-btn danger" style="height:24px; padding:0 7px; font-size:11px;" data-revoke-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">吊销令牌</button>
+               <button class="chip-btn danger" style="height:24px; padding:0 7px; font-size:11px;" data-remove-dev="${esc(dev.device_id)}" data-cur-name="${esc(dev.device_name)}">移除设备</button>`
             : "";
 
           const devToolsHtml = Object.entries(dev.by_tool || {}).map(([t, sc]) => {
@@ -4506,6 +4507,37 @@
           } else {
             alert(d.error || "吊销失败");
           }
+        });
+      });
+      $("accountsList").querySelectorAll("[data-remove-dev]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.removeDev;
+          const name = btn.dataset.curName || id;
+          if (!id || btn.disabled) return;
+          if (!confirm(`确定移除「${name}」吗？\n设备 ID：${id}\n\n移除后原令牌立即失效，该设备的用量将不再计入看板。再次使用需重新接入。`)) return;
+          btn.disabled = true;
+          try {
+            const r = await fetch("api/my/revoke-device", {
+              method: "POST", credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ device_id: id, remove: true }),
+            });
+            const d = await r.json();
+            if (!r.ok) {
+              alert(d.error || "移除设备失败，请刷新后重试。");
+              return;
+            }
+            if (d.removed !== true || d.device_id !== id) {
+              alert("未确认设备已移除，请刷新设备列表核对。");
+              return;
+            }
+          } catch {
+            alert("未能确认移除结果，请刷新设备列表核对。");
+            return;
+          } finally {
+            btn.disabled = false;
+          }
+          fetchDashboard();
         });
       });
       $("accountsList").querySelectorAll("[data-show-cmd]").forEach(btn => {
