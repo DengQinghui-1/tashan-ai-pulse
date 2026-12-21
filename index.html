@@ -2238,7 +2238,7 @@
               <section class="card" id="toolSummaryCard" data-section="overview">
                 <div class="card-hd">
                   <h2 class="card-title" id="toolSummaryTitle">我的各 AI 工具消耗占比</h2>
-                  <span class="card-meta">Antigravity · Codex · Claude</span>
+                  <span class="card-meta">Antigravity · Codex · Claude · DSH</span>
                 </div>
                 <div id="toolSummaryList" class="model-list"></div>
               </section>
@@ -2534,7 +2534,7 @@
 
       <!-- Local Computer Device Tab -->
       <div id="addDevLocalPane" class="hidden">
-        <p style="font-size:12.5px; color:var(--ink-2); margin:0 0 10px;">统计本机 Antigravity、Codex、Claude Code 用量与人机时长，并运行桌角伙伴「小玉」：</p>
+        <p style="font-size:12.5px; color:var(--ink-2); margin:0 0 10px;">统计本机 Antigravity、Codex、Claude Code、DSH 用量与人机时长，并运行桌角伙伴「小玉」：</p>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
           <a class="pub-pill-btn dark" href="downloads/TashanStone-macOS-arm64.dmg" download> macOS (.dmg)</a>
           <a class="pub-pill-btn" href="downloads/TashanStone-Windows-x64.exe" download>⊞ Windows (.exe)</a>
@@ -4232,6 +4232,7 @@
         antigravity: "Antigravity / Gemini",
         codex: "Codex",
         claude: "Claude Code",
+        dsh: "DeepSeek Harness",
         cloud_chatgpt: "云端 · ChatGPT",
         cloud_claude: "云端 · Claude 网页版",
         cloud_gemini: "云端 · Gemini 网页版",
@@ -4242,7 +4243,7 @@
         cloud_perplexity: "云端 · Perplexity",
       };
       const TOOL_COLORS = {
-        antigravity: "#4FA8AA", codex: "#2F6F73", claude: "#D97A54",
+        antigravity: "#4FA8AA", codex: "#2F6F73", claude: "#D97A54", dsh: "#4D6BFE",
         cloud_chatgpt: "#10A37F", cloud_claude: "#D97706", cloud_gemini: "#3B82F6",
         cloud_deepseek: "#4F46E5", cloud_kimi: "#0EA5E9", cloud_doubao: "#2563EB",
         cloud_qwen: "#7C3AED", cloud_perplexity: "#0D9488",
@@ -4606,7 +4607,7 @@
       $("accountsList").querySelectorAll("[data-qs-dev]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const id = btn.dataset.qsDev;
-          const tool = prompt("要标注哪个工具的额度来源？请输入：antigravity / codex / claude", "antigravity");
+          const tool = prompt("要标注哪个工具的额度来源？请输入：antigravity / codex / claude / dsh", "antigravity");
           if (!tool) return;
           const src = prompt("该工具额度来自谁？（留空或填「本人」表示自己的账号额度；如用共享额度则填来源人名，例如：郑博元）", "");
           if (src === null) return;
@@ -5437,6 +5438,7 @@
       antigravity: { h: 178, name: "Antigravity" },
       codex: { h: 36, name: "Codex" },
       claude: { h: 14, name: "Claude" },
+      dsh: { h: 230, name: "DeepSeek Harness" },
       workbuddy: { h: 142, name: "WorkBuddy" },
       cursor: { h: 258, name: "Cursor" },
       qwen: { h: 200, name: "千问" },

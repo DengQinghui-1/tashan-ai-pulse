@@ -175,7 +175,7 @@ def _merge_slots_96(a: str, b: str) -> str:
 
 _WL_CODE_RE = re.compile(r"^S\d{2,3}(?:-[a-z]|\.\d+)*$")
 _WL_ID_RE = re.compile(r"^(?:H0|n_[0-9a-f]{6,12})$")
-_WL_ENGINES = {"antigravity", "codex", "claude", "cursor", "workbuddy", "qwen", "cloud_browser", "api_gateway", "other"}
+_WL_ENGINES = {"antigravity", "codex", "claude", "dsh", "cursor", "workbuddy", "qwen", "cloud_browser", "api_gateway", "other"}
 _WL_RELS = {"root", "fork", "spawn"}
 _WL_ARC_TYPES = {"human", "fork", "spawn", "return"}
 
@@ -735,7 +735,7 @@ def build_plaza_leaderboard(data_dir: Path, scope: str = "7d", sort_by: str = "u
             act_rows = a.get("activity_by_day") or []
             h_min = float(sum(int(r.get("human_min") or 0) for r in act_rows))
             a_min = float(sum(int(r.get("ai_min") or 0) for r in act_rows))
-        tool_labels = {"antigravity": "Antigravity", "codex": "Codex", "claude": "Claude Code"}
+        tool_labels = {"antigravity": "Antigravity", "codex": "Codex", "claude": "Claude Code", "dsh": "DeepSeek Harness"}
         active_tools = []
         for tname, tscopes in (a.get("by_tool") or {}).items():
             tb = (tscopes or {}).get(scope) or {}
@@ -3117,7 +3117,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     for k, v in raw_qs.items():
                         tk = str(k or "").strip().lower()
                         tv = str(v or "").strip()[:32]
-                        if tk in ("antigravity", "codex", "claude") and tv and tv not in ("self", "本人"):
+                        if tk in ("antigravity", "codex", "claude", "dsh") and tv and tv not in ("self", "本人"):
                             clean_qs[tk] = tv
                 member_type = "agent" if body.get("member_type") == "agent" else "human"
 
@@ -3644,7 +3644,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 dev_id = str(body.get("device_id") or "").strip()
                 tool = str(body.get("tool") or "").strip().lower()
                 source = str(body.get("source") or "").strip()[:32]
-                if not dev_id or tool not in ("antigravity", "codex", "claude"):
+                if not dev_id or tool not in ("antigravity", "codex", "claude", "dsh"):
                     self.send_json(400, {"error": "参数无效"})
                     return
                 uname = str(user.get("u") or "").lower()
