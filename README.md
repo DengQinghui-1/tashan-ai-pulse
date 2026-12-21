@@ -69,9 +69,9 @@
 
 **只传纯数字，绝不碰正文与代码。**
 
-- 本地采集脚本 `agent.py` 只读取 Token 计数、模型名、事件类型和时间戳。
-- 绝不读取、绝不上传：对话正文、提示词、代码、文件路径、邮箱、真实主机名（`hostname`）。
-- 接入前，你可以先跑 `python3 agent.py --dry-run` 或让自己的 AI 完整审计源码，确认无误再同步。
+- 本地采集脚本 `agent.py` 在本机解析日志，提取 Token 计数、模型名、事件类型和时间戳。
+- 不上传对话正文、提示词、代码、文件路径、邮箱或真实主机名（`hostname`）。
+- 接入前，你可以先跑 `python3 agent.py --server http://127.0.0.1:18791/api/ingest --token dry-run --dry-run` 或让自己的 AI 完整审计源码，确认无误再同步。
 
 ---
 
@@ -81,7 +81,7 @@
 |---|---|---|
 | **小玉（桌面伴石）** | 常驻桌面右下角、可拖动，6 种学科玉石皮肤，支持自命名、右键设置、网页端远程唤醒 | macOS 原生 + Windows WPF 双端（`pet/`），共用 `manifest.json` / `PROTOCOL.md`，支持开机自启与离线当日摘要 |
 | **人 / AI 双轨节律** | 24h 内按 15 分钟粒度拆分「人在交互」与「AI 在执行」，统计人交互时长、AI 执行时长与纯 AI 自主时长 | 只读事件标签和时间戳，不读任何内容 |
-| **个人使用画像** | 主力工具、偏爱模型、每日投入、近 7 天趋势，支持成员自助修改显示昵称 | 多工具增量采集：Antigravity、Codex、Claude Code |
+| **个人使用画像** | 主力工具、偏爱模型、每日投入、近 7 天趋势，支持成员自助修改显示昵称 | 多工具增量采集：Antigravity、Codex、Claude Code、DeepSeek Harness |
 | **三重视角（我的 / 团队 / 广场）** | 默认进入「我的」个人主页；可自由创建/加入多个团队（各团队独立管理员与邀请码）；可自愿开启「广场 / 天梯榜」公开纯数字探索记录 | 开放自助注册，个人无需邀请码即可使用；团队可加可退、组织标签可显可隐 |
 | **人与数字员工同屏** | 成员（`human`）与数字员工（`agent`，如「吾愿」）平级建档，团队内默认按近期活跃排序 | 人 → 多设备 → 多工具 → 额度来源 |
 | **小玉插件商店** | 内置沙箱微窗与本地缓存，按需挂载独立作品（如古典黑胶唱机、组织 CLI） | 见 [plugins/README.md](plugins/README.md) |
@@ -125,6 +125,7 @@ flowchart LR
         A1["Antigravity / Gemini"] --> AG["agent.py<br/>(增量缓存 · 只读数字与时间戳)"]
         A2["Codex / GPT"] --> AG
         A3["Claude Code"] --> AG
+        A4["DeepSeek Harness"] --> AG
         PET["pet/<br/>小玉桌宠 (macOS / Windows)"]
         PLG["plugins/<br/>小玉插件商店 (本地缓存微窗)"]
     end
@@ -183,8 +184,16 @@ DATA_DIR=./data PORT=18791 python3 server.py
 
 ```bash
 # 只在本地打印将要上报的 JSON 摘要，不向任何网络发送数据
-python3 agent.py --dry-run
+python3 agent.py --server http://127.0.0.1:18791/api/ingest --token dry-run --dry-run
 ```
+
+#### DeepSeek Harness（DSH）
+
+采集器在本机解析 `~/.dsh/sessions`（可用 `DSH_HOME` 指定主目录）下各工作区的原生 JSONL 日志，沿用文件变更缓存。默认的多帧 `.zstd` 日志可用 Python 3.14+ 的 `compression.zstd` 读取。较早版本可为运行采集器的同一个 Python 安装可选的 `zstandard`（`python -m pip install zstandard`）。缺少解压支持时会提示并跳过压缩日志，不影响其他工具。暂不读取可选的 SQLite 后端。
+
+- 每个会话只取最高版本日志，忽略分支继承的事件。按 DSH 的结算记录累计用量，同一步的更新覆盖旧样本，显式重试另计。新增输入包含未缓存输入与缓存写入，缓存读取单列，推理量不重复加到输出。
+- 在本地试跑结果中查看 `by_tool.dsh` 和 `worldline_24h`。轨迹按会话匿名展示，时间点取自模型结算和用户输入，未推断会话间的父子关系。DSH 采集不上传对话、会话 ID 或工作区路径。
+- 在设备的「额度来源」中填 `dsh` 可标注共享额度归属。该标注不查询账户余额。
 
 ### 3. 让伙伴的 AI 一句话接入
 
