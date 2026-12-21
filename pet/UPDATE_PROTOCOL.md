@@ -35,4 +35,4 @@
   3. 用户点击后，前端向原生壳发送消息：`{ type: "restartToUpdate", targetVersion, release }`。
 - **各端原生壳实现**：
   - **macOS (`TashanPet.swift`)**：已实现 `triggerSelfUpdateAndRestart()`——拉起脱离主进程的后台脚本执行 `git pull --ff-only origin main && bash pet/run_mac.sh`，自动重新编译并平滑重启小玉。
-  - **Windows (`TashanPet.exe`)** 在编译时读入 `pet/VERSION`，由 WPF 直接请求目录和版本接口。用户点击按钮后，客户端只从官方仓库匹配的 `v<目标版本>` 标签获取 `SHA256SUMS.txt` 与 `TashanPet.exe`，确认 SHA-256、程序集名称与版本，保留旧文件并启动新进程。启动调用失败时回退。无法完成更新时可选择查看官方发布页。桌宠不运行外部更新脚本。
+  - **Windows** 在编译时读入 `pet/VERSION`，由 WPF 直接请求目录和版本接口。用户点击更新后，客户端只从官方仓库匹配的 `v<目标版本>` 标签获取 `SHA256SUMS.txt`。仅支持 `TashanPet.exe` 与 `TashanStone-Windows-x64.exe`。优先下载与本机同名的附件，仅在清单缺少该名称时才选另一名称。按实际附件名核对唯一的 SHA-256 记录，再检查程序集名 `TashanPet` 和版本。校验失败即停止。安装时保留本机文件名和旧版备份，启动调用失败时回退。若新进程启动后闪退，参见 [手动恢复说明](README.md#windows-插件与更新)。桌宠不运行外部更新脚本。

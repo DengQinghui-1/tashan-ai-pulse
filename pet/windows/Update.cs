@@ -20,7 +20,15 @@ namespace TashanStone
     {
         // Do not accept commands, file paths or download origins from pet-release.
         internal const string Releases="https://github.com/TashanGKD/tashan-ai-pulse/releases";
-        const string Name="TashanPet.exe";
+        const string Pet="TashanPet.exe";
+        const string Stone="TashanStone-Windows-x64.exe";
+
+        static string PackageName(string name)
+        {
+            if (String.Equals(name,Pet,StringComparison.OrdinalIgnoreCase)) return Pet;
+            if (String.Equals(name,Stone,StringComparison.OrdinalIgnoreCase)) return Stone;
+            throw new InvalidOperationException("Unsupported Windows pet filename.");
+        }
 
         internal static bool Trusted(Uri uri)
         {
@@ -51,32 +59,48 @@ namespace TashanStone
             throw new InvalidDataException();
         }
 
-        internal static bool Matches(byte[] data, string sums)
+        static string Checksum(string sums,string name)
         {
-            var lines=Regex.Matches(sums,@"(?im)^([0-9a-f]{64})[ \t]+\*?TashanPet\.exe[ \t]*\r?$");
-            if (lines.Count!=1 || data.Length==0) return false;
-            using (var hash=SHA256.Create()) {
-                string actual=BitConverter.ToString(hash.ComputeHash(data)).Replace("-","");
-                return String.Equals(actual,lines[0].Groups[1].Value,StringComparison.OrdinalIgnoreCase);
-            }
+            var lines=Regex.Matches(sums,@"^([^ \t\r\n]+)[ \t]+\*?"+Regex.Escape(name)+@"[ \t]*\r?$",
+                RegexOptions.Multiline|RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
+            if (lines.Count==0) return null;
+            if (lines.Count!=1 || !Regex.IsMatch(lines[0].Groups[1].Value,@"\A[0-9A-Fa-f]{64}\z"))
+                throw new InvalidDataException("Invalid or duplicate checksum.");
+            return lines[0].Groups[1].Value;
         }
 
         internal static byte[] Download(Version version)
         {
+            return DownloadRelease(version,Path.GetFileName(Assembly.GetExecutingAssembly().Location),Asset);
+        }
+
+        internal static byte[] DownloadRelease(Version version,string runningName,Func<string,int,byte[]> fetch)
+        {
             if (version==null || version<=Catalog.Current) throw new InvalidDataException();
+            string name=PackageName(runningName);
             string root=Releases+"/download/v"+version.ToString(3)+"/";
-            string sums=Encoding.UTF8.GetString(Asset(root+"SHA256SUMS.txt",16384)).TrimStart('\uFEFF');
-            byte[] data=Asset(root+Name,16*1024*1024);
-            if (!Matches(data,sums)) throw new InvalidDataException();
+            string sums=Encoding.UTF8.GetString(fetch(root+"SHA256SUMS.txt",16384)).TrimStart('\uFEFF');
+            // Some releases publish only one name. Never retry a failed verification with the other hash.
+            string expected=Checksum(sums,name);
+            if (expected==null) {
+                name=name==Pet ? Stone : Pet;
+                expected=Checksum(sums,name);
+            }
+            if (expected==null) throw new InvalidDataException("Missing Windows checksum.");
+            byte[] data=fetch(root+name,16*1024*1024);
+            using (var hash=SHA256.Create()) {
+                string actual=BitConverter.ToString(hash.ComputeHash(data)).Replace("-","");
+                if (data.Length==0 || !String.Equals(actual,expected,StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Windows checksum mismatch.");
+            }
             return data;
         }
 
         internal static void Install(byte[] data,Version version)
         {
             string target=Assembly.GetExecutingAssembly().Location;
-            if (version==null || version<=Catalog.Current ||
-                !String.Equals(Path.GetFileName(target),Name,StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException();
+            PackageName(Path.GetFileName(target));
+            if (version==null || version<=Catalog.Current) throw new InvalidOperationException();
             string stamp=Guid.NewGuid().ToString("N");
             string stage=target+"."+stamp+".tmp";
             string backup=target+"."+Catalog.Current+"."+stamp+".bak";

@@ -1,7 +1,8 @@
 // Optional Edge/Playwright smoke test. Every network response is a fixture.
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'), assert=require('node:assert/strict');
-const source=(s)=>fs.readFileSync(path.join(__dirname,s),'utf8');
+const root=path.resolve(__dirname,'../..');
+const source=(s)=>fs.readFileSync(path.join(root,s),'utf8');
 const site="https://preview.tashan.ac.cn/quota/";
 const api="https://preview.tashan.ac.cn/digital-employee/api/";
 const widget="plugins/digital-employee/widget.html";
@@ -37,8 +38,8 @@ const manifest=JSON.parse(source("plugins/registry.json"));
     if(url.startsWith(site+"api/messages"))return route.fulfill({json:{ok:true,messages:[],members:[],unread_count:0}});
     if(url===site+"plugins/registry.json")return route.fulfill({json:manifest});
     if(url===site+"api/plugins")return route.fulfill({json:{plugins:[{id:"digital-employee",name:"他山数字员工",version:"0.1.0",widget:"https://invalid.example/widget",enabled}]}});
-    if(url.startsWith(site+"plugins/")&&/\.(css|svg)$/.test(url)&&!url.includes("..")&&fs.existsSync(path.join(__dirname,url.slice(site.length))))
-        return route.fulfill({path:path.join(__dirname,url.slice(site.length))});
+    if(url.startsWith(site+"plugins/")&&/\.(css|svg)$/.test(url)&&!url.includes("..")&&fs.existsSync(path.join(root,url.slice(site.length))))
+        return route.fulfill({path:path.join(root,url.slice(site.length))});
     return route.fulfill({status:404,body:""});
   });
   await p.goto(site,{waitUntil:"load"});

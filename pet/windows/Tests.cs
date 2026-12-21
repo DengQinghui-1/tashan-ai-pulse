@@ -37,6 +37,30 @@ namespace TashanStone
             enc.Frames.Add(BitmapFrame.Create(bmp));
             using(var f=File.Create(name+".png")) enc.Save(f);
         }
+        static void CheckDownload(string installed,string sums,string asset,bool valid)
+        {
+            var current=Catalog.Current;
+            var next=new Version(current.Major,current.Minor,current.Build+1);
+            string root=Update.Releases+"/download/v"+next+"/";
+            int calls=0;
+            try {
+                var data=Update.DownloadRelease(next,installed,delegate(string url,int limit) {
+                    calls++;
+                    if (calls==1) {
+                        Check(url==root+"SHA256SUMS.txt" && limit==16384,"fixed manifest");
+                        return Encoding.UTF8.GetBytes(sums);
+                    }
+                    Check(calls==2 && asset!=null && url==root+asset && limit==16*1024*1024,"bound release name");
+                    return Encoding.ASCII.GetBytes("abc");
+                });
+                Check(valid && calls==2 && Encoding.ASCII.GetString(data)=="abc","verified download");
+            } catch (InvalidDataException) {
+                Check(!valid && calls==(asset==null ? 1 : 2),"reject invalid manifest or payload");
+            } catch (InvalidOperationException) {
+                Check(!valid && calls==0,"reject unknown local exe before download");
+            }
+        }
+
         static void CheckUpdates()
         {
             Check(Catalog.VersionOf("3.10.0")>Catalog.VersionOf("3.9.9") &&
@@ -44,10 +68,22 @@ namespace TashanStone
             Check(Update.Trusted(new Uri("https://release-assets.githubusercontent.com/file")) &&
                 !Update.Trusted(new Uri("https://github.com.example.org/t")) &&
                 !Update.Trusted(new Uri("http://github.com/a")),"release hosts");
-            string sum="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  TashanPet.exe";
-            byte[] data=Encoding.ASCII.GetBytes("abc");
-            Check(Update.Matches(data,sum+"\r\n") && !Update.Matches(data,sum+"\n"+sum) &&
-                !Update.Matches(data,sum+".bak") && !Update.Matches(new byte[]{1},sum),"asset integrity");
+            const string pet="TashanPet.exe",stone="TashanStone-Windows-x64.exe";
+            const string hash="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+            string sum=hash+"  "+pet, alt=hash.ToUpperInvariant()+" *"+stone, wrong=new string('0',64);
+            CheckDownload(pet,sum,pet,true);
+            CheckDownload(stone.ToLowerInvariant(),"\uFEFF"+alt+"\r\n",stone,true);
+            CheckDownload(stone,sum,pet,true);
+            CheckDownload(pet,alt,stone,true);
+            CheckDownload(stone,wrong+"  "+pet+"\n"+alt,stone,true);
+            CheckDownload(pet,sum+"\n"+wrong+"  "+stone,pet,true);
+            CheckDownload(stone,sum+"\n"+wrong+"  "+stone,stone,false);
+            CheckDownload(pet,wrong+"  "+pet+"\n"+alt,pet,false);
+            CheckDownload(stone,alt+"\n"+alt+"\n"+sum,null,false);
+            CheckDownload(pet,sum+"\n"+sum.ToUpperInvariant(),null,false);
+            CheckDownload(stone,"bad  "+stone+"\n"+sum,null,false);
+            CheckDownload(pet,sum+".bak\n"+hash+"  ../"+stone,null,false);
+            CheckDownload("Other.exe",sum,null,false);
             string prefix=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
             string next=prefix+".new", backup=prefix+".old";
             try {
