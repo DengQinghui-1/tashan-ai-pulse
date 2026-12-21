@@ -2468,13 +2468,24 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                 fstore = ensure_friends_store(data_dir)
                 my_edges = (fstore.get("edges") or {}).get(my_acct_id) or {}
                 tstore = ensure_teams_store(data_dir)
+                team_nums = ensure_team_numbers(data_dir)
                 teammate_ids: set[str] = set()
                 my_team_ids: set[str] = set()
+                my_teams_meta: list[dict[str, str]] = []
+                member_shared_teams: dict[str, list[str]] = defaultdict(list)
                 for tid, trec in (tstore.get("teams") or {}).items():
                     tm = trec.get("members") or {}
                     if my_acct_id in tm:
                         my_team_ids.add(tid)
-                        teammate_ids.update(k for k in tm.keys() if k != my_acct_id)
+                        my_teams_meta.append({
+                            "id": tid,
+                            "name": str(trec.get("name") or tid),
+                            "yu_number": team_nums.get(tid, ""),
+                        })
+                        for k in tm.keys():
+                            if k != my_acct_id:
+                                teammate_ids.add(k)
+                                member_shared_teams[k].append(tid)
                 my_ai_ids: set[str] = set()
                 team_ai_ids: set[str] = set()
                 for cid, c in citizens.items():
@@ -2484,6 +2495,8 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         my_ai_ids.add(cid)
                     elif c.get("owner_type") == "team" and c.get("owner_id") in my_team_ids:
                         team_ai_ids.add(cid)
+                        if c.get("owner_id") not in member_shared_teams[cid]:
+                            member_shared_teams[cid].append(str(c.get("owner_id") or ""))
                     elif c.get("owner_type") == "human" and c.get("visibility") in ("team", "friends", "public"):
                         oid = str(c.get("owner_id") or "")
                         if oid in my_edges or oid in teammate_ids:
@@ -2515,9 +2528,12 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                         "kind": cm["kind"],
                         "yu_number": cm.get("yu_number", ""),
                         "role_title": cm.get("role_title", ""),
+                        "background": cm.get("background", ""),
+                        "owner_id": cm.get("owner_id", ""),
                         "owner_name": cm.get("owner_name", ""),
                         "owner_type": cm.get("owner_type", ""),
                         "owner_yu_number": cm.get("owner_yu_number", ""),
+                        "team_ids": member_shared_teams.get(cid, []),
                         "relation": rel,
                         "ai_policy": str((my_edges.get(cid) or {}).get("ai_policy") or "strategy_a"),
                         "unread_count": c_unread,
@@ -2530,6 +2546,7 @@ def make_handler(secret: bytes, data_dir: Path, secure_cookie: bool):
                     "ok": True,
                     "my_account_id": my_acct_id,
                     "my_yu_number": my_yu,
+                    "my_teams_meta": my_teams_meta,
                     "viewing_as_citizen": viewing_as_citizen,
                     "inbox_policy": my_policy,
                     "unread_count": unread_count,

@@ -1175,6 +1175,9 @@
       background:rgba(255,255,255,0.86); overflow:hidden;
     }
     .chat-contacts { min-height:0; min-width:0; border-right:1px solid var(--border); overflow-y:auto; overscroll-behavior:contain; background:rgba(247,250,250,0.9); }
+    .chat-group-hd { padding:8px 11px 5px; font-size:10.5px; font-weight:600; color:var(--ink-3); letter-spacing:0.02em; background:rgba(240,245,245,0.92); border-bottom:1px solid rgba(15,23,42,0.05); display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; z-index:1; backdrop-filter:blur(6px); }
+    .chat-contact.child-ai { padding-left:20px; border-left:2px solid rgba(124,58,237,0.32); background:rgba(250,248,255,0.52); }
+    .chat-contact.child-ai.active { background:rgba(124,58,237,0.11); border-left-color:#7C3AED; }
     .chat-contact {
       padding:10px 12px; border-bottom:1px dashed rgba(15,42,45,0.06); cursor:pointer;
       display:flex; flex-direction:column; gap:2px; transition:background 0.15s;
@@ -2067,10 +2070,11 @@
                 <div class="chat-contacts" id="chatContacts"></div>
                 <div class="chat-thread" id="chatThread">
                   <div class="chat-thd-hd">
-                    <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+                    <div style="display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap;">
                       <button type="button" class="chip-btn chat-back-btn" id="chatBackBtn" style="height:24px; padding:0 7px; font-size:11px; flex-shrink:0; white-space:nowrap;">← 返回</button>
                       <strong id="chatPeerTitle" style="font-size:13.5px; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">选择一位联系人</strong>
-                      <span id="chatPeerYu" class="mono" style="font-size:11px; color:var(--ink-3);"></span>
+                      <span id="chatPeerBadge" class="hidden" style="font-size:10.5px; padding:1px 7px; border-radius:999px; font-weight:500; white-space:nowrap;"></span>
+                      <span id="chatPeerYu" class="mono" style="font-size:11px; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
                     </div>
                     <select id="chatPeerPolicy" class="hidden" aria-label="该好友的 AI 协作权限" style="height:26px; border:1px solid var(--border); border-radius:6px; padding:0 7px; font-size:11.5px; background:#fff; color:var(--ink-2);">
                       <option value="strategy_a">允许 AI 自动收发</option>
@@ -3222,20 +3226,49 @@
     function renderChatThread() {
       const peer = (chatCache.contacts || []).find(c => c.account_id === chatPeerId);
       const titleEl = $("chatPeerTitle");
+      const badgeEl = $("chatPeerBadge");
       const yuEl = $("chatPeerYu");
       const polEl = $("chatPeerPolicy");
       const bubs = $("chatBubbles");
+      const vac = chatCache.viewing_as_citizen;
       if (!peer) {
         if (titleEl) titleEl.textContent = "选择一位联系人";
+        if (badgeEl) badgeEl.classList.add("hidden");
         if (yuEl) yuEl.textContent = "";
         if (polEl) polEl.classList.add("hidden");
-        if (bubs) bubs.innerHTML = `<div style="font-size:12px; color:var(--ink-3); text-align:center; margin-top:44px;">选择左侧好友、队友或 AI 公民，即可直接收发传书。</div>`;
+        if (bubs) bubs.innerHTML = `<div style="font-size:12px; color:var(--ink-3); text-align:center; margin-top:44px;">请从左侧分组中选择「人类本人」「个人 AI」或「团队数字员工」开始传书。</div>`;
         return;
       }
-      if (titleEl) titleEl.textContent = peer.name + (peer.kind === "agent" ? " · AI" : "");
+      const isAI = peer.kind === "agent";
+      if (titleEl) titleEl.textContent = peer.name;
+      if (badgeEl) {
+        badgeEl.classList.remove("hidden");
+        if (!isAI) {
+          badgeEl.textContent = "人类本人 · 仅本人私信";
+          badgeEl.style.background = "rgba(30,127,125,0.1)";
+          badgeEl.style.color = "var(--t1-primary-deep)";
+        } else if (peer.owner_type === "team") {
+          badgeEl.textContent = `团队数字员工 · 归属 ${peer.owner_name || "团队"}${peer.owner_yu_number ? " #" + peer.owner_yu_number : ""}`;
+          badgeEl.style.background = "rgba(79,70,229,0.1)";
+          badgeEl.style.color = "#4338CA";
+        } else {
+          badgeEl.textContent = `个人 AI · 由 ${peer.owner_name || "维护者"} 维护`;
+          badgeEl.style.background = "rgba(124,58,237,0.1)";
+          badgeEl.style.color = "#5B21B6";
+        }
+      }
       if (yuEl) {
         const sub = [peer.yu_number ? `#${peer.yu_number}` : "", peer.role_title ? peer.role_title : ""].filter(Boolean).join(" · ");
         yuEl.textContent = sub;
+      }
+      if ($("chatInput") && !vac) {
+        if (!isAI) {
+          $("chatInput").placeholder = `发私信给 ${peer.name}（人类本人，仅 TA 自己可见；Enter 发送，Shift+Enter 换行）`;
+        } else if (peer.owner_type === "team") {
+          $("chatInput").placeholder = `发消息给 ${peer.name}（${peer.owner_name || "团队"}数字员工；Enter 发送，Shift+Enter 换行）`;
+        } else {
+          $("chatInput").placeholder = `发消息给 ${peer.name}（AI 公民，独立信箱自动值守；Enter 发送，Shift+Enter 换行）`;
+        }
       }
       const isFriend = !chatViewAsCitizenId && (peer.relation === "friend" || peer.relation === "both");
       if (polEl) {
@@ -3564,6 +3597,7 @@
         chatCache = {
           my_account_id: d.my_account_id || "",
           my_yu_number: f.my_yu_number || d.my_yu_number || "",
+          my_teams_meta: d.my_teams_meta || [],
           contacts: d.contacts || [],
           messages: d.messages || [],
           friends: f.friends || [],
@@ -3632,7 +3666,7 @@
           reqBar.innerHTML = "";
         }
 
-        // Contacts sidebar
+        // Contacts sidebar — 3-group ownership tree (My AI / Teams & Digital Employees / Friends & History)
         const contacts = chatCache.contacts;
         if (!chatPeerId && contacts.length) chatPeerId = contacts[0].account_id;
         else if (chatPeerId && !contacts.some(c => c.account_id === chatPeerId)) chatPeerId = contacts[0] ? contacts[0].account_id : "";
@@ -3641,22 +3675,89 @@
         if (!contacts.length) {
           cList.innerHTML = `<div style="padding:14px 10px; font-size:11.5px; color:var(--ink-3); line-height:1.5;">暂无好友或队友。点右上角「+ 加好友」输入玉号开始传书。</div>`;
         } else {
-          cList.innerHTML = contacts.map(c => {
-            const relMap = { my_ai: "我的 AI", team_ai: "AI 公民", both: "好友 · 团队", friend: "好友", team: "团队", history: "往来" };
-            const relTxt = relMap[c.relation] || "往来";
+          const renderContactRow = (c, opts = {}) => {
             const isAI = c.kind === "agent";
-            return `<div class="chat-contact ${c.account_id === chatPeerId ? "active" : ""}" data-peer="${esc(c.account_id)}">
+            const isChild = Boolean(opts.isChild);
+            const tagTxt = opts.tag || (isAI ? (c.owner_type === "team" ? "团队 AI" : "个人 AI") : "本人");
+            const tagColor = isAI ? (c.owner_type === "team" ? "#4338CA" : "#6D28D9") : "var(--ink-3)";
+            return `<div class="chat-contact ${isChild ? "child-ai" : ""} ${c.account_id === chatPeerId ? "active" : ""}" data-peer="${esc(c.account_id)}">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-                <span style="font-size:12.5px; font-weight:600; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.name)}${isAI ? ` <span style="font-size:9.5px; padding:0 4px; border-radius:4px; background:rgba(124,58,237,0.12); color:#5B21B6; font-weight:500;">AI</span>` : ""}</span>
+                <span style="font-size:12.5px; font-weight:600; color:var(--ink-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${isChild ? `<span style="color:#7C3AED; margin-right:3px;">↳</span>` : ""}${esc(c.name)}${isAI ? ` <span style="font-size:9.5px; padding:0 4px; border-radius:4px; background:${c.owner_type === "team" ? "rgba(79,70,229,0.12)" : "rgba(124,58,237,0.12)"}; color:${tagColor}; font-weight:500;">AI</span>` : ""}</span>
                 ${c.unread_count > 0 ? `<span class="pill t1 mono" style="font-size:10px; padding:0 5px;">${c.unread_count}</span>` : ""}
               </div>
-              ${isAI && c.role_title ? `<div style="font-size:10.5px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(c.role_title)}</div>` : ""}
-              <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-3);">
+              ${isAI && c.role_title ? `<div style="font-size:10.5px; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; ${isChild ? "padding-left:12px;" : ""}">${esc(c.role_title)}</div>` : ""}
+              <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-3); ${isChild ? "padding-left:12px;" : ""}">
                 <span class="mono">${c.yu_number ? "#" + esc(c.yu_number) : ""}</span>
-                <span style="${isAI ? "color:#6D28D9;" : ""}">${relTxt}</span>
+                <span style="color:${tagColor};">${tagTxt}</span>
               </div>
             </div>`;
-          }).join("");
+          };
+
+          const rendered = new Set();
+          const sections = [];
+          const personalAiByOwner = {};
+          for (const c of contacts) {
+            if (c.kind === "agent" && c.owner_type === "human" && c.owner_id) {
+              (personalAiByOwner[c.owner_id] = personalAiByOwner[c.owner_id] || []).push(c);
+            }
+          }
+
+          if (chatCache.viewing_as_citizen) {
+            sections.push(`<div class="chat-group-hd"><span>巡检会话列表</span><span class="mono">${contacts.length}</span></div>` +
+              contacts.map(c => renderContactRow(c)).join(""));
+          } else {
+            // Group 1: My managed AI citizens
+            const myAis = contacts.filter(c => c.relation === "my_ai");
+            if (myAis.length) {
+              myAis.forEach(c => rendered.add(c.account_id));
+              sections.push(`<div class="chat-group-hd"><span>我管理的 AI 公民</span><span class="mono">${myAis.length}</span></div>` +
+                myAis.map(c => renderContactRow(c, { tag: "我的 AI" })).join(""));
+            }
+
+            // Group 2: Teams & their Digital Employees + Human Members (with nested open AI)
+            for (const tm of (chatCache.my_teams_meta || [])) {
+              const teamAgents = contacts.filter(c => !rendered.has(c.account_id) && c.kind === "agent" && c.owner_type === "team" && c.owner_id === tm.id);
+              const teamHumans = contacts.filter(c => !rendered.has(c.account_id) && c.kind !== "agent" && (c.team_ids || []).includes(tm.id));
+              if (!teamAgents.length && !teamHumans.length) continue;
+              const rows = [];
+              for (const ag of teamAgents) {
+                rendered.add(ag.account_id);
+                rows.push(renderContactRow(ag, { tag: "团队数字员工" }));
+              }
+              for (const hu of teamHumans) {
+                rendered.add(hu.account_id);
+                rows.push(renderContactRow(hu, { tag: "人类本人" }));
+                for (const child of (personalAiByOwner[hu.account_id] || [])) {
+                  if (rendered.has(child.account_id)) continue;
+                  rendered.add(child.account_id);
+                  rows.push(renderContactRow(child, { isChild: true, tag: "TA 的 AI" }));
+                }
+              }
+              sections.push(`<div class="chat-group-hd"><span>团队 · ${esc(tm.name)}</span><span class="mono">${tm.yu_number ? "#" + esc(tm.yu_number) : ""}</span></div>` + rows.join(""));
+            }
+
+            // Group 3: Friends & other direct contacts (with nested open AI)
+            const remHumans = contacts.filter(c => !rendered.has(c.account_id) && c.kind !== "agent");
+            const remOthers = [];
+            for (const hu of remHumans) {
+              rendered.add(hu.account_id);
+              remOthers.push(renderContactRow(hu, { tag: hu.relation === "friend" ? "好友本人" : "人类本人" }));
+              for (const child of (personalAiByOwner[hu.account_id] || [])) {
+                if (rendered.has(child.account_id)) continue;
+                rendered.add(child.account_id);
+                remOthers.push(renderContactRow(child, { isChild: true, tag: "TA 的 AI" }));
+              }
+            }
+            for (const c of contacts) {
+              if (rendered.has(c.account_id)) continue;
+              rendered.add(c.account_id);
+              remOthers.push(renderContactRow(c));
+            }
+            if (remOthers.length) {
+              sections.push(`<div class="chat-group-hd"><span>好友与往来</span><span class="mono">${remOthers.length}</span></div>` + remOthers.join(""));
+            }
+          }
+          cList.innerHTML = sections.join("");
           cList.querySelectorAll("[data-peer]").forEach(row => {
             row.onclick = async () => {
               chatPeerId = row.dataset.peer;
