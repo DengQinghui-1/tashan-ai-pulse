@@ -80,7 +80,7 @@
   <div class="panel" id="activateView">
     <div class="hint">输入组织颁发的授权邀请码，系统将签发 15 分钟一次性原生二进制下载链接，交给本地 AI 自动安装并绑定本机设备。</div>
     <div class="input-group">
-      <input class="lc-input code mono" id="codeInput" placeholder="输入邀请码，如 TSDE-XXXX-XXXX" autocomplete="off" />
+      <input class="lc-input code mono" type="password" id="codeInput" placeholder="输入邀请码，如 TSDE-XXXX-XXXX" autocomplete="off" />
       <input class="lc-input" id="nameInput" placeholder="你的姓名或小玉昵称（选填）" />
     </div>
     <button class="lc-btn primary btn-full" id="btnRedeem">验证邀请码并生成安装指令</button>
@@ -124,9 +124,15 @@ function setToast(msg, isErr) {
   if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ""; }, 3200);
 }
 
-function copyText(txt, tip) {
-  if (bridge && bridge.copyText) bridge.copyText(txt);
-  else if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+async function copyText(txt, tip) {
+  try {
+    if (bridge && bridge.copyText) await bridge.copyText(txt);
+    else if (navigator.clipboard) await navigator.clipboard.writeText(txt);
+    else throw new Error("clipboard unavailable");
+  } catch (_) {
+    setToast("剪贴板不可用，请点「查看指令」手动复制", true);
+    return;
+  }
   setToast(tip || "✓ 已复制安装指令，请粘贴给本地 AI");
   if (bridge && bridge.setBubble) {
     try { bridge.setBubble("他山数字员工安装指令已复制，粘给本地 AI 即可自动部署"); } catch (_) {}
@@ -134,7 +140,8 @@ function copyText(txt, tip) {
 }
 
 function openExternal(url) {
-  if (bridge && bridge.openUrl) bridge.openUrl(url);
+  if (bridge && bridge.openExternal) bridge.openExternal(url);
+  else if (bridge && bridge.openUrl) bridge.openUrl(url);
   else window.open(url, "_blank", "noopener");
 }
 
@@ -180,6 +187,7 @@ async function doRedeem() {
   const codeEl = document.getElementById("codeInput");
   const nameEl = document.getElementById("nameInput");
   const btn = document.getElementById("btnRedeem");
+  if (btn.disabled || currentPrompt) return;
   const code = codeEl.value.trim().toUpperCase();
   if (!code) { setToast("请先输入授权邀请码", true); codeEl.focus(); return; }
 
@@ -192,11 +200,12 @@ async function doRedeem() {
       body: JSON.stringify({ code, requester_name: nameEl.value.trim() })
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok || !d.ok) {
+    if (!r.ok || !d.ok || typeof d.install_prompt !== "string" || !d.install_prompt.trim()) {
       setToast(d.error || "邀请码校验失败", true);
       return;
     }
-    currentPrompt = d.install_prompt || "";
+    codeEl.value = "";
+    currentPrompt = d.install_prompt;
     document.getElementById("promptBox").textContent = currentPrompt;
     document.getElementById("readyTitle").textContent = `✓ 授权生效 · ${d.version}`;
     document.getElementById("activateView").classList.add("lc-hidden");
@@ -224,6 +233,10 @@ document.getElementById("btnTogglePreview").addEventListener("click", () => {
 document.getElementById("btnReset").addEventListener("click", () => {
   currentPrompt = "";
   if (timerId) { clearInterval(timerId); timerId = null; }
+  const promptBox = document.getElementById("promptBox");
+  promptBox.textContent = "";
+  promptBox.classList.add("lc-hidden");
+  document.getElementById("btnTogglePreview").textContent = "查看指令 ▾";
   document.getElementById("readyView").classList.add("lc-hidden");
   document.getElementById("activateView").classList.remove("lc-hidden");
   document.getElementById("codeInput").value = "";

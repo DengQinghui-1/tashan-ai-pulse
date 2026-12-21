@@ -11,18 +11,23 @@
     <Entry Condition="'$(Tests)'=='true'">TashanStone.Tests</Entry>
   </PropertyGroup>
   <ItemGroup>
-    <Source Include="Manifest.cs;Program.cs;Pet.cs;Cloud.cs;Connection.cs;Bridge.cs"/>
+    <Source Include="Manifest.cs;Program.cs;Pet.cs;Cloud.cs;Connection.cs;Bridge.cs;Catalog.cs;Shop.cs;Update.cs"/>
     <Source Include="Tests.cs" Condition="'$(Tests)'=='true'"/>
     <Reference Include="$(Fx)\System.dll;$(Fx)\System.Core.dll;$(Fx)\System.Security.dll;$(Fx)\System.Xml.dll;$(Fx)\Microsoft.CSharp.dll"/>
     <Reference Include="$(Fx)\System.Runtime.Serialization.dll;$(Fx)\System.Drawing.dll;$(Fx)\System.Windows.Forms.dll;$(Fx)\System.Xaml.dll"/>
     <Reference Include="$(Fx)\WPF\WindowsBase.dll;$(Fx)\WPF\PresentationCore.dll;$(Fx)\WPF\PresentationFramework.dll"/>
-    <Asset Include="Pet.xaml;..\manifest.json;..\assets\sprites\*.png;..\..\LICENSE">
+    <Asset Include="Pet.xaml;..\manifest.json;..\..\plugins\registry.json;..\assets\sprites\*.png;..\..\LICENSE">
       <LogicalName>%(Filename)%(Extension)</LogicalName>
     </Asset>
   </ItemGroup>
   <Target Name="Build">
     <MakeDir Directories="$(OutputPath)"/>
-    <Csc Sources="@(Source)" References="@(Reference)" Resources="@(Asset)"
+    <ReadLinesFromFile File="..\VERSION">
+      <Output TaskParameter="Lines" PropertyName="PetVersion"/>
+    </ReadLinesFromFile>
+    <WriteLinesToFile File="$(OutputPath)\PetVersion.g.cs" Overwrite="true" Encoding="UTF-8"
+      Lines="[assembly: System.Reflection.AssemblyVersion(&quot;$(PetVersion).0&quot;)]"/>
+    <Csc Sources="@(Source);$(OutputPath)\PetVersion.g.cs" References="@(Reference)" Resources="@(Asset)"
          OutputAssembly="$(OutputPath)\$(TargetName).exe" TargetType="$(Kind)"
          MainEntryPoint="$(Entry)" Platform="anycpu" CodePage="65001"
          Optimize="true" DisabledWarnings="0649" WarningLevel="4" TreatWarningsAsErrors="true"/>

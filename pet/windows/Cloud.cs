@@ -79,6 +79,9 @@ namespace TashanStone
     }
     [DataContract] internal sealed class Snapshot
     {
+        // A signed-in personal account need not belong to any team.
+        internal bool LocalCache { get; set; }
+        internal bool Connected { get { return member != null && !LocalCache; } }
         [DataMember] public Member member;
         [DataMember] public Team team;
         [DataMember] public Quota quota;
@@ -118,7 +121,7 @@ namespace TashanStone
                 return s.ToArray();
             }
         }
-        static byte[] Bounded(Stream s, int max)
+        internal static byte[] Bounded(Stream s, int max)
         {
             using (var m=new MemoryStream()){
                 var buf=new byte[8192]; int n;
@@ -139,7 +142,7 @@ namespace TashanStone
             req.AllowAutoRedirect=false;
             req.Method=getting?"GET":"POST";
             req.Timeout=8000; req.ReadWriteTimeout=8000;
-            req.Accept="application/json"; req.UserAgent="TashanPet-Windows/1.1";
+            req.Accept="application/json"; req.UserAgent=Catalog.UserAgent;
             req.Headers[HttpRequestHeader.Authorization]="Bearer "+connection.Token;
             req.Headers[HttpRequestHeader.CacheControl]="no-cache";
             if(!getting) {
@@ -154,7 +157,7 @@ namespace TashanStone
                 using(var s=res.GetResponseStream()){
                     Snapshot sum=Read<Snapshot>(Bounded(s,2*1024*1024));
                     if(sum==null || (readId==null && sum.pet_prefs==null) ||
-                        (getting ? sum.member==null || sum.team==null : !sum.ok))
+                        (getting ? sum.member==null : !sum.ok))
                         throw new InvalidDataException();
                     return sum;
                 }
@@ -192,7 +195,7 @@ namespace TashanStone
                 day=Read<LocalDay>(Bounded(s,16384));
             string today=utc.AddHours(8).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
             if (day==null || day.version!=1 || day.date!=today || day.member==null) return null;
-            return new Snapshot { member=day.member };
+            return new Snapshot { member=day.member, LocalCache=true };
         }
     }
 }

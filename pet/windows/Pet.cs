@@ -21,7 +21,7 @@ using Drawing = System.Drawing;
 
 namespace TashanStone
 {
-    internal sealed class Pet : IDisposable
+    internal sealed partial class Pet : IDisposable
     {
         internal readonly Window Win;
         static readonly Manifest Config = Manifest.Current;
@@ -41,7 +41,7 @@ namespace TashanStone
         Connection connection;
         Snapshot snapshot;
         Preferences prefs = new Preferences { name = Config.default_name, skin = "auto", visible = true };
-        string selection, originalName, originalSkin, cloudVersion, status = "正在连接灵窗";
+        string selection, originalName, originalSkin, cloudVersion, status = "正在连接小玉";
         bool listening, busy, closing, refreshAgain, editing, anchored;
         int revision;
         Preferences pending;
@@ -93,10 +93,11 @@ namespace TashanStone
                 Find<UniformGrid>("Swatches").Children.Add(b);
             }
             Find<Button>("Fold").Click += delegate { Panel(false,false); };
-            Find<Button>("Refresh").Click += delegate { Sync(null); };
+            Find<Button>("Refresh").Click += delegate { if (shopping) RefreshShop(true); else Sync(null); };
             Find<Button>("PresenceBtn").Click += delegate { ShowPresenceMenu(); };
             Find<Button>("Settings").Click += delegate { Panel(!editing,true); };
             Find<Button>("Open").Click += delegate { Open(); };
+            BindShop();
             Find<Button>("CopyLetter").Click += delegate {
                 if (letter == null) return;
                 try {
@@ -145,6 +146,7 @@ namespace TashanStone
                 Win.Dispatcher.BeginInvoke(new Action(delegate { Control(cmd); }));
             });
             timer.Start();
+            StartShop();
             Sync(null, connection);
         }
 
@@ -238,20 +240,25 @@ namespace TashanStone
                 pair.Value.BorderBrush = active ? ColorOf(pair.Value.Tag as string ?? "#40947D") : Brushes.Transparent;
             }
         }
-        void Toggle() { Panel(editing || Find<Border>("Deck").Visibility != Visibility.Visible, false); }
-        internal void Panel(bool open, bool settings)
+        void Toggle() { Panel(editing || shopping || Find<Border>("Deck").Visibility != Visibility.Visible, false); }
+        internal void Panel(bool open, bool settings, bool store=false)
         {
             editing = open && settings;
+            shopping = open && store && !editing;
             Find<Border>("Deck").Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-            Find<ScrollViewer>("MonitorScroll").Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
-            if (open && !editing) Find<ScrollViewer>("MonitorScroll").ScrollToTop();
+            Find<ScrollViewer>("MonitorScroll").Visibility = editing || shopping ? Visibility.Collapsed : Visibility.Visible;
+            if (open && !editing && !shopping) Find<ScrollViewer>("MonitorScroll").ScrollToTop();
+            Find<ScrollViewer>("ShopScroll").Visibility = shopping ? Visibility.Visible : Visibility.Collapsed;
+            Find<Button>("ShopBack").Visibility = shopping ? Visibility.Visible : Visibility.Collapsed;
+            Find<Button>("Shop").Background = shopping ? ColorOf("#CFE9DE") : Brushes.Transparent;
             Find<StackPanel>("Prefs").Visibility = editing ? Visibility.Visible : Visibility.Collapsed;
             Find<Button>("Refresh").Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
-            Find<Button>("PresenceBtn").Visibility = editing ? Visibility.Collapsed : Visibility.Visible;
+            Find<Button>("PresenceBtn").Visibility = editing || shopping ? Visibility.Collapsed : Visibility.Visible;
             Find<Button>("Settings").Background = editing ? ColorOf("#CFE9DE") : Brushes.Transparent;
-            Text("Heading", editing ? "桌宠设置" : Config.product);
+            Text("Heading", editing ? "桌宠设置" : shopping ? "插件商店" : Config.product);
             Text("Chevron", open ? "\uE70D" : "\uE70E");
-            Text("Footer", status);
+            Text("Footer", shopping ? shopStatus : status);
+            if (shopping) ShowShop();
             if (editing) {
                 originalName = prefs.name ?? Config.default_name;
                 Find<TextBox>("Nick").Text = originalName;
@@ -264,7 +271,7 @@ namespace TashanStone
             }
             if (open) {
                 var content = Find<StackPanel>("Scene");
-                double scale = Math.Min(1,SystemParameters.WorkArea.Height/664.0);
+                double scale = Math.Min(1,SystemParameters.WorkArea.Height/700.0);
                 content.LayoutTransform = new ScaleTransform(scale,scale);
             }
         }
@@ -313,7 +320,7 @@ namespace TashanStone
             if (letter != null) {
                 label = "✉ " + snapshot.inbox.unread_count + " 封 · " + letter.Sender;
             }
-            Text("Badge", m != null && snapshot.team == null ? "本机统计" : label);
+            Text("Badge", m != null && snapshot.LocalCache ? "本机统计" : label);
         }
         void RenderInbox(Inbox inbox)
         {
@@ -391,8 +398,9 @@ namespace TashanStone
             string model = member == null ? null : member.top_model;
             Text("Model", model ?? "");
             Find<TextBlock>("Model").ToolTip = model;
-            Text("Team",team == null ? "团队动态" : "团队在线  "+team.active_members_20m+" / "+team.total_members);
-            Text("TeamTotal", team == null ? "等待连接" : "全队今日  "+Amount(team.today_total_tokens));
+            bool personal = team == null && snapshot != null && snapshot.Connected;
+            Text("Team",personal ? "个人空间" : team == null ? "团队动态" : "团队在线  "+team.active_members_20m+" / "+team.total_members);
+            Text("TeamTotal", personal ? "个人模式" : team == null ? "等待连接" : "全队今日  "+Amount(team.today_total_tokens));
             if (team != null && team.active_list != null) {
                 foreach (var person in team.active_list) {
                     if (person==null) continue;
@@ -415,7 +423,7 @@ namespace TashanStone
                 }
             }
             if (list.Children.Count==0)
-                list.Children.Add(new TextBlock { Text=team==null ? "离线时仅显示本机用量" : "暂无团队动态",
+                list.Children.Add(new TextBlock { Text=personal ? "未加入团队，也可使用传书和插件。" : team==null ? "离线时仅显示本机用量" : "暂无团队动态",
                     FontSize=11, Foreground=ColorOf("#536F6B"), Margin=new Thickness(0,3,0,3) });
         }
         internal void Render(Snapshot data, string message)
@@ -425,17 +433,18 @@ namespace TashanStone
             var team = data == null ? null : data.team;
             Text("PetName",String.IsNullOrWhiteSpace(prefs.name) ? Config.default_name : prefs.name);
             Text("Total",m == null ? "—" : Amount(m.today_input+m.today_output));
-            Text("Calls",m == null ? "等待灵窗数据" : m.today_calls.ToString("N0")+" 次调用");
+            Text("Calls",m == null ? "等待小玉数据" : m.today_calls.ToString("N0")+" 次调用");
             Text("Input",m == null ? "—" : Amount(m.today_input));
             Text("Output",m == null ? "—" : Amount(m.today_output));
             Text("Cache",m == null ? "—" : Amount(m.today_cache));
             Text("Human",m == null ? "—" : Duration(m.today_human_min)+"  ·  "+m.today_human_turns+" 轮");
             Text("Agent",m == null ? "—" : Duration(m.today_ai_min)+"  ·  自主 "+Duration(m.today_ai_only_min));
             RenderTeam(team,m);
-            RenderInbox(team == null ? null : data.inbox);
-            Find<System.Windows.Shapes.Ellipse>("Led").Fill = ColorOf(team == null ? "#D59648" : "#229B72");
+            bool online=data!=null && data.Connected;
+            RenderInbox(online ? data.inbox : null);
+            Find<System.Windows.Shapes.Ellipse>("Led").Fill = ColorOf(online ? "#229B72" : "#D59648");
             status = message;
-            Text("Footer",status);
+            if (!shopping) Text("Footer",status);
             Pose();
         }
 
@@ -508,13 +517,13 @@ namespace TashanStone
                             initial = null;
                             if (target == null) throw new InvalidDataException();
                             if (target.Online) data = Cloud.Request(target,write,readId);
-                            else message = "请先接入灵窗，再刷新桌宠";
+                            else message = "请先接入小玉，再刷新桌宠";
                         } catch (WebException ex) {
                             using (var response = ex.Response as HttpWebResponse) {
                                 message = response != null && (int)response.StatusCode == 401 ?
-                                    "令牌失效，请检查接入配置" : "暂时无法连接灵窗";
+                                    "令牌失效，请检查接入配置" : "暂时无法连接小玉";
                             }
-                        } catch (Exception) { message = "请检查本机接入配置或灵窗版本"; }
+                        } catch (Exception) { message = "请检查本机接入配置或小玉版本"; }
                         if (data == null) {
                             try { data = fallback(); } catch (Exception) {}
                         }
@@ -522,6 +531,7 @@ namespace TashanStone
                     if (closing) return;
                     if (ticket != revision) continue;
                     connection = target;
+                    if (ShopSite != catalogSite) ResetShop();
                     if (message == null) {
                         if (readId!=null) {
                             refreshAgain = true;
@@ -532,7 +542,7 @@ namespace TashanStone
                             data = snapshot;
                             refreshAgain = true;
                         }
-                        message = "灵窗已同步  ·  " + DateTime.Now.ToString("HH:mm:ss");
+                        message = "小玉已同步  ·  " + DateTime.Now.ToString("HH:mm:ss");
                         if (!listening) message += "  ·  端口占用，定时刷新";
                     } else {
                         if (write != null) message = "未写入云端 · " + message;
@@ -549,7 +559,7 @@ namespace TashanStone
             try {
                 Process.Start(new ProcessStartInfo(connection == null ? Connection.Official : connection.Site)
                     { UseShellExecute = true });
-            } catch { Text("Footer","请用默认浏览器打开灵窗。"); }
+            } catch { Text("Footer","请用默认浏览器打开小玉。"); }
         }
 
         [DllImport("user32.dll")]
@@ -573,8 +583,9 @@ namespace TashanStone
                 menu.Items.Add(item);
                 trayMenu.Items.Add(label,null,delegate { run(); });
             };
-            add("迷你灵窗", delegate { if (!Win.IsVisible) ShowFromMenu(true); Panel(true,false); });
-            add("打开完整灵窗",Open);
+            add("小玉面板", delegate { if (!Win.IsVisible) ShowFromMenu(true); Panel(true,false); });
+            add("插件商店", delegate { if (!Win.IsVisible) ShowFromMenu(true); Panel(true,false,true); });
+            add("打开小玉网页版",Open);
             add("桌宠设置", delegate { if (!Win.IsVisible) ShowFromMenu(true); Panel(true,true); });
             add("刷新用量", delegate { Sync(null); });
             add("回到右下角",Wake);
@@ -586,6 +597,7 @@ namespace TashanStone
         public void Dispose()
         {
             closing = true;
+            shopTimer.Stop();
             timer.Stop(); poke.Stop(); bridge.Dispose();
             if (tray != null) {
                 tray.Visible = false;

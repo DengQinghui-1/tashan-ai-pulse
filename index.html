@@ -2138,6 +2138,7 @@
                     <a href="https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins" target="_blank" rel="noopener" class="chip-btn" style="text-decoration:none; color:var(--t1-primary-deep); border-color:var(--t1-primary);">GitHub 商店 ↗</a>
                   </div>
                   <div id="pluginsList" class="plugins-store-grid"></div>
+                  <div id="employeeWidgetSlot"></div>
                   <div id="pluginSlotsHost" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;"></div>
                 </section>
 
@@ -2704,6 +2705,7 @@
         if (!r.ok) return;
         const d = await r.json();
         const items = d.plugins || [];
+        $("ecoPluginCnt").textContent = String(items.length);
         grid.innerHTML = items.map(p => `
           <div class="card" style="display:flex; flex-direction:column; gap:10px;">
             <div style="display:flex; align-items:center; gap:10px;">
@@ -2718,6 +2720,7 @@
             </div>
             <div style="font-size:12.5px; color:var(--ink-2); line-height:1.55; flex:1; text-wrap:pretty;">${esc(p.tagline || p.description || "")}</div>
             <div style="display:flex; justify-content:flex-end; align-items:center; font-size:12px;">
+              ${p.id === "digital-employee" ? '<a href="plugins/digital-employee/widget.html" target="_blank" rel="noopener noreferrer" class="chip-btn" style="margin-right:auto">打开微窗 ↗</a>' : ""}
               <a href="${esc(p.homepage || 'https://github.com/TashanGKD/tashan-ai-pulse/tree/main/plugins')}" target="_blank" rel="noopener" style="color:var(--t1-primary-deep); text-decoration:none; font-weight:500;">查看详情 ↗</a>
             </div>
           </div>
@@ -2726,6 +2729,7 @@
     }
 
     function showLogin(msg) {
+      $("employeeWidgetSlot").replaceChildren();
       state.user = null;
       syncPubAuthBar(null);
       if ($("pubUserPop")) $("pubUserPop").classList.add("hidden");
@@ -3784,8 +3788,29 @@
     let radioAudio = null;
     let radioTracksCache = null;
 
+    function showEmployeeWidget(active, account) {
+      const slot = $("employeeWidgetSlot");
+      if (!active || !account) {
+        slot.replaceChildren();
+        return;
+      }
+      // Recreating the iframe on a dashboard tick would discard the single-use prompt.
+      if (slot.firstElementChild?.dataset.account === account) return;
+      const frame = document.createElement("iframe");
+      frame.title = "他山数字员工 · 验证邀请码";
+      frame.dataset.account = account;
+      frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+      frame.setAttribute("allow", "clipboard-write");
+      frame.referrerPolicy = "no-referrer";
+      frame.style.cssText = "display:block;width:100%;height:430px;border:1px solid var(--border);border-radius:12px;margin-top:14px";
+      frame.src = "plugins/digital-employee/widget.html";
+      slot.replaceChildren(frame);
+    }
+
     async function loadPlugins(showCard) {
       const card = $("pluginsCard");
+      const account = state.user && (state.user.account_id || state.user.username);
+      if (!showCard) showEmployeeWidget(false);
       if (!showCard) { card.classList.add("hidden"); return; }
       card.classList.remove("hidden");
       try {
@@ -3793,6 +3818,8 @@
         if (!r.ok) return;
         const d = await r.json();
         const plugins = d.plugins || [];
+        if (!state.user || account !== (state.user.account_id || state.user.username)) return;
+        showEmployeeWidget(plugins.some(p => p.id === "digital-employee" && p.enabled), account);
         const list = $("pluginsList");
         const host = $("pluginSlotsHost");
         list.innerHTML = plugins.map(p => {
@@ -3820,6 +3847,7 @@
                 <div style="font-size:11.5px; color:var(--ink-2); margin-top:3px; line-height:1.45;">${esc(p.tagline || p.description)}</div>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:5px; font-size:10.5px; color:var(--ink-3);">
                   <span>作者：${esc(p.author || "他山社区")}</span>
+                  ${p.id === "digital-employee" ? '<a href="plugins/digital-employee/widget.html" target="_blank" rel="noopener noreferrer" class="chip-btn">打开微窗 ↗</a>' : ""}
                   <a href="${esc(homeLink)}" target="_blank" rel="noopener" style="color:var(--t1-primary-deep); text-decoration:none;">产品主页 ↗</a>
                 </div>
               </div>

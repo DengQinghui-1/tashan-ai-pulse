@@ -10,8 +10,8 @@
 
 ## Windows 一键启动
 
-1. 在 [GitHub Releases](https://github.com/TashanGKD/tashan-ai-pulse/releases) 选择含 Windows 附件的版本，下载并双击 `TashanPet.exe`。源码仓库不附带程序。若尚无发布附件，可按下方开发说明从源码构建。桌宠使用 Windows 自带的 .NET Framework 4.8，无需管理员权限、命令窗口或额外安装 Python。统计采集仍由原有的 agent 负责。
-2. 登录同一成员的看板，进入「我的 → 我的小玉（桌宠）」。点击「保存桌宠昵称」、任选一种皮肤，或点击「隐藏桌宠」「显示 / 唤回桌宠」。新版在本人卡片旁还提供「桌宠设置」快捷入口。
+1. 从官网或 [GitHub Releases](https://github.com/TashanGKD/tashan-ai-pulse/releases) 下载 Windows 版，保留原文件名 `TashanStone-Windows-x64.exe` 或 `TashanPet.exe`，双击运行。若尚无发布附件，可按下方开发说明从源码构建。桌宠使用 Windows 自带的 .NET Framework 4.8，无需管理员权限、命令窗口或额外安装 Python。统计采集仍由原有的 agent 负责。
+2. 登录同一成员的看板，在「小玉」页修改桌宠昵称、换肤或显示与隐藏桌宠。使用个人模式时，无需加入团队也可以查看小玉传书。
 3. 若浏览器询问是否允许访问本地网络，仅为可信看板授权即可立即联动。即使拒绝，正在运行的程序也会每 30 秒读取一次看板。
 
 双击玉石或单击下方的名字可展开用量面板。按住玉石或名字可拖动。右键点击桌宠或通知区域图标可设置、隐藏、归位或彻底退出。登录 Windows 时自动启动默认关闭，可在桌宠设置中勾选并保存。彻底退出后需再次双击程序。自动启动依赖原路径，移动前请关闭自动启动并在新位置重新启用。
@@ -28,6 +28,16 @@
 
 没有配置时，请先按团队的流程接入采集器，再点「刷新用量」。断网时，程序只读新版 `agent.py` 生成的 `~/.tashan-quota/today_summary.json`，显示为「本机统计」。旧版采集器没有当天摘要时显示空值，在线功能仍可用。桌宠不会读取聊天日志、创建采集任务或上传统计。
 
+### Windows 插件与更新
+
+点小玉下方齿轮左侧的四格图标，或右键选「插件商店」。点插件卡片会用 Edge 打开独立微窗。没有 Edge 时使用默认浏览器。微窗加载当前看板站点提供的页面，桌宠不会把设备令牌或本机命令接口交给插件。安装数字员工需要另外兑换授权，打开商店不会激活设备。
+
+小玉内置构建时的插件目录，每 5 分钟检查一次新插件。打开过商店后，新上架的插件会触发蓝点。每 15 分钟检查一次桌宠版本，也可手动点「检查更新」。只有点击更新按钮后才下载与版本匹配的官方 Windows 发布包，核验摘要和版本后重启。未发布、核验失败或目录不可写时保留当前版本。
+
+更新保留原文件名，启动失败时自动回退。如果新版启动后闪退，请彻底退出小玉，先将新版改名留存，再把同目录下对应的 `原文件名.旧版本.编号.bak` **复制**一份，恢复原来的 `.exe` 文件名后双击运行。
+
+网页版在「小玉」的插件商店开启「他山数字员工」，可在独立微窗里验证邀请码，再点「复制安装指令」。当前微窗在网页刷新用量时保持打开。安装指令只在本次兑换期间有效，请勿公开转发。
+
 ### 开发与验证
 
 Windows 版本使用 WPF，复用 `assets/sprites` 的 15 张图和仓库许可证。下列是维护者本地构建用的 PowerShell 命令，普通用户直接双击程序即可。在仓库根目录执行。
@@ -38,7 +48,10 @@ $builder = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\MSBuild.exe"
 & $builder pet\windows\TashanPet.csproj /p:Tests=true
 Push-Location pet\windows\bin
 try { .\PetTests.exe } finally { Pop-Location }
+& .\pet\windows\Test-Update.ps1 -BuiltExe .\pet\windows\bin\TashanPet.exe
 ```
+
+更新测试在临时目录内用模拟发布包验证两种文件名。已安装 Node.js、Playwright 和 Edge 时，还可在仓库根目录运行 `node pet/windows/test-windows-widget.cjs` 检查插件微窗。
 
 生成的程序和测试预览在 `pet\windows\bin`。默认测试只用虚构数据。已接入的开发机可另运行 `PetTests.exe --read-only` 检查当前看板和本机汇总读取情况。本地构建默认未做代码签名。维护者可将便携版和 `Get-FileHash` 生成的 SHA-256 摘要放到 Releases，避免将程序提交到 Git。
 

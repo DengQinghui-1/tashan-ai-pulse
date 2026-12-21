@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -36,11 +37,116 @@ namespace TashanStone
             enc.Frames.Add(BitmapFrame.Create(bmp));
             using(var f=File.Create(name+".png")) enc.Save(f);
         }
+        static void CheckDownload(string installed,string sums,string asset,bool valid)
+        {
+            var current=Catalog.Current;
+            var next=new Version(current.Major,current.Minor,current.Build+1);
+            string root=Update.Releases+"/download/v"+next+"/";
+            int calls=0;
+            try {
+                var data=Update.DownloadRelease(next,installed,delegate(string url,int limit) {
+                    calls++;
+                    if (calls==1) {
+                        Check(url==root+"SHA256SUMS.txt" && limit==16384,"fixed manifest");
+                        return Encoding.UTF8.GetBytes(sums);
+                    }
+                    Check(calls==2 && asset!=null && url==root+asset && limit==16*1024*1024,"bound release name");
+                    return Encoding.ASCII.GetBytes("abc");
+                });
+                Check(valid && calls==2 && Encoding.ASCII.GetString(data)=="abc","verified download");
+            } catch (InvalidDataException) {
+                Check(!valid && calls==(asset==null ? 1 : 2),"reject invalid manifest or payload");
+            } catch (InvalidOperationException) {
+                Check(!valid && calls==0,"reject unknown local exe before download");
+            }
+        }
+
+        static void CheckUpdates()
+        {
+            Check(Catalog.VersionOf("3.10.0")>Catalog.VersionOf("3.9.9") &&
+                Catalog.VersionOf("v3.1.0")==null && Catalog.VersionOf("3.2.0/abc")==null,"numeric versions");
+            Check(Update.Trusted(new Uri("https://release-assets.githubusercontent.com/file")) &&
+                !Update.Trusted(new Uri("https://github.com.example.org/t")) &&
+                !Update.Trusted(new Uri("http://github.com/a")),"release hosts");
+            const string pet="TashanPet.exe",stone="TashanStone-Windows-x64.exe";
+            const string hash="ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+            string sum=hash+"  "+pet, alt=hash.ToUpperInvariant()+" *"+stone, wrong=new string('0',64);
+            CheckDownload(pet,sum,pet,true);
+            CheckDownload(stone.ToLowerInvariant(),"\uFEFF"+alt+"\r\n",stone,true);
+            CheckDownload(stone,sum,pet,true);
+            CheckDownload(pet,alt,stone,true);
+            CheckDownload(stone,wrong+"  "+pet+"\n"+alt,stone,true);
+            CheckDownload(pet,sum+"\n"+wrong+"  "+stone,pet,true);
+            CheckDownload(stone,sum+"\n"+wrong+"  "+stone,stone,false);
+            CheckDownload(pet,wrong+"  "+pet+"\n"+alt,pet,false);
+            CheckDownload(stone,alt+"\n"+alt+"\n"+sum,null,false);
+            CheckDownload(pet,sum+"\n"+sum.ToUpperInvariant(),null,false);
+            CheckDownload(stone,"bad  "+stone+"\n"+sum,null,false);
+            CheckDownload(pet,sum+".bak\n"+hash+"  ../"+stone,null,false);
+            CheckDownload("Other.exe",sum,null,false);
+            string prefix=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+            string next=prefix+".new", backup=prefix+".old";
+            try {
+                File.WriteAllText(prefix,"current");
+                File.WriteAllText(next,"new");
+                try {
+                    Update.Replace(prefix,next,backup,delegate { throw new IOException(); });
+                    throw new Exception("restart failure not reported");
+                } catch (IOException) { }
+                Check(File.ReadAllText(prefix)=="current" && File.ReadAllText(next)=="new","rollback on launch failure");
+                Update.Replace(prefix,next,backup,delegate {});
+                Check(File.ReadAllText(prefix)=="new" && File.ReadAllText(backup)=="current","recovery copy retained");
+                SeenPlugins.Save(next,"https://example.test/",Catalog.Builtin());
+                Check(SeenPlugins.Read(next,"https://example.test/").Contains("digital-employee") &&
+                      SeenPlugins.Read(next,"https://different.test/").Count==0,"site-local store history");
+            } finally { File.Delete(prefix); File.Delete(next); File.Delete(backup); }
+        }
+        static void CheckStore(Pet pet)
+        {
+            var items=Catalog.Builtin();
+            var de=items.Single(x=>x.id=="digital-employee");
+            Check(de.Address("https://example.test/quota/").AbsoluteUri==
+                "https://example.test/quota/plugins/digital-employee/widget.html","same site widget");
+            var valid=new Plugin{id="sample",name="新插件",version="1.0.0",widget="plugins/sample/widget.html"};
+            var replacement=new Plugin{id=de.id,name=de.name,version="99.0.0",widget=de.widget};
+            var external=new Plugin{id="web",name="other",version="1.0.0",widget="https://example.test/"};
+            var path=new Plugin{id="../any",name="other",version="1.0.0",widget="plugins/../any/widget.html"};
+            var merged=Catalog.Merge(items,new Catalog{schema=1,plugins=new[]{null,valid,external,path,replacement,de}});
+            Check(merged.Length==items.Length+1 && merged.Single(p=>p.id==de.id)==replacement,"safe registry merge");
+            pet.Find<Button>("Shop").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(pet.Find<StackPanel>("PluginList").Children.Count==items.Length &&
+                pet.Find<ScrollViewer>("ShopScroll").IsVisible==pet.Win.IsVisible &&
+                pet.Find<ScrollViewer>("MonitorScroll").Visibility==Visibility.Collapsed,"independent store");
+            pet.SetOffer(Catalog.Current);
+            Check(pet.Find<Button>("Update").Visibility==Visibility.Collapsed,"no downgrade");
+            Preview(pet,"shop");
+            pet.Panel(false,false);
+            pet.ApplyCatalog(merged);
+            var dot=pet.Find<System.Windows.Shapes.Ellipse>("NewPlugins");
+            Check(dot.Visibility==Visibility.Visible,"new plugin dot");
+            pet.SetOffer(new Version(99,0,0));
+            pet.Panel(true,false,true);
+            Check(dot.Visibility==Visibility.Collapsed && pet.Find<Button>("Update").Visibility==Visibility.Visible,
+                "new release without restart");
+            Preview(pet,"new-release");
+            pet.Find<Button>("ShopBack").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(pet.Find<ScrollViewer>("MonitorScroll").Visibility==Visibility.Visible,"return from shop");
+            pet.SetOffer(null);
+        }
         [STAThread]
         static int Main(string[] args)
         {
             try {
                 var app = new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
+                if (args.Length!=0 && args[0]=="--catalog") {
+                    var rel=Catalog.Fetch<ReleaseInfo>(Connection.Official,"api/pet-release");
+                    var registry=Catalog.Fetch<Catalog>(Connection.Official,"plugins/registry.json");
+                    Check(rel.ok && Catalog.VersionOf(rel.version)!=null && registry.schema==1 &&
+                        registry.plugins.Any(p=>p.id=="digital-employee" && p.Valid()),"live public catalog");
+                    Console.WriteLine("Public endpoints OK. Installed={0}, remote={1}, plugins={2}",
+                        Catalog.Current,rel.version,registry.plugins.Length);
+                    return 0;
+                }
                 if (args.Length != 0 && args[0] == "--read-only"){
                     var c = Connection.Load();
                     var d = Cloud.Request(c,null);
@@ -109,6 +215,7 @@ namespace TashanStone
                 string json=Encoding.UTF8.GetString(Cloud.Encode(new Preferences { visible=false }));
                 Check(json=="{\"visible\":false}","partial patch");
                 var cfg=Manifest.Current;
+                CheckUpdates();
                 Check(cfg.default_name=="小玉" && cfg.skins.Length==7 && cfg.nickname_limit==14,"manifest");
                 var f=new Snapshot {member=new Member()};
                 Check(cfg.Pose(f,1)=="thinking","idle");
@@ -144,7 +251,7 @@ namespace TashanStone
                     pet.Render(data,"");
                     Check(pet.Find<TextBlock>("PetName").Text=="他山之石","user name kept");
                     pet.Apply(new Preferences {name="他山之石",skin="jade"});
-                    pet.Render(data,"灵窗已同步  ·  14:25:36");
+                    pet.Render(data,"小玉已同步  ·  14:25:36");
                     Check(pet.Find<TextBlock>("PetName").Text=="小玉","legacy default");
                     Check(pet.Find<TextBox>("Nick").MaxLength==14,"name limit");
                     Check(pet.Find<StackPanel>("Members").Children.Count==3,"team rows");
@@ -160,16 +267,27 @@ namespace TashanStone
                     var msg = new Message { id="msg_fixture", from_name="青松", title="图表确认",
                         body="周五的协作图表已更新。\n\n请核对图注里的单位，保留 **原始格式**。",ref_url="https://example.test/notes" };
                     data.inbox=new Inbox { unread_count=2,latest=msg };
-                    pet.Render(data,"灵窗已同步  ·  14:25:36");
+                    pet.Render(data,"小玉已同步  ·  14:25:36");
                     pet.Panel(true,false);
                     Check(pet.Find<TextBlock>("Letter").Text==msg.body && msg.CopyText().EndsWith(msg.body),"plain text and Markdown");
                     Check(pet.Find<TextBlock>("Badge").Text.Contains("青松"),"unread alert");
                     Preview(pet,"inbox");
+                    data.team=null;
+                    pet.Render(data,"小玉已同步");
+                    Check(pet.Find<TextBlock>("Badge").Text.Contains("青松") &&
+                          pet.Find<TextBlock>("TeamTotal").Text=="个人模式","teamless online inbox");
+                    Preview(pet,"personal");
+                    Check(pet.Find<Button>("PresenceBtn").Visibility==Visibility.Visible,"presence remains available");
+                    CheckStore(pet);
+                    data.LocalCache=true;
+                    pet.Render(data,"离线");
+                    Check(pet.Find<TextBlock>("Badge").Text=="本机统计" &&
+                        pet.Find<Border>("InboxCard").Visibility==Visibility.Collapsed,"local cache only");
                     pet.Render(null,"离线");
                     Check(pet.Find<TextBlock>("Letter").Text=="" && pet.Find<Border>("InboxCard").Visibility==Visibility.Collapsed,"clear stale inbox");
                     Check(pet.Find<TextBlock>("Total").Text=="—" && pet.Find<TextBlock>("TeamTotal").Text=="等待连接","clear stale usage");
                 }
-                Console.WriteLine("PASS: bridge, task detection, patches, 6 states, UTC+8 offline cache, WPF panels and team");
+                Console.WriteLine("PASS: bridge, task detection, patches, poses, UTC+8 cache, WPF panels, teamless inbox, store and updates");
                 return 0;
             } catch(Exception ex) {
                 var error=ex as System.Net.WebException;

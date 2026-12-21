@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="他山灵窗 · Windows" WindowStyle="None" Background="Transparent"
+        Title="他山之石 · 小玉" WindowStyle="None" Background="Transparent"
         AllowsTransparency="True" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False"
         ShowActivated="False" SizeToContent="Height" Width="346" WindowStartupLocation="Manual"
         UseLayoutRounding="True" FontFamily="Microsoft YaHei UI" FontSize="12" Foreground="#153834"
@@ -65,10 +65,27 @@
                     ToolTip="切换在线状态" Content="● 在线 ▾"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="ShopBack" Style="{StaticResource small}" ToolTip="查看今日用量" Visibility="Collapsed" Content="&#xE80F;"/>
             <Button x:Name="Refresh" Style="{StaticResource small}" ToolTip="立即刷新" Content="&#xE72C;"/>
             <Button x:Name="Fold" Style="{StaticResource small}" ToolTip="关闭窗口" Content="&#xE711;"/>
           </StackPanel>
         </Grid>
+        <Button x:Name="Update" Visibility="Collapsed" Background="#2064BA" Foreground="White"
+                FontWeight="DemiBold" Content="Restart to Update →" Margin="0,0,0,8" Padding="8,6"/>
+        <ScrollViewer x:Name="ShopScroll" MaxHeight="356" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+          <StackPanel>
+            <Grid Margin="2,2,2,9">
+              <TextBlock x:Name="PluginCount" FontWeight="DemiBold" Foreground="#286F61"/>
+              <TextBlock x:Name="LocalVersion" HorizontalAlignment="Right" Style="{StaticResource muted}"/>
+            </Grid>
+            <StackPanel x:Name="PluginList"/>
+            <Grid Margin="0,4,1,0">
+              <Button x:Name="CheckUpdate" Content="检查更新" HorizontalAlignment="Left"/>
+              <Button x:Name="WebStore" Content="打开网页版  ↗" HorizontalAlignment="Right"/>
+            </Grid>
+          </StackPanel>
+        </ScrollViewer>
         <ScrollViewer x:Name="MonitorScroll" MaxHeight="365" HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel x:Name="Stats">
@@ -107,7 +124,7 @@
               <StackPanel Margin="14,10,8,0">
                 <TextBlock Text="今日 Token  ·  新输入 + 输出" FontSize="11" Foreground="#C5E8DD"/>
                 <TextBlock x:Name="Total" Text="—" Foreground="White" FontSize="26" FontWeight="SemiBold" FontFamily="Cascadia Mono, Consolas"/>
-                <TextBlock x:Name="Calls" Text="正在连接灵窗" FontSize="11" Foreground="#DEF3E8"/>
+                <TextBlock x:Name="Calls" Text="正在连接小玉" FontSize="11" Foreground="#DEF3E8"/>
               </StackPanel>
             </Grid>
           </Border>
@@ -147,7 +164,7 @@
           </ScrollViewer>
           <Grid Margin="3,8,0,0">
             <TextBlock x:Name="TeamTotal" VerticalAlignment="Center" Foreground="#536F6B" FontSize="11"/>
-            <Button x:Name="Open" Content="打开完整灵窗  ↗" HorizontalAlignment="Right"/>
+            <Button x:Name="Open" Content="打开小玉网页版  ↗" HorizontalAlignment="Right"/>
           </Grid>
         </StackPanel>
         </ScrollViewer>
@@ -170,7 +187,7 @@
             <Button x:Name="Save" HorizontalAlignment="Right" Content="保存设置" Padding="21,7" Background="#176654" Foreground="White"/>
           </Grid>
         </StackPanel>
-        <TextBlock x:Name="Footer" Style="{StaticResource muted}" Text="正在连接他山灵窗" Margin="3,8,2,0"
+        <TextBlock x:Name="Footer" Style="{StaticResource muted}" Text="正在连接小玉" Margin="3,8,2,0"
                    TextWrapping="Wrap" MaxHeight="40"/>
       </StackPanel>
     </Border>
@@ -187,15 +204,24 @@
             BorderBrush="#DBE9E2" BorderThickness="1">
       <Border.Effect><DropShadowEffect Color="#063927" BlurRadius="10" Direction="270" ShadowDepth="3" Opacity=".23"/></Border.Effect>
       <StackPanel Orientation="Horizontal">
-        <Border x:Name="Capsule" Padding="8,4" Cursor="Hand" Background="Transparent" ToolTip="打开或收起迷你灵窗">
+        <Border x:Name="Capsule" Padding="8,4" Cursor="Hand" Background="Transparent" ToolTip="打开或收起小玉面板">
           <StackPanel Orientation="Horizontal">
             <Ellipse x:Name="Led" Width="7" Height="7" Fill="#87A69C" Margin="0,0,7,0"/>
-            <TextBlock x:Name="PetName" MaxWidth="118" TextTrimming="CharacterEllipsis" FontWeight="DemiBold" Text="小玉" VerticalAlignment="Center"/>
+            <TextBlock x:Name="PetName" MaxWidth="88" TextTrimming="CharacterEllipsis" FontWeight="DemiBold" Text="小玉" VerticalAlignment="Center"/>
             <Border Background="#D4E5E1" Width="1" Margin="9,3"/>
-            <TextBlock x:Name="Badge" MaxWidth="124" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="连接中" Foreground="#246855"/>
+            <TextBlock x:Name="Badge" MaxWidth="111" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="连接中" Foreground="#246855"/>
             <TextBlock x:Name="Chevron" VerticalAlignment="Center" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="#688479" Margin="8,1,0,0" Text="&#xE70E;"/>
           </StackPanel>
         </Border>
+        <Grid>
+          <Button x:Name="Shop" Style="{StaticResource small}" Margin="0" Background="Transparent"
+                  ToolTip="插件商店" AutomationProperties.Name="插件商店">
+            <Path Stroke="#246855" StrokeThickness="1.45" StrokeLineJoin="Round"
+                  Data="M 1,1 H 6 V 6 H 1 Z M 10,1 H 15 V 6 H 10 Z M 1,10 H 6 V 15 H 1 Z M 10,12.5 H 15 M 12.5,10 V 15"/>
+          </Button>
+          <Ellipse x:Name="NewPlugins" Visibility="Collapsed" Width="9" Height="9" Fill="#2584EA" Stroke="White"
+                   StrokeThickness="1.5" Margin="0,1,1,0" VerticalAlignment="Top" HorizontalAlignment="Right" IsHitTestVisible="False"/>
+        </Grid>
         <Button x:Name="Settings" Style="{StaticResource small}" Margin="0" Background="Transparent"
                 ToolTip="桌宠设置" AutomationProperties.Name="桌宠设置" Content="&#xE713;"/>
       </StackPanel>
